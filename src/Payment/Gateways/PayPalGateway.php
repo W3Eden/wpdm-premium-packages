@@ -169,62 +169,56 @@ class PayPalGateway extends AbstractGateway {
      */
     public function renderSettings(): string {
         return $this->formStart()
+            . $this->renderCommonFields()
             . $this->selectField(
                 'Paypal_mode',
-                __('PayPal Mode', 'wpdm-premium-packages'),
+                __('Environment', 'wpdm-premium-packages'),
                 [
                     'production' => __('Live', 'wpdm-premium-packages'),
                     'sandbox' => __('Sandbox (Test)', 'wpdm-premium-packages'),
-                ]
-            )
-            . $this->emailField(
-                'Paypal_email',
-                __('PayPal Email', 'wpdm-premium-packages')
+                ],
+                __('Use Sandbox for testing, Live for real transactions.', 'wpdm-premium-packages')
             )
             . $this->separator()
             . $this->notice(
-                '<a href="https://developer.paypal.com/developer/applications/" target="_blank">PayPal Apps</a> | '
-                . '<a href="https://developer.paypal.com/developer/applications/create" target="_blank">Create New App</a>'
+                sprintf(
+                    '<strong>%s</strong> %s <a href="https://developer.paypal.com/dashboard/applications/live" target="_blank">%s</a> %s <a href="https://developer.paypal.com/dashboard/applications/sandbox" target="_blank">%s</a>',
+                    __('Setup:', 'wpdm-premium-packages'),
+                    __('Get your API credentials from', 'wpdm-premium-packages'),
+                    __('PayPal Developer Dashboard (Live)', 'wpdm-premium-packages'),
+                    __('or', 'wpdm-premium-packages'),
+                    __('Sandbox', 'wpdm-premium-packages')
+                )
             )
-            . $this->heading(__('Live Credentials', 'wpdm-premium-packages'))
+            . $this->heading(__('Live API Credentials', 'wpdm-premium-packages'))
             . $this->textField(
                 'client_id',
-                __('Client ID', 'wpdm-premium-packages')
+                __('Client ID', 'wpdm-premium-packages'),
+                '',
+                __('From your Live PayPal app.', 'wpdm-premium-packages')
             )
             . $this->passwordField(
                 'client_secret',
-                __('Client Secret', 'wpdm-premium-packages')
+                __('Client Secret', 'wpdm-premium-packages'),
+                __('Keep this secret. Never share publicly.', 'wpdm-premium-packages')
             )
-            . $this->heading(__('Sandbox Credentials', 'wpdm-premium-packages'))
+            . $this->heading(__('Sandbox API Credentials', 'wpdm-premium-packages'))
             . $this->textField(
                 'client_id_sandbox',
-                __('Client ID (Sandbox)', 'wpdm-premium-packages')
+                __('Client ID (Sandbox)', 'wpdm-premium-packages'),
+                '',
+                __('From your Sandbox PayPal app.', 'wpdm-premium-packages')
             )
             . $this->passwordField(
                 'client_secret_sandbox',
                 __('Client Secret (Sandbox)', 'wpdm-premium-packages')
             )
             . $this->separator()
-            . $this->urlField(
-                'cancel_url',
-                __('Cancel URL', 'wpdm-premium-packages'),
-                home_url('/')
-            )
-            . $this->textField(
-                'return_url',
-                __('Return URL', 'wpdm-premium-packages'),
-                '{{download_page}}',
-                __('Use {{download_page}} for the order confirmation page.', 'wpdm-premium-packages')
-            )
-            . $this->urlField(
-                'Paypal_image_url',
-                __('Checkout Page Logo', 'wpdm-premium-packages'),
-                '150x50 px'
-            )
-            . $this->separator()
+            . $this->heading(__('Webhook Configuration', 'wpdm-premium-packages'))
             . $this->readonlyField(
-                __('Webhook Endpoint URL', 'wpdm-premium-packages'),
-                home_url('/?pmwebhook=Paypal')
+                __('Webhook URL', 'wpdm-premium-packages'),
+                home_url('/?pmwebhook=Paypal'),
+                __('Add this URL to your PayPal app webhook settings. Click to copy.', 'wpdm-premium-packages')
             )
             . $this->panel($this->getWebhookPanelContent())
             . $this->formEnd();
