@@ -47,6 +47,81 @@ trait GatewayFormBuilder
     }
 
     /**
+     * Render the common Enable/Status and Title fields for a gateway
+     *
+     * This renders the standard fields that appear at the top of every gateway's settings.
+     *
+     * @return string HTML
+     */
+    public function renderCommonFields(): string
+    {
+        return $this->enableField() . $this->titleField();
+    }
+
+    /**
+     * Render the Enable/Status select field
+     *
+     * @return string HTML
+     */
+    protected function enableField(): string
+    {
+        $name = $this->fieldName('enabled');
+        $id = $this->fieldId('enabled');
+        $value = (int) $this->getFormOption('enabled', 0);
+
+        $options = [
+            0 => __('Disabled', 'wpdm-premium-packages'),
+            1 => __('Enabled', 'wpdm-premium-packages'),
+            2 => __('Enabled For Admin Only', 'wpdm-premium-packages'),
+        ];
+
+        $optionsHtml = '';
+        foreach ($options as $optValue => $optLabel) {
+            $optionsHtml .= sprintf(
+                '<option value="%d" %s>%s</option>',
+                $optValue,
+                selected($value, $optValue, false),
+                esc_html($optLabel)
+            );
+        }
+
+        return $this->fieldWrapper(
+            __('Status', 'wpdm-premium-packages'),
+            sprintf(
+                '<select name="%s" id="%s" class="form-control pm-status-select">%s</select>',
+                esc_attr($name),
+                esc_attr($id),
+                $optionsHtml
+            )
+        );
+    }
+
+    /**
+     * Render the gateway Title field
+     *
+     * @return string HTML
+     */
+    protected function titleField(): string
+    {
+        $name = $this->fieldName('title');
+        $id = $this->fieldId('title');
+        // Get custom title, fallback to gateway's default title
+        $defaultTitle = method_exists($this, 'getTitle') ? $this->getTitle() : '';
+        $value = $this->getFormOption('title', $defaultTitle);
+
+        return $this->fieldWrapper(
+            __('Title', 'wpdm-premium-packages'),
+            sprintf(
+                '<input type="text" name="%s" id="%s" value="%s" class="form-control" />',
+                esc_attr($name),
+                esc_attr($id),
+                esc_attr($value)
+            ),
+            __('This is the title displayed to customers during checkout.', 'wpdm-premium-packages')
+        );
+    }
+
+    /**
      * Render a text input field
      *
      * @param string $key Setting key

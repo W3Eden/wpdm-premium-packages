@@ -290,31 +290,13 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 if ($gateway) {
                     // New architecture gateway found
                     $has_methods = true;
-                    // Use original $payment_method (PascalCase) for form field names to maintain compatibility
                     $settings_key = $payment_method;
                     $name = $gateway->getTitle();
                     $enabled_value = get_wpdmpp_option("{$settings_key}/enabled", 0, 'int');
                     $is_active = $enabled_value !== 0;
-                    $custom_title = get_wpdmpp_option("{$settings_key}/title", $name);
 
-                    // Build settings HTML with Enable and Title fields + gateway-specific settings
-                    ob_start();
-                    ?>
-                    <div class="form-group">
-                        <label><?php esc_html_e('Status', 'wpdm-premium-packages'); ?></label>
-                        <select name="_wpdmpp_settings[<?php echo esc_attr($settings_key); ?>][enabled]" class="form-control pm-status-select" id="enable_<?php echo esc_attr($settings_key); ?>">
-                            <option value="0" <?php selected($enabled_value, 0); ?>><?php esc_html_e('Disabled', 'wpdm-premium-packages'); ?></option>
-                            <option value="1" <?php selected($enabled_value, 1); ?>><?php esc_html_e('Enabled', 'wpdm-premium-packages'); ?></option>
-                            <option value="2" <?php selected($enabled_value, 2); ?>><?php esc_html_e('Enabled For Admin Only', 'wpdm-premium-packages'); ?></option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label><?php esc_html_e('Title', 'wpdm-premium-packages'); ?></label>
-                        <input type="text" name="_wpdmpp_settings[<?php echo esc_attr($settings_key); ?>][title]" value="<?php echo esc_attr($custom_title); ?>" class="form-control" id="title_<?php echo esc_attr($settings_key); ?>" />
-                    </div>
-                    <?php echo $gateway->renderSettings(); ?>
-                    <?php
-                    $settings_html = ob_get_clean();
+                    // Build settings HTML using GatewayFormBuilder methods
+                    $settings_html = $gateway->renderCommonFields() . $gateway->renderSettings();
                 } else {
                     // Fallback to legacy architecture for third-party gateways
                     $payment_gateway_class = 'WPDMPP\Libs\PaymentMethods\\'.$payment_method;

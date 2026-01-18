@@ -342,6 +342,9 @@ class MyGateway extends AbstractGateway {
 
 | Method | Description |
 |--------|-------------|
+| `renderCommonFields()` | Render Enable/Status + Title fields (call this first) |
+| `enableField()` | Enable/Status select (Disabled/Enabled/Admin Only) |
+| `titleField()` | Gateway title input field |
 | `formStart()` | Start form wrapper `<div class="wpdmpp-gateway-settings-form">` |
 | `formEnd()` | End form wrapper `</div>` |
 | `textField($key, $label, $placeholder, $description)` | Text input |
