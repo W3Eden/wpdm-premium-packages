@@ -167,6 +167,9 @@ trait GatewayFormBuilder
     /**
      * Render an email input field
      *
+     * Uses type="text" instead of type="email" to avoid browser validation
+     * issues when field is inside collapsed accordion panels.
+     *
      * @param string $key Setting key
      * @param string $label Field label
      * @param string $placeholder Placeholder text
@@ -186,7 +189,7 @@ trait GatewayFormBuilder
         return $this->fieldWrapper(
             $label,
             sprintf(
-                '<input type="email" name="%s" id="%s" value="%s" class="form-control" placeholder="%s" />',
+                '<input type="text" name="%s" id="%s" value="%s" class="form-control" placeholder="%s" />',
                 esc_attr($name),
                 esc_attr($id),
                 esc_attr($value),
