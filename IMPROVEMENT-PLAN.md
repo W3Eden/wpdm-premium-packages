@@ -384,7 +384,7 @@ function getProductSalesData($pid, $uid = 0) {
 │   ├── Payment/
 │   │   ├── PaymentGatewayInterface.php  # Gateway contract ✅
 │   │   ├── AbstractGateway.php          # Base gateway class ✅
-│   │   ├── GatewayFormBuilder.php       # Form builder trait ✅ (Jan 18, 2026)
+│   │   ├── GatewayFormBuilder.php       # Form builder trait ✅ (Jan 18, 2026) - Radio button status field
 │   │   ├── PaymentService.php           # Payment orchestration ✅
 │   │   └── Gateways/
 │   │       ├── PayPalGateway.php        # PayPal Smart Buttons ✅ (uses FormBuilder)

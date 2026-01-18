@@ -217,6 +217,9 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
   - [x] Type-safe with IDE autocompletion
   - [x] Consistent escaping (XSS-safe)
   - [x] Refactored all 4 gateways: PayPal, Cash, Cheque, TestPay
+  - [x] Modern segmented radio button group for Status field (Disabled/Enabled/Admin Only)
+  - [x] Color-coded status: red=Disabled, green=Enabled, amber=Admin Only
+  - [x] Removed legacy payment gateway fallback code
 - [ ] Gateway-agnostic refund processing
 - [ ] Payment method icons library
 
