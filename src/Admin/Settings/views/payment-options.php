@@ -284,33 +284,18 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
             $paymentService = \WPDMPP\Payment\PaymentService::instance();
 
             foreach ($payment_methods as $payment_method) {
-                // Try new PaymentService architecture first
                 $gateway = $paymentService->getGateway(strtolower($payment_method));
 
-                if ($gateway) {
-                    // New architecture gateway found
-                    $has_methods = true;
-                    $settings_key = $payment_method;
-                    $name = $gateway->getTitle();
-                    $enabled_value = get_wpdmpp_option("{$settings_key}/enabled", 0, 'int');
-                    $is_active = $enabled_value !== 0;
-
-                    // Build settings HTML using GatewayFormBuilder methods
-                    $settings_html = $gateway->renderCommonFields() . $gateway->renderSettings();
-                } else {
-                    // Fallback to legacy architecture for third-party gateways
-                    $payment_gateway_class = 'WPDMPP\Libs\PaymentMethods\\'.$payment_method;
-
-                    if (!class_exists($payment_gateway_class)) {
-                        continue;
-                    }
-
-                    $has_methods = true;
-                    $obj = new $payment_gateway_class();
-                    $name = isset($obj->GatewayName) ? $obj->GatewayName : $payment_method;
-                    $is_active = get_wpdmpp_option("{$payment_method}/enabled", 0, 'int') !== 0;
-                    $settings_html = \WPDMPP\Libs\Payment::GateWaySettings($payment_gateway_class);
+                if (!$gateway) {
+                    continue;
                 }
+
+                $has_methods = true;
+                $settings_key = $payment_method;
+                $name = $gateway->getTitle();
+                $enabled_value = get_wpdmpp_option("{$settings_key}/enabled", 0, 'int');
+                $is_active = $enabled_value !== 0;
+                $settings_html = $gateway->renderCommonFields() . $gateway->renderSettings();
                 ?>
                 <div class="wpdmpp-pm-item" data-pm="<?php echo esc_attr($payment_method); ?>">
                     <div class="wpdmpp-pm-item__header">
