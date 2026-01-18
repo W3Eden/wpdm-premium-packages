@@ -66,6 +66,10 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		define( 'WPDMPP_TPL_DIR', dirname( __FILE__ ) . '/templates/' );
 	}
 
+	if ( ! defined( 'WPDMPP_ADMIN_VIEWS' ) ) {
+		define( 'WPDMPP_ADMIN_VIEWS', dirname( __FILE__ ) . '/src/Admin/' );
+	}
+
 	class WPDMPremiumPackage {
 
 		/**
@@ -183,7 +187,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			add_action( 'admin_enqueue_scripts', array( $this, 'wpdmpp_admin_enqueue_scripts' ) );
 
 			if ( is_admin() ) {
-				add_action( 'wp_ajax_wpdmpp_save_settings', array( $this, 'saveSettings' ) );
+				// Settings save is now handled by SettingsService::ajaxSaveSettings()
 				add_action( 'wp_ajax_wpdmpp_toggle_auto_renew', array( $this, 'toggleAutoRenew' ) );
 				add_action( 'wp_ajax_wpdmpp_toggle_manual_renew', array( $this, 'toggleManualRenew' ) );
 				add_action( 'wp_ajax_wpdmpp_async_request', array( $this, 'wpdmpp_async_request' ) );
@@ -419,27 +423,17 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			wp_die();
 		}
 
-		/**
-		 *  Premium Package Settings Page
-		 */
-		function settings() {
-			$show_db_update_notice = 0;
-			if(\WPDMPP_INSTALLER::dbUpdateRequired()){
-				$show_db_update_notice = 1;
-				\WPDMPP_INSTALLER::updateDB();
-			}
-
-			include( "includes/settings/settings.php" );
-		}
-
-		function settings_tab( $tabs ) {
-			$tabs['ppsettings'] = wpdm_create_settings_tab( 'ppsettings', 'Premium Package', array(
-				$this,
-				'settings'
-			), $icon = 'fa-solid fa-basket-shopping' );
-
-			return $tabs;
-		}
+		// =========================================================================
+		// SETTINGS FUNCTIONS MOVED TO NEW ARCHITECTURE
+		// =========================================================================
+		// The following settings functions have been moved to:
+		// \WPDMPP\Admin\Settings\SettingsService
+		//
+		// - settings()      -> SettingsService::renderSettingsPage()
+		// - settings_tab()  -> SettingsService::addSettingsTab()
+		//
+		// @since 7.0.0
+		// =========================================================================
 
 		/**
 		 * Generate Order Invoice op request
@@ -559,19 +553,15 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		}
 
 
-		/**
-		 * Save admin settings options
-		 */
-		function saveSettings() {
-			if ( wp_verify_nonce( wpdm_query_var( '__wpdms_nonce' ), WPDMSET_NONCE_KEY ) && current_user_can( WPDMPP_ADMIN_CAP ) ) {
-				$settings = $_POST['_wpdmpp_settings'];
-				$settings = wpdm_sanitize_array( $settings );
-				$settings = apply_filters( "wpdmpp_before_save_settings", $settings );
-				update_option( '_wpdmpp_settings', $settings );
-				do_action( "wpdmpp_after_save_settings" );
-				wp_send_json(['success' => true, 'msg' => __( 'Settings Saved Successfully', "wpdm-premium-packages" ), 'settings' => $settings ]);
-			}
-		}
+		// =========================================================================
+		// SETTINGS SAVE FUNCTION MOVED TO NEW ARCHITECTURE
+		// =========================================================================
+		// The saveSettings() function has been moved to:
+		// \WPDMPP\Admin\Settings\SettingsService::ajaxSaveSettings()
+		//
+		// @since 7.0.0
+		// @deprecated Use SettingsService::ajaxSaveSettings() instead
+		// =========================================================================
 
 
 		static function authorize_masterkey() {
@@ -1106,8 +1096,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 * Dynamic function call using AJAX
 		 */
 		function wpdmpp_async_request() {
-			// Verify nonce for security
-			if ( ! wp_verify_nonce( wpdm_query_var( '__wpdmpp_async_nonce' ), 'wpdmpp_async_request' ) ) {
+			// Verify nonce for security - support both new and legacy nonce field names
+			$nonce_valid = wp_verify_nonce( wpdm_query_var( '__wpdmpp_async_nonce' ), 'wpdmpp_async_request' )
+			            || wp_verify_nonce( wpdm_query_var( 'wpdmppasyncrequest' ), WPDM_PUB_NONCE );
+
+			if ( ! $nonce_valid ) {
 				wp_send_json_error( array( 'message' => 'Security check failed' ), 403 );
 			}
 
@@ -1117,16 +1110,18 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 
 			// Whitelist of allowed methods to prevent arbitrary code execution
+			// Note: saveSettings is now handled by SettingsService::ajaxSaveSettings()
+			// Note: sanitize_key() converts to lowercase, so method names must be lowercase
 			$allowed_methods = array(
-				'saveSettings',
-				'addRefund',
-				'updateOrderExpiryDate',
-				'payoutSettings',
-				'getOrderDetails',
-				'updateOrderStatus',
-				'processRefund',
-				'exportOrders',
-				'generateReport',
+				'addrefund',
+				'updateorderexpirydate',
+				'payoutsettings',
+				'getorderdetails',
+				'updateorderstatus',
+				'processrefund',
+				'exportorders',
+				'generatereport',
+				'addnote',
 			);
 
 			$method = sanitize_key( wpdm_query_var( 'execute', 'txt' ) );

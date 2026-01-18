@@ -3,7 +3,7 @@
 **Version:** 6.2.0 → 7.0.0
 **Created:** 2026-01-15
 **Last Updated:** 2026-01-18
-**Status:** Phase 4 In Progress (Admin modules fully migrated)
+**Status:** Phase 4 In Progress (Admin modules + GatewayFormBuilder complete)
 
 ---
 
@@ -364,7 +364,7 @@ function getProductSalesData($pid, $uid = 0) {
 **Timeline:** 3-4 weeks
 **Priority:** MEDIUM
 **Release:** v7.0.0
-**Status:** 🔄 In Progress (Core + Admin modules complete)
+**Status:** 🔄 In Progress (Core + Admin modules + GatewayFormBuilder complete)
 
 ### 4.1 New Directory Structure ✅ IMPLEMENTED
 
@@ -384,12 +384,13 @@ function getProductSalesData($pid, $uid = 0) {
 │   ├── Payment/
 │   │   ├── PaymentGatewayInterface.php  # Gateway contract ✅
 │   │   ├── AbstractGateway.php          # Base gateway class ✅
+│   │   ├── GatewayFormBuilder.php       # Form builder trait ✅ (Jan 18, 2026)
 │   │   ├── PaymentService.php           # Payment orchestration ✅
 │   │   └── Gateways/
-│   │       ├── PayPalGateway.php        # PayPal Smart Buttons ✅
-│   │       ├── CashGateway.php          # Cash payment ✅
-│   │       ├── ChequeGateway.php        # Cheque payment ✅
-│   │       └── TestPayGateway.php       # Test gateway ✅
+│   │       ├── PayPalGateway.php        # PayPal Smart Buttons ✅ (uses FormBuilder)
+│   │       ├── CashGateway.php          # Cash payment ✅ (uses FormBuilder)
+│   │       ├── ChequeGateway.php        # Cheque payment ✅ (uses FormBuilder)
+│   │       └── TestPayGateway.php       # Test gateway ✅ (uses FormBuilder)
 │   │
 │   ├── Cart/                     # ✅ IMPLEMENTED (Jan 2026)
 │   │   ├── CartItem.php         # Value object for cart items

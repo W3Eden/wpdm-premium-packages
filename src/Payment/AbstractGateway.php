@@ -14,6 +14,8 @@ defined('ABSPATH') || exit;
 
 abstract class AbstractGateway implements PaymentGatewayInterface {
 
+    use GatewayFormBuilder;
+
     /**
      * Gateway ID
      *
@@ -91,6 +93,31 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
      */
     protected function getSetting(string $key, $default = '') {
         return $this->settings[$key] ?? $default;
+    }
+
+    /**
+     * Get the settings key prefix for this gateway
+     * Used by GatewayFormBuilder trait for field names.
+     *
+     * Override in child classes if the settings key differs from ucfirst($id).
+     * For example, PayPal uses 'Paypal' not 'Paypal'.
+     *
+     * @return string
+     */
+    protected function getSettingsKey(): string {
+        return ucfirst($this->id);
+    }
+
+    /**
+     * Get an option value for this gateway (alias for getFormOption)
+     * This bridges the existing getSetting method with the form builder.
+     *
+     * @param string $key Setting key
+     * @param mixed $default Default value
+     * @return mixed
+     */
+    protected function getOption(string $key, $default = '') {
+        return get_wpdmpp_option($this->getSettingsKey() . '/' . $key, $default);
     }
 
     /**

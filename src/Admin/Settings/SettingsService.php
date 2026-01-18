@@ -90,9 +90,16 @@ class SettingsService
             \WPDMPP_INSTALLER::updateDB();
         }
 
-        $settingsFile = WPDMPP_BASE_DIR . 'includes/settings/settings.php';
+        // New path in src/Admin/Settings/views/
+        $settingsFile = __DIR__ . '/views/settings.php';
         if (file_exists($settingsFile)) {
             include $settingsFile;
+        } else {
+            // Fallback to old path for backward compatibility
+            $settingsFile = WPDMPP_BASE_DIR . 'includes/settings/settings.php';
+            if (file_exists($settingsFile)) {
+                include $settingsFile;
+            }
         }
     }
 
@@ -144,20 +151,29 @@ class SettingsService
             wp_send_json_error(['message' => __('Permission denied', 'wpdm-premium-packages')], 403);
         }
 
-        if (!wp_verify_nonce(wpdm_query_var('__wpdmpp_settings_nonce', 'txt'), 'wpdmpp_save_settings')) {
+        // Use WPDM core's nonce for compatibility with the settings page form
+        if (!wp_verify_nonce(wpdm_query_var('__wpdms_nonce', 'txt'), WPDMSET_NONCE_KEY)) {
             wp_send_json_error(['message' => __('Security check failed', 'wpdm-premium-packages')], 403);
         }
 
-        // Get settings array from request
-        $settings = isset($_POST['wpdmpp']) ? $_POST['wpdmpp'] : [];
+        // Get settings array from request (WPDM core uses _wpdmpp_settings)
+        $settings = isset($_POST['_wpdmpp_settings']) ? $_POST['_wpdmpp_settings'] : [];
 
         if (!empty($settings) && is_array($settings)) {
-            // Sanitize and save settings
-            $sanitizedSettings = $this->sanitizeSettings($settings);
-            update_option('_wpdmpp_settings', $sanitizedSettings);
+            // Sanitize settings
+            $settings = wpdm_sanitize_array($settings);
+
+            // Allow plugins to modify settings before saving
+            $settings = apply_filters('wpdmpp_before_save_settings', $settings);
+
+            // Save settings
+            update_option('_wpdmpp_settings', $settings);
+
+            // Fire action after saving
+            do_action('wpdmpp_after_save_settings');
         }
 
-        wp_send_json_success(['message' => __('Settings saved successfully', 'wpdm-premium-packages')]);
+        wp_send_json(['success' => true, 'msg' => __('Settings Saved Successfully', 'wpdm-premium-packages'), 'settings' => $settings]);
     }
 
     /**

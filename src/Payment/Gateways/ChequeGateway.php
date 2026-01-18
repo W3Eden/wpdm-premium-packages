@@ -68,36 +68,25 @@ class ChequeGateway extends AbstractGateway {
      * {@inheritdoc}
      */
     public function renderSettings(): string {
-        ob_start();
-        ?>
-        <div class="wpdmpp-gateway-settings-form">
-            <div class="form-group">
-                <label><?php esc_html_e('Payee Name', 'wpdm-premium-packages'); ?></label>
-                <input type="text"
-                       name="wpdmpp[Cheque/payee_name]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Cheque/payee_name', '')); ?>"
-                       class="form-control"
-                       placeholder="<?php esc_attr_e('Name to write on the cheque', 'wpdm-premium-packages'); ?>" />
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Mailing Address', 'wpdm-premium-packages'); ?></label>
-                <textarea name="wpdmpp[Cheque/mailing_address]"
-                          class="form-control"
-                          rows="3"
-                          placeholder="<?php esc_attr_e('Address where customers should mail cheques', 'wpdm-premium-packages'); ?>"><?php echo esc_textarea(get_wpdmpp_option('Cheque/mailing_address', '')); ?></textarea>
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Instructions', 'wpdm-premium-packages'); ?></label>
-                <textarea name="wpdmpp[Cheque/instructions]"
-                          class="form-control"
-                          rows="4"
-                          placeholder="<?php esc_attr_e('Additional instructions for customers...', 'wpdm-premium-packages'); ?>"><?php echo esc_textarea(get_wpdmpp_option('Cheque/instructions', '')); ?></textarea>
-            </div>
-        </div>
-        <?php
-        return ob_get_clean();
+        return $this->formStart()
+            . $this->textField(
+                'payee_name',
+                __('Payee Name', 'wpdm-premium-packages'),
+                __('Name to write on the cheque', 'wpdm-premium-packages')
+            )
+            . $this->textareaField(
+                'mailing_address',
+                __('Mailing Address', 'wpdm-premium-packages'),
+                3,
+                __('Address where customers should mail cheques', 'wpdm-premium-packages')
+            )
+            . $this->textareaField(
+                'instructions',
+                __('Instructions', 'wpdm-premium-packages'),
+                4,
+                __('Additional instructions for customers...', 'wpdm-premium-packages')
+            )
+            . $this->formEnd();
     }
 
     /**

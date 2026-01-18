@@ -203,7 +203,14 @@ class MetaboxService
 
         // Generate content
         ob_start();
-        $templatePath = WPDMPP_BASE_DIR . 'includes/menus/templates/product-sales-overview.php';
+
+        // New path in src/Admin/Metabox/views/
+        $templatePath = __DIR__ . '/views/product-sales-overview.php';
+        if (!file_exists($templatePath)) {
+            // Fallback to old path for backward compatibility
+            $templatePath = WPDMPP_BASE_DIR . 'includes/menus/templates/product-sales-overview.php';
+        }
+
         if (file_exists($templatePath)) {
             include $templatePath;
         } else {

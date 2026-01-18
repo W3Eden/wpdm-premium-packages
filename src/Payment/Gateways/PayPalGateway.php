@@ -168,122 +168,97 @@ class PayPalGateway extends AbstractGateway {
      * {@inheritdoc}
      */
     public function renderSettings(): string {
-        $mode = $this->getMode();
+        return $this->formStart()
+            . $this->selectField(
+                'Paypal_mode',
+                __('PayPal Mode', 'wpdm-premium-packages'),
+                [
+                    'production' => __('Live', 'wpdm-premium-packages'),
+                    'sandbox' => __('Sandbox (Test)', 'wpdm-premium-packages'),
+                ]
+            )
+            . $this->emailField(
+                'Paypal_email',
+                __('PayPal Email', 'wpdm-premium-packages')
+            )
+            . $this->separator()
+            . $this->notice(
+                '<a href="https://developer.paypal.com/developer/applications/" target="_blank">PayPal Apps</a> | '
+                . '<a href="https://developer.paypal.com/developer/applications/create" target="_blank">Create New App</a>'
+            )
+            . $this->heading(__('Live Credentials', 'wpdm-premium-packages'))
+            . $this->textField(
+                'client_id',
+                __('Client ID', 'wpdm-premium-packages')
+            )
+            . $this->passwordField(
+                'client_secret',
+                __('Client Secret', 'wpdm-premium-packages')
+            )
+            . $this->heading(__('Sandbox Credentials', 'wpdm-premium-packages'))
+            . $this->textField(
+                'client_id_sandbox',
+                __('Client ID (Sandbox)', 'wpdm-premium-packages')
+            )
+            . $this->passwordField(
+                'client_secret_sandbox',
+                __('Client Secret (Sandbox)', 'wpdm-premium-packages')
+            )
+            . $this->separator()
+            . $this->urlField(
+                'cancel_url',
+                __('Cancel URL', 'wpdm-premium-packages'),
+                home_url('/')
+            )
+            . $this->textField(
+                'return_url',
+                __('Return URL', 'wpdm-premium-packages'),
+                '{{download_page}}',
+                __('Use {{download_page}} for the order confirmation page.', 'wpdm-premium-packages')
+            )
+            . $this->urlField(
+                'Paypal_image_url',
+                __('Checkout Page Logo', 'wpdm-premium-packages'),
+                '150x50 px'
+            )
+            . $this->separator()
+            . $this->readonlyField(
+                __('Webhook Endpoint URL', 'wpdm-premium-packages'),
+                home_url('/?pmwebhook=Paypal')
+            )
+            . $this->panel($this->getWebhookPanelContent())
+            . $this->formEnd();
+    }
+
+    /**
+     * Get the webhook panel content with button and status
+     *
+     * @return string HTML
+     */
+    private function getWebhookPanelContent(): string {
         $webhook = json_decode(get_option('wpdmpp_paypal_webhook', '{}'));
         $webhookStatus = $webhook && isset($webhook->id)
             ? sprintf('<i class="fa fa-check-double"></i> WebHook is active (ID: %s)', esc_html($webhook->id))
             : '<i class="fa fa-long-arrow-left"></i> Save PayPal API info, then click the button to create webhook';
 
-        ob_start();
-        ?>
-        <div class="wpdmpp-gateway-settings-form">
-            <div class="form-group">
-                <label><?php esc_html_e('PayPal Mode', 'wpdm-premium-packages'); ?></label>
-                <select name="wpdmpp[Paypal/Paypal_mode]" class="form-control">
-                    <option value="production" <?php selected($mode, 'production'); ?>>Live</option>
-                    <option value="sandbox" <?php selected($mode, 'sandbox'); ?>>Sandbox (Test)</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('PayPal Email', 'wpdm-premium-packages'); ?></label>
-                <input type="email" name="wpdmpp[Paypal/Paypal_email]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/Paypal_email')); ?>"
-                       class="form-control" />
-            </div>
-
-            <hr />
-            <p class="text-muted">
-                <a href="https://developer.paypal.com/developer/applications/" target="_blank">PayPal Apps</a> |
-                <a href="https://developer.paypal.com/developer/applications/create" target="_blank">Create New App</a>
-            </p>
-
-            <h4><?php esc_html_e('Live Credentials', 'wpdm-premium-packages'); ?></h4>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Client ID', 'wpdm-premium-packages'); ?></label>
-                <input type="text" name="wpdmpp[Paypal/client_id]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/client_id')); ?>"
-                       class="form-control" />
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Client Secret', 'wpdm-premium-packages'); ?></label>
-                <input type="password" name="wpdmpp[Paypal/client_secret]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/client_secret')); ?>"
-                       class="form-control" />
-            </div>
-
-            <h4><?php esc_html_e('Sandbox Credentials', 'wpdm-premium-packages'); ?></h4>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Client ID (Sandbox)', 'wpdm-premium-packages'); ?></label>
-                <input type="text" name="wpdmpp[Paypal/client_id_sandbox]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/client_id_sandbox')); ?>"
-                       class="form-control" />
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Client Secret (Sandbox)', 'wpdm-premium-packages'); ?></label>
-                <input type="password" name="wpdmpp[Paypal/client_secret_sandbox]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/client_secret_sandbox')); ?>"
-                       class="form-control" />
-            </div>
-
-            <hr />
-
-            <div class="form-group">
-                <label><?php esc_html_e('Cancel URL', 'wpdm-premium-packages'); ?></label>
-                <input type="url" name="wpdmpp[Paypal/cancel_url]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/cancel_url', home_url('/'))); ?>"
-                       class="form-control" />
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Return URL', 'wpdm-premium-packages'); ?></label>
-                <input type="text" name="wpdmpp[Paypal/return_url]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/return_url', '{{download_page}}')); ?>"
-                       class="form-control"
-                       placeholder="{{download_page}}" />
-                <small class="text-muted"><?php esc_html_e('Use {{download_page}} for the order confirmation page.', 'wpdm-premium-packages'); ?></small>
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Checkout Page Logo', 'wpdm-premium-packages'); ?></label>
-                <input type="url" name="wpdmpp[Paypal/Paypal_image_url]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('Paypal/Paypal_image_url')); ?>"
-                       class="form-control"
-                       placeholder="150x50 px" />
-            </div>
-
-            <hr />
-
-            <div class="form-group">
-                <label><?php esc_html_e('Webhook Endpoint URL', 'wpdm-premium-packages'); ?></label>
-                <input type="text" readonly value="<?php echo esc_attr(home_url('/?pmwebhook=Paypal')); ?>"
-                       class="form-control" onclick="WPDM.copyTxt(this.value)" />
-            </div>
-
-            <div class="panel panel-default">
-                <div class="panel-body">
-                    <div class="media">
-                        <div class="pull-left">
-                            <button id="wpdmpp-paypal-create-webhook"
-                                    type="button"
-                                    class="btn btn-info"
-                                    data-url="<?php echo esc_url(admin_url('admin-ajax.php?action=wpdmpp_create_pmwebhook&pm=Paypal')); ?>">
-                                <?php esc_html_e('Create WebHook', 'wpdm-premium-packages'); ?>
-                            </button>
-                        </div>
-                        <div class="media-body text-right text-success" style="line-height: 34px;">
-                            <?php echo wp_kses_post($webhookStatus); ?>
-                        </div>
-                    </div>
+        return sprintf(
+            '<div class="media">
+                <div class="pull-left">
+                    <button id="wpdmpp-paypal-create-webhook"
+                            type="button"
+                            class="btn btn-info"
+                            data-url="%s">
+                        %s
+                    </button>
                 </div>
-            </div>
-        </div>
-        <?php
-        return ob_get_clean();
+                <div class="media-body text-right text-success" style="line-height: 34px;">
+                    %s
+                </div>
+            </div>',
+            esc_url(admin_url('admin-ajax.php?action=wpdmpp_create_pmwebhook&pm=Paypal')),
+            esc_html__('Create WebHook', 'wpdm-premium-packages'),
+            wp_kses_post($webhookStatus)
+        );
     }
 
     /**

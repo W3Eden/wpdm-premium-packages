@@ -334,6 +334,14 @@ abstract class AbstractWidget implements WidgetInterface
     {
         // Convert underscores to hyphens (e.g., sales_overview → sales-overview)
         $templateName = str_replace('_', '-', $this->id);
+
+        // New path in src/Admin/Dashboard/views/
+        $newPath = __DIR__ . '/views/' . $templateName . '.php';
+        if (file_exists($newPath)) {
+            return $newPath;
+        }
+
+        // Fallback to old path for backward compatibility
         return WPDMPP_TPL_DIR . 'dashboard-widgets/' . $templateName . '.php';
     }
 

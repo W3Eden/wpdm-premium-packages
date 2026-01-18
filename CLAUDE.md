@@ -293,6 +293,85 @@ $result = $paymentService->processPayment('paypal', [
 ]);
 ```
 
+### GatewayFormBuilder Trait
+
+The `GatewayFormBuilder` trait provides fluent, type-safe methods for rendering payment gateway settings forms with proper escaping.
+
+**Location:** `src/Payment/GatewayFormBuilder.php`
+
+**Usage Example:**
+
+```php
+namespace WPDMPP\Payment\Gateways;
+
+use WPDMPP\Payment\AbstractGateway;
+
+class MyGateway extends AbstractGateway {
+
+    protected string $id = 'mygateway';
+
+    public function renderSettings(): string {
+        return $this->formStart()
+            . $this->selectField(
+                'mode',
+                __('Gateway Mode', 'wpdm-premium-packages'),
+                ['live' => 'Live', 'test' => 'Test Mode']
+            )
+            . $this->textField(
+                'api_key',
+                __('API Key', 'wpdm-premium-packages'),
+                '',
+                __('Enter your API key from the gateway dashboard.', 'wpdm-premium-packages')
+            )
+            . $this->passwordField(
+                'api_secret',
+                __('API Secret', 'wpdm-premium-packages')
+            )
+            . $this->separator()
+            . $this->checkboxField(
+                'debug',
+                __('Enable Debug Mode', 'wpdm-premium-packages'),
+                __('Log API requests for troubleshooting.', 'wpdm-premium-packages')
+            )
+            . $this->formEnd();
+    }
+}
+```
+
+**Available Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `formStart()` | Start form wrapper `<div class="wpdmpp-gateway-settings-form">` |
+| `formEnd()` | End form wrapper `</div>` |
+| `textField($key, $label, $placeholder, $description)` | Text input |
+| `emailField($key, $label, $placeholder, $description)` | Email input |
+| `urlField($key, $label, $placeholder, $description)` | URL input |
+| `passwordField($key, $label, $description)` | Password input |
+| `numberField($key, $label, $min, $max, $description)` | Number input |
+| `selectField($key, $label, $options, $description)` | Select dropdown |
+| `textareaField($key, $label, $rows, $placeholder, $description)` | Textarea |
+| `checkboxField($key, $label, $description)` | Checkbox |
+| `readonlyField($label, $value, $description)` | Read-only input (for webhook URLs) |
+| `heading($text)` | Section heading `<h4>` |
+| `separator()` | Horizontal rule `<hr />` |
+| `notice($html)` | Info text (allows HTML) |
+| `alert($text, $type)` | Alert box (warning/danger/info/success) |
+| `panel($content)` | Panel container |
+| `html($html)` | Raw HTML content |
+
+**Field Name Convention:**
+
+Field names are automatically generated as `wpdmpp[{SettingsKey}/{key}]`:
+- `$this->textField('api_key', ...)` → `name="wpdmpp[Mygateway/api_key]"`
+
+**Benefits:**
+- Type safety with IDE autocompletion
+- Consistent escaping (all output properly escaped)
+- DRY - no repeated HTML boilerplate
+- Maintainable - field rendering in one place
+- Fluent API for readable configuration
+
 ---
 
 ## Database Tables

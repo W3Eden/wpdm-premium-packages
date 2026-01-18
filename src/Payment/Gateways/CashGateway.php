@@ -68,35 +68,20 @@ class CashGateway extends AbstractGateway {
      * {@inheritdoc}
      */
     public function renderSettings(): string {
-        ob_start();
-        ?>
-        <div class="wpdmpp-gateway-settings-form">
-            <div class="form-group">
-                <label><?php esc_html_e('Instructions', 'wpdm-premium-packages'); ?></label>
-                <textarea name="wpdmpp[Cash/instructions]"
-                          class="form-control"
-                          rows="4"
-                          placeholder="<?php esc_attr_e('Instructions for customers who select cash payment...', 'wpdm-premium-packages'); ?>"><?php echo esc_textarea(get_wpdmpp_option('Cash/instructions', '')); ?></textarea>
-                <small class="text-muted">
-                    <?php esc_html_e('This message will be displayed to customers after placing an order.', 'wpdm-premium-packages'); ?>
-                </small>
-            </div>
-
-            <div class="form-group">
-                <label>
-                    <input type="checkbox"
-                           name="wpdmpp[Cash/auto_complete]"
-                           value="1"
-                           <?php checked(get_wpdmpp_option('Cash/auto_complete', 0), 1); ?> />
-                    <?php esc_html_e('Auto-complete orders', 'wpdm-premium-packages'); ?>
-                </label>
-                <small class="text-muted d-block">
-                    <?php esc_html_e('Automatically mark orders as completed. Use with caution.', 'wpdm-premium-packages'); ?>
-                </small>
-            </div>
-        </div>
-        <?php
-        return ob_get_clean();
+        return $this->formStart()
+            . $this->textareaField(
+                'instructions',
+                __('Instructions', 'wpdm-premium-packages'),
+                4,
+                __('Instructions for customers who select cash payment...', 'wpdm-premium-packages'),
+                __('This message will be displayed to customers after placing an order.', 'wpdm-premium-packages')
+            )
+            . $this->checkboxField(
+                'auto_complete',
+                __('Auto-complete orders', 'wpdm-premium-packages'),
+                __('Automatically mark orders as completed. Use with caution.', 'wpdm-premium-packages')
+            )
+            . $this->formEnd();
     }
 
     /**

@@ -72,43 +72,25 @@ class TestPayGateway extends AbstractGateway {
      * {@inheritdoc}
      */
     public function renderSettings(): string {
-        ob_start();
-        ?>
-        <div class="wpdmpp-gateway-settings-form">
-            <div class="alert alert-warning">
-                <strong><?php esc_html_e('Warning:', 'wpdm-premium-packages'); ?></strong>
-                <?php esc_html_e('This is a test gateway for development purposes only. It will auto-complete all orders without actual payment. Do NOT enable in production.', 'wpdm-premium-packages'); ?>
-            </div>
-
-            <div class="form-group">
-                <label>
-                    <input type="checkbox"
-                           name="wpdmpp[TestPay/simulate_failure]"
-                           value="1"
-                           <?php checked(get_wpdmpp_option('TestPay/simulate_failure', 0), 1); ?> />
-                    <?php esc_html_e('Simulate payment failures', 'wpdm-premium-packages'); ?>
-                </label>
-                <small class="text-muted d-block">
-                    <?php esc_html_e('When enabled, all payments will fail. Useful for testing error handling.', 'wpdm-premium-packages'); ?>
-                </small>
-            </div>
-
-            <div class="form-group">
-                <label><?php esc_html_e('Simulated Delay (seconds)', 'wpdm-premium-packages'); ?></label>
-                <input type="number"
-                       name="wpdmpp[TestPay/delay]"
-                       value="<?php echo esc_attr(get_wpdmpp_option('TestPay/delay', 0)); ?>"
-                       class="form-control"
-                       min="0"
-                       max="10"
-                       placeholder="0" />
-                <small class="text-muted">
-                    <?php esc_html_e('Add artificial delay to simulate processing time. Max 10 seconds.', 'wpdm-premium-packages'); ?>
-                </small>
-            </div>
-        </div>
-        <?php
-        return ob_get_clean();
+        return $this->formStart()
+            . $this->alert(
+                '<strong>' . __('Warning:', 'wpdm-premium-packages') . '</strong> '
+                . __('This is a test gateway for development purposes only. It will auto-complete all orders without actual payment. Do NOT enable in production.', 'wpdm-premium-packages'),
+                'warning'
+            )
+            . $this->checkboxField(
+                'simulate_failure',
+                __('Simulate payment failures', 'wpdm-premium-packages'),
+                __('When enabled, all payments will fail. Useful for testing error handling.', 'wpdm-premium-packages')
+            )
+            . $this->numberField(
+                'delay',
+                __('Simulated Delay (seconds)', 'wpdm-premium-packages'),
+                0,
+                10,
+                __('Add artificial delay to simulate processing time. Max 10 seconds.', 'wpdm-premium-packages')
+            )
+            . $this->formEnd();
     }
 
     /**
