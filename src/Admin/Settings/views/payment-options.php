@@ -267,9 +267,11 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
 .wpdmpp-status-radio-group {
     display: inline-flex;
     background: #f1f5f9;
-    border-radius: 8px;
-    padding: 4px;
-    gap: 4px;
+    border-radius: 10px;
+    padding: 5px;
+    gap: 5px;
+    border: 1px solid #e2e8f0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .wpdmpp-status-option {
@@ -279,50 +281,80 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
 }
 
 .wpdmpp-status-option input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
 }
 
 .wpdmpp-status-label {
-    display: block;
-    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     font-size: 13px;
     font-weight: 500;
     color: #64748b;
-    transition: all 0.15s ease;
+    transition: all 0.2s ease;
     white-space: nowrap;
 }
 
+.wpdmpp-status-label svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+}
+
 .wpdmpp-status-option:hover .wpdmpp-status-label {
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.7);
     color: #475569;
+}
+
+.wpdmpp-status-option:hover .wpdmpp-status-label svg {
+    opacity: 0.8;
 }
 
 .wpdmpp-status-option.active .wpdmpp-status-label,
 .wpdmpp-status-option input[type="radio"]:checked + .wpdmpp-status-label {
     background: #ffffff;
     color: #1e293b;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.wpdmpp-status-option input[type="radio"]:checked + .wpdmpp-status-label svg {
+    opacity: 1;
 }
 
 /* Color variants for different statuses */
 .wpdmpp-status-option input[value="0"]:checked + .wpdmpp-status-label {
     color: #dc2626;
-    background: #fef2f2;
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.15), 0 1px 2px rgba(220, 38, 38, 0.1);
 }
 
 .wpdmpp-status-option input[value="1"]:checked + .wpdmpp-status-label {
     color: #15803d;
-    background: #dcfce7;
+    background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+    box-shadow: 0 1px 3px rgba(21, 128, 61, 0.15), 0 1px 2px rgba(21, 128, 61, 0.1);
 }
 
 .wpdmpp-status-option input[value="2"]:checked + .wpdmpp-status-label {
-    color: #d97706;
-    background: #fef3c7;
+    color: #b45309;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    box-shadow: 0 1px 3px rgba(217, 119, 6, 0.15), 0 1px 2px rgba(217, 119, 6, 0.1);
 }
 </style>
 

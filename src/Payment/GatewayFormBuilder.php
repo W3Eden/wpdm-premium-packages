@@ -69,6 +69,13 @@ trait GatewayFormBuilder
         $id = $this->fieldId('enabled');
         $value = (int) $this->getFormOption('enabled', 0);
 
+        // Icons for each status option
+        $icons = [
+            0 => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>',
+            1 => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>',
+            2 => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>',
+        ];
+
         $options = [
             0 => __('Disabled', 'wpdm-premium-packages'),
             1 => __('Enabled', 'wpdm-premium-packages'),
@@ -82,12 +89,13 @@ trait GatewayFormBuilder
             $radioHtml .= sprintf(
                 '<label class="wpdmpp-status-option%s">
                     <input type="radio" name="%s" value="%d" %s />
-                    <span class="wpdmpp-status-label">%s</span>
+                    <span class="wpdmpp-status-label">%s %s</span>
                 </label>',
                 $activeClass,
                 esc_attr($name),
                 $optValue,
                 $checked,
+                $icons[$optValue],
                 esc_html($optLabel)
             );
         }
