@@ -1,0 +1,728 @@
+<?php
+/**
+ * Order REST API Endpoint
+ *
+ * Handles order-related REST API operations.
+ *
+ * @package WPDMPP\Api\Endpoints
+ * @since 7.0.0
+ */
+
+namespace WPDMPP\Api\Endpoints;
+
+use WPDMPP\Api\RestApi;
+use WPDMPP\Order\Order;
+use WPDMPP\Order\OrderService;
+
+defined('ABSPATH') || exit;
+
+class OrderEndpoint {
+
+    /**
+     * Order service instance
+     *
+     * @var OrderService
+     */
+    private OrderService $orderService;
+
+    /**
+     * Constructor
+     */
+    public function __construct() {
+        $this->orderService = OrderService::instance();
+    }
+
+    /**
+     * Register routes
+     *
+     * @return void
+     */
+    public function register(): void {
+        $namespace = RestApi::API_NAMESPACE;
+
+        // GET /orders - List orders for current user
+        register_rest_route($namespace, '/orders', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getOrders'],
+            'permission_callback' => [$this, 'checkAuthenticated'],
+            'args' => [
+                'page' => [
+                    'type' => 'integer',
+                    'default' => 1,
+                    'minimum' => 1,
+                ],
+                'per_page' => [
+                    'type' => 'integer',
+                    'default' => 10,
+                    'minimum' => 1,
+                    'maximum' => 100,
+                ],
+                'status' => [
+                    'type' => 'string',
+                    'enum' => ['', 'Processing', 'Completed', 'Expired', 'Cancelled', 'Refunded'],
+                    'default' => '',
+                ],
+                'completed_only' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+            ],
+        ]);
+
+        // GET /orders/{id} - Get single order
+        register_rest_route($namespace, '/orders/(?P<id>[a-zA-Z0-9]+)', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getOrder'],
+            'permission_callback' => [$this, 'checkOrderAccess'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // GET /orders/{id}/items - Get order items
+        register_rest_route($namespace, '/orders/(?P<id>[a-zA-Z0-9]+)/items', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getOrderItems'],
+            'permission_callback' => [$this, 'checkOrderAccess'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // GET /orders/{id}/downloads - Get download links for order
+        register_rest_route($namespace, '/orders/(?P<id>[a-zA-Z0-9]+)/downloads', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getDownloads'],
+            'permission_callback' => [$this, 'checkOrderAccess'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // GET /purchases - Get purchased items for current user
+        register_rest_route($namespace, '/purchases', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getPurchases'],
+            'permission_callback' => [$this, 'checkAuthenticated'],
+        ]);
+
+        // Admin-only routes
+        // GET /admin/orders - List all orders (admin)
+        register_rest_route($namespace, '/admin/orders', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'adminGetOrders'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'page' => [
+                    'type' => 'integer',
+                    'default' => 1,
+                    'minimum' => 1,
+                ],
+                'per_page' => [
+                    'type' => 'integer',
+                    'default' => 20,
+                    'minimum' => 1,
+                    'maximum' => 100,
+                ],
+                'status' => [
+                    'type' => 'string',
+                    'default' => '',
+                ],
+                'payment_status' => [
+                    'type' => 'string',
+                    'default' => '',
+                ],
+                'user_id' => [
+                    'type' => 'integer',
+                    'default' => 0,
+                ],
+                'search' => [
+                    'type' => 'string',
+                    'default' => '',
+                ],
+                'date_from' => [
+                    'type' => 'string',
+                    'default' => '',
+                ],
+                'date_to' => [
+                    'type' => 'string',
+                    'default' => '',
+                ],
+                'orderby' => [
+                    'type' => 'string',
+                    'default' => 'date',
+                    'enum' => ['date', 'order_id', 'total', 'order_status'],
+                ],
+                'order' => [
+                    'type' => 'string',
+                    'default' => 'DESC',
+                    'enum' => ['ASC', 'DESC'],
+                ],
+            ],
+        ]);
+
+        // PUT /admin/orders/{id} - Update order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)', [
+            'methods' => \WP_REST_Server::EDITABLE,
+            'callback' => [$this, 'adminUpdateOrder'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'order_status' => [
+                    'type' => 'string',
+                    'enum' => ['Processing', 'Completed', 'Expired', 'Cancelled', 'Refunded'],
+                ],
+                'payment_status' => [
+                    'type' => 'string',
+                    'enum' => ['Processing', 'Completed', 'Failed', 'Refunded', 'Pending'],
+                ],
+                'transaction_id' => [
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'expire_date' => [
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // POST /admin/orders/{id}/complete - Complete order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)/complete', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'adminCompleteOrder'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'send_email' => [
+                    'type' => 'boolean',
+                    'default' => true,
+                ],
+            ],
+        ]);
+
+        // POST /admin/orders/{id}/cancel - Cancel order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)/cancel', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'adminCancelOrder'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'reason' => [
+                    'type' => 'string',
+                    'default' => '',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // POST /admin/orders/{id}/refund - Refund order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)/refund', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'adminRefundOrder'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'amount' => [
+                    'type' => 'number',
+                    'minimum' => 0,
+                ],
+                'reason' => [
+                    'type' => 'string',
+                    'default' => '',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // POST /admin/orders/{id}/note - Add note to order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)/note', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'adminAddNote'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'note' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_textarea_field',
+                ],
+            ],
+        ]);
+
+        // DELETE /admin/orders/{id} - Delete order (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)', [
+            'methods' => \WP_REST_Server::DELETABLE,
+            'callback' => [$this, 'adminDeleteOrder'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // GET /admin/orders/statistics - Get order statistics (admin)
+        register_rest_route($namespace, '/admin/orders/statistics', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'adminGetStatistics'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+        ]);
+    }
+
+    /**
+     * Get orders for current user
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getOrders(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        $completedOnly = $request->get_param('completed_only');
+
+        $orders = $this->orderService->getUserOrders($userId, $completedOnly);
+
+        $data = [];
+        foreach ($orders as $order) {
+            $data[] = $this->formatOrderResponse($order);
+        }
+
+        return RestApi::success([
+            'orders' => $data,
+            'count' => count($data),
+        ]);
+    }
+
+    /**
+     * Get single order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $order = $this->orderService->getOrder($orderId);
+
+        if (!$order) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        return RestApi::success([
+            'order' => $this->formatOrderResponse($order, true),
+        ]);
+    }
+
+    /**
+     * Get order items
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getOrderItems(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $order = $this->orderService->getOrder($orderId);
+
+        if (!$order) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        $items = [];
+        foreach ($order->getItems() as $item) {
+            $items[] = $item->toArray();
+        }
+
+        return RestApi::success([
+            'items' => $items,
+            'count' => count($items),
+        ]);
+    }
+
+    /**
+     * Get download links for order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getDownloads(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $order = $this->orderService->getOrder($orderId);
+
+        if (!$order) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        if (!$order->canDownload()) {
+            return RestApi::error(__('Downloads not available for this order.', 'wpdm-premium-packages'), 403);
+        }
+
+        $downloads = [];
+        foreach ($order->getItems() as $item) {
+            $urls = $item->getDownloadUrls();
+            if (!empty($urls)) {
+                $downloads[] = [
+                    'product_id' => $item->getProductId(),
+                    'product_name' => $item->getProductName(),
+                    'files' => $urls,
+                ];
+            }
+        }
+
+        return RestApi::success([
+            'downloads' => $downloads,
+        ]);
+    }
+
+    /**
+     * Get purchased items for current user
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getPurchases(\WP_REST_Request $request): \WP_REST_Response {
+        $items = $this->orderService->getPurchasedItems();
+
+        return RestApi::success([
+            'purchases' => $items,
+            'count' => count($items),
+        ]);
+    }
+
+    /**
+     * Admin: Get all orders
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminGetOrders(\WP_REST_Request $request): \WP_REST_Response {
+        $page = $request->get_param('page');
+        $perPage = $request->get_param('per_page');
+
+        $result = $this->orderService->getOrders([
+            'status' => $request->get_param('status'),
+            'payment_status' => $request->get_param('payment_status'),
+            'user_id' => $request->get_param('user_id'),
+            'search' => $request->get_param('search'),
+            'date_from' => $request->get_param('date_from'),
+            'date_to' => $request->get_param('date_to'),
+            'orderby' => $request->get_param('orderby'),
+            'order' => $request->get_param('order'),
+            'limit' => $perPage,
+            'offset' => ($page - 1) * $perPage,
+        ]);
+
+        $data = [];
+        foreach ($result['orders'] as $order) {
+            $data[] = $this->formatOrderResponse($order);
+        }
+
+        return RestApi::success([
+            'orders' => $data,
+            'total' => $result['total'],
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => ceil($result['total'] / $perPage),
+        ]);
+    }
+
+    /**
+     * Admin: Update order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminUpdateOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $order = $this->orderService->getOrder($orderId);
+
+        if (!$order) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        $updateData = [];
+
+        if ($request->has_param('order_status')) {
+            $updateData['order_status'] = $request->get_param('order_status');
+        }
+
+        if ($request->has_param('payment_status')) {
+            $updateData['payment_status'] = $request->get_param('payment_status');
+        }
+
+        if ($request->has_param('transaction_id')) {
+            $updateData['trans_id'] = $request->get_param('transaction_id');
+        }
+
+        if ($request->has_param('expire_date')) {
+            $expireDate = $request->get_param('expire_date');
+            $updateData['expire_date'] = !empty($expireDate) ? strtotime($expireDate) : 0;
+        }
+
+        if (empty($updateData)) {
+            return RestApi::error(__('No data to update.', 'wpdm-premium-packages'), 400);
+        }
+
+        $result = $this->orderService->updateOrder($updateData, $orderId);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to update order.', 'wpdm-premium-packages'), 500);
+        }
+
+        // Reload order
+        $order = $this->orderService->getOrder($orderId);
+
+        return RestApi::success([
+            'order' => $this->formatOrderResponse($order),
+        ], __('Order updated successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Complete order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminCompleteOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $sendEmail = $request->get_param('send_email');
+
+        $result = $this->orderService->completeOrder($orderId, $sendEmail);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to complete order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $order = $this->orderService->getOrder($orderId);
+
+        return RestApi::success([
+            'order' => $this->formatOrderResponse($order),
+        ], __('Order completed successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Cancel order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminCancelOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $reason = $request->get_param('reason');
+
+        $result = $this->orderService->cancelOrder($orderId, $reason);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to cancel order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $order = $this->orderService->getOrder($orderId);
+
+        return RestApi::success([
+            'order' => $this->formatOrderResponse($order),
+        ], __('Order cancelled successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Refund order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminRefundOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $amount = $request->has_param('amount') ? (float) $request->get_param('amount') : null;
+        $reason = $request->get_param('reason');
+
+        $result = $this->orderService->refundOrder($orderId, $amount, $reason);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to refund order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $order = $this->orderService->getOrder($orderId);
+
+        return RestApi::success([
+            'order' => $this->formatOrderResponse($order),
+        ], __('Order refunded successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Add note to order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminAddNote(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $note = $request->get_param('note');
+
+        $result = $this->orderService->addNote($orderId, $note);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to add note.', 'wpdm-premium-packages'), 500);
+        }
+
+        return RestApi::success([], __('Note added successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Delete order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminDeleteOrder(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+
+        $result = $this->orderService->deleteOrder($orderId);
+
+        if (!$result) {
+            return RestApi::error(__('Failed to delete order.', 'wpdm-premium-packages'), 500);
+        }
+
+        return RestApi::success([], __('Order deleted successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Admin: Get order statistics
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminGetStatistics(\WP_REST_Request $request): \WP_REST_Response {
+        $stats = $this->orderService->getStatistics();
+
+        return RestApi::success([
+            'statistics' => $stats,
+        ]);
+    }
+
+    /**
+     * Check if user is authenticated
+     *
+     * @return bool
+     */
+    public function checkAuthenticated(): bool {
+        return is_user_logged_in();
+    }
+
+    /**
+     * Check if user has admin capability
+     *
+     * @return bool
+     */
+    public function checkAdminCapability(): bool {
+        return current_user_can(WPDMPP_ADMIN_CAP);
+    }
+
+    /**
+     * Check if user has access to the order
+     *
+     * @param \WP_REST_Request $request
+     * @return bool|\WP_Error
+     */
+    public function checkOrderAccess(\WP_REST_Request $request) {
+        $orderId = $request->get_param('id');
+
+        // Admin can access any order
+        if (current_user_can(WPDMPP_ADMIN_CAP)) {
+            return true;
+        }
+
+        // Must be logged in
+        if (!is_user_logged_in()) {
+            // Check for guest order in session
+            if (class_exists('\WPDM\__\Session')) {
+                $guestOrder = \WPDM\__\Session::get('guest_order');
+                if ($guestOrder === $orderId) {
+                    return true;
+                }
+            }
+
+            return new \WP_Error(
+                'rest_forbidden',
+                __('You do not have permission to view this order.', 'wpdm-premium-packages'),
+                ['status' => 401]
+            );
+        }
+
+        // Check if order belongs to user
+        $order = $this->orderService->getOrder($orderId);
+        if (!$order) {
+            return new \WP_Error(
+                'rest_not_found',
+                __('Order not found.', 'wpdm-premium-packages'),
+                ['status' => 404]
+            );
+        }
+
+        if ($order->getUserId() !== get_current_user_id()) {
+            return new \WP_Error(
+                'rest_forbidden',
+                __('You do not have permission to view this order.', 'wpdm-premium-packages'),
+                ['status' => 403]
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * Format order for API response
+     *
+     * @param Order $order        Order object
+     * @param bool  $includeItems Include items in response
+     * @return array
+     */
+    private function formatOrderResponse(Order $order, bool $includeItems = false): array {
+        $data = $order->toArray();
+
+        // Add formatted prices
+        $data['subtotal_formatted'] = $order->getFormattedSubtotal();
+        $data['total_formatted'] = $order->getFormattedTotal();
+
+        // Add URLs
+        $data['order_url'] = $order->getOrderUrl();
+        $data['admin_url'] = current_user_can(WPDMPP_ADMIN_CAP) ? $order->getAdminUrl() : '';
+
+        if (!$includeItems) {
+            // Remove detailed items for list view
+            unset($data['items']);
+        }
+
+        return $data;
+    }
+}

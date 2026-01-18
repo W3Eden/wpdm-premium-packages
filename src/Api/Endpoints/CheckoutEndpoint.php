@@ -1,0 +1,644 @@
+<?php
+/**
+ * Checkout REST Endpoint
+ *
+ * Handles checkout-related REST API endpoints:
+ * - GET  /checkout              - Get checkout data
+ * - POST /checkout              - Process checkout
+ * - POST /checkout/validate     - Validate billing info
+ * - POST /checkout/paypal/create-order - Create PayPal order
+ * - POST /checkout/paypal/capture      - Capture PayPal payment
+ * - GET  /checkout/order/{id}   - Get order status
+ *
+ * @package WPDMPP\Api\Endpoints
+ * @since 7.0.0
+ */
+
+namespace WPDMPP\Api\Endpoints;
+
+use WPDMPP\Api\RestApi;
+use WPDMPP\Libs\Order;
+use WPDMPP\Libs\Payment;
+use WPDMPP\Libs\Logger;
+use WPDMPP\Payment\PaymentService;
+use WPDMPP\Payment\Gateways\PayPalGateway;
+use WPDM\__\Session;
+
+defined('ABSPATH') || exit;
+
+class CheckoutEndpoint {
+
+    /**
+     * Register checkout routes
+     */
+    public function register(): void {
+        $namespace = RestApi::API_NAMESPACE;
+
+        // Get checkout data
+        register_rest_route($namespace, '/checkout', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getCheckoutData'],
+            'permission_callback' => '__return_true',
+        ]);
+
+        // Process checkout
+        register_rest_route($namespace, '/checkout', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'processCheckout'],
+            'permission_callback' => '__return_true',
+            'args' => $this->getCheckoutArgs(),
+        ]);
+
+        // Validate billing info
+        register_rest_route($namespace, '/checkout/validate', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'validateBilling'],
+            'permission_callback' => '__return_true',
+            'args' => $this->getBillingArgs(),
+        ]);
+
+        // PayPal - Create order
+        register_rest_route($namespace, '/checkout/paypal/create-order', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'paypalCreateOrder'],
+            'permission_callback' => '__return_true',
+            'args' => $this->getBillingArgs(),
+        ]);
+
+        // PayPal - Capture payment
+        register_rest_route($namespace, '/checkout/paypal/capture', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'paypalCapturePayment'],
+            'permission_callback' => '__return_true',
+            'args' => [
+                'paypal_order_id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'order_id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // Get order status
+        register_rest_route($namespace, '/checkout/order/(?P<id>[a-zA-Z0-9_-]+)', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'getOrderStatus'],
+            'permission_callback' => '__return_true',
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Get checkout validation arguments
+     *
+     * @return array
+     */
+    private function getCheckoutArgs(): array {
+        return array_merge($this->getBillingArgs(), [
+            'payment_method' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'privacy_agreed' => [
+                'type' => 'boolean',
+                'default' => false,
+            ],
+        ]);
+    }
+
+    /**
+     * Get billing field arguments
+     *
+     * @return array
+     */
+    private function getBillingArgs(): array {
+        return [
+            'first_name' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'last_name' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'email' => [
+                'required' => true,
+                'type' => 'string',
+                'sanitize_callback' => 'sanitize_email',
+                'validate_callback' => function($value) {
+                    return is_email($value) ? true : new \WP_Error('invalid_email', __('Please enter a valid email address.', 'wpdm-premium-packages'));
+                },
+            ],
+        ];
+    }
+
+    /**
+     * Get checkout data
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getCheckoutData(\WP_REST_Request $request): \WP_REST_Response {
+        $cart_items = \wpdmpp_get_cart_data();
+
+        if (empty($cart_items)) {
+            return RestApi::error(
+                __('Your cart is empty.', 'wpdm-premium-packages'),
+                400,
+                ['redirect' => \wpdmpp_cart_page()]
+            );
+        }
+
+        $current_user = wp_get_current_user();
+        $user_data = null;
+
+        if ($current_user->ID > 0) {
+            $user_data = [
+                'id' => $current_user->ID,
+                'email' => $current_user->user_email,
+                'first_name' => $current_user->first_name ?: '',
+                'last_name' => $current_user->last_name ?: '',
+                'display_name' => $current_user->display_name,
+            ];
+        }
+
+        $payment_methods = $this->formatPaymentMethods();
+        $cart_summary = $this->getCartSummary($cart_items);
+
+        $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
+        $require_privacy = isset($settings['checkout_privacy']) && $settings['checkout_privacy'];
+
+        return RestApi::success([
+            'cart' => $cart_summary,
+            'user' => $user_data,
+            'is_logged_in' => $current_user->ID > 0,
+            'payment_methods' => $payment_methods,
+            'billing_fields' => $this->getBillingFields($user_data),
+            'require_privacy' => $require_privacy,
+            'privacy_url' => get_privacy_policy_url(),
+            'terms_url' => get_option('wpdmpp_terms_page') ? get_permalink(get_option('wpdmpp_terms_page')) : '',
+            'currency' => [
+                'code' => \wpdmpp_currency_code(),
+                'symbol' => \wpdmpp_currency_sign(),
+                'position' => \wpdmpp_currency_sign_position(),
+            ],
+        ]);
+    }
+
+    /**
+     * Process checkout
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function processCheckout(\WP_REST_Request $request): \WP_REST_Response {
+        // Check cart
+        $cart_items = \wpdmpp_get_cart_data();
+        if (empty($cart_items)) {
+            return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
+        }
+
+        // Validate billing
+        $validation = $this->validateBillingData($request);
+        if (is_wp_error($validation)) {
+            return RestApi::error(
+                $validation->get_error_message(),
+                400,
+                ['errors' => $validation->get_error_data()]
+            );
+        }
+
+        // Check privacy agreement if required
+        $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
+        if (!empty($settings['checkout_privacy']) && !$request->get_param('privacy_agreed')) {
+            return RestApi::error(__('Please agree to the privacy policy.', 'wpdm-premium-packages'), 400);
+        }
+
+        // Set billing info in $_REQUEST for Order::open() to read
+        $_REQUEST['billing'] = [
+            'first_name' => $request->get_param('first_name'),
+            'last_name' => $request->get_param('last_name') ?: '',
+            'order_email' => $request->get_param('email'),
+        ];
+        $_REQUEST['method'] = $request->get_param('payment_method');
+
+        // Create order
+        $order = new \WPDMPP\Libs\Order();
+        $order_id = $order->open();
+
+        if (!$order_id) {
+            if (class_exists('WPDMPP\Libs\Logger')) {
+                Logger::error('Checkout failed: Order creation failed', [
+                    'user_id' => get_current_user_id(),
+                    'payment_method' => $request->get_param('payment_method'),
+                ]);
+            }
+            return RestApi::error(__('Failed to create order. Please try again.', 'wpdm-premium-packages'), 500);
+        }
+
+        $payment_method = $request->get_param('payment_method');
+        $order_total = \wpdmpp_get_cart_total();
+
+        $response_data = [
+            'order_id' => $order_id,
+            'total' => $order_total,
+            'total_formatted' => \wpdmpp_price_format($order_total),
+        ];
+
+        // For PayPal, return order ID for smart buttons
+        if ($payment_method === 'Paypal') {
+            $response_data['payment_type'] = 'paypal_smart_buttons';
+        } else {
+            // For other payment methods, initiate redirect
+            $payment = new \WPDMPP\Libs\Payment();
+            $payment->initiateProcessor($payment_method);
+
+            if (method_exists($payment->Processor, 'getPaymentURL')) {
+                $response_data['redirect_url'] = $payment->Processor->getPaymentURL($order_id);
+                $response_data['payment_type'] = 'redirect';
+            }
+        }
+
+        return RestApi::success($response_data, __('Order created successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Validate billing data
+     *
+     * @param \WP_REST_Request $request
+     * @return true|\WP_Error
+     */
+    private function validateBillingData(\WP_REST_Request $request) {
+        $errors = [];
+
+        $first_name = $request->get_param('first_name');
+        if (empty($first_name)) {
+            $errors['first_name'] = __('First name is required.', 'wpdm-premium-packages');
+        }
+
+        $email = $request->get_param('email');
+        if (empty($email)) {
+            $errors['email'] = __('Email is required.', 'wpdm-premium-packages');
+        } elseif (!is_email($email)) {
+            $errors['email'] = __('Please enter a valid email address.', 'wpdm-premium-packages');
+        }
+
+        if (!empty($errors)) {
+            return new \WP_Error('validation_failed', __('Please fix the errors below.', 'wpdm-premium-packages'), $errors);
+        }
+
+        return true;
+    }
+
+    /**
+     * Validate billing endpoint
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function validateBilling(\WP_REST_Request $request): \WP_REST_Response {
+        $validation = $this->validateBillingData($request);
+
+        if (is_wp_error($validation)) {
+            return RestApi::error(
+                $validation->get_error_message(),
+                400,
+                ['errors' => $validation->get_error_data()]
+            );
+        }
+
+        return RestApi::success([], __('Billing info is valid.', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * PayPal: Create order
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function paypalCreateOrder(\WP_REST_Request $request): \WP_REST_Response {
+        // Validate billing
+        $validation = $this->validateBillingData($request);
+        if (is_wp_error($validation)) {
+            return RestApi::error(
+                $validation->get_error_message(),
+                400,
+                ['errors' => $validation->get_error_data()]
+            );
+        }
+
+        // Check cart
+        $cart_items = \wpdmpp_get_cart_data();
+        if (empty($cart_items)) {
+            return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
+        }
+
+        // Set billing info for Order::open()
+        $_REQUEST['billing'] = [
+            'first_name' => $request->get_param('first_name'),
+            'last_name' => $request->get_param('last_name') ?: '',
+            'order_email' => $request->get_param('email'),
+        ];
+        $_REQUEST['method'] = 'Paypal';
+
+        // Create local order
+        $order = new \WPDMPP\Libs\Order();
+        $order_id = $order->open();
+
+        if (!$order_id) {
+            return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $order_total = \wpdmpp_get_cart_total();
+
+        try {
+            // Try new gateway system first
+            if (class_exists(PayPalGateway::class)) {
+                $paypal = new PayPalGateway();
+                $paypal_order = $paypal->createOrder((int) $order_id, (float) $order_total);
+            } elseif (class_exists('WPDMPP\Libs\PaymentMethods\Paypal')) {
+                // Fallback to legacy gateway
+                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
+                $paypal_order = $paypal->createPayPalOrder($order_id, $order_total);
+            } else {
+                return RestApi::error(__('PayPal is not available.', 'wpdm-premium-packages'), 500);
+            }
+
+            if (isset($paypal_order['id'])) {
+                // Store PayPal order ID in local order meta
+                \WPDMPP\Libs\Order::updateMeta($order_id, 'paypal_order_id', $paypal_order['id']);
+
+                return RestApi::success([
+                    'order_id' => $order_id,
+                    'paypal_order_id' => $paypal_order['id'],
+                ]);
+            }
+
+            return RestApi::error(__('Failed to create PayPal order.', 'wpdm-premium-packages'), 500);
+
+        } catch (\Exception $e) {
+            return RestApi::error($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * PayPal: Capture payment
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function paypalCapturePayment(\WP_REST_Request $request): \WP_REST_Response {
+        $paypal_order_id = $request->get_param('paypal_order_id');
+        $order_id = $request->get_param('order_id');
+
+        // Verify order exists
+        $order = new \WPDMPP\Libs\Order();
+        $order_data = $order->getOrder($order_id);
+
+        if (!$order_data) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        // Verify PayPal order ID matches
+        $stored_paypal_id = \WPDMPP\Libs\Order::getMeta($order_id, 'paypal_order_id');
+        if ($stored_paypal_id !== $paypal_order_id) {
+            return RestApi::error(__('Invalid PayPal order.', 'wpdm-premium-packages'), 400);
+        }
+
+        try {
+            // Try new gateway system first
+            if (class_exists(PayPalGateway::class)) {
+                $paypal = new PayPalGateway();
+                $capture_result = $paypal->captureOrder($paypal_order_id);
+            } elseif (class_exists('WPDMPP\Libs\PaymentMethods\Paypal')) {
+                // Fallback to legacy gateway
+                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
+                $capture_result = $paypal->capturePayPalOrder($paypal_order_id);
+            } else {
+                return RestApi::error(__('PayPal is not available.', 'wpdm-premium-packages'), 500);
+            }
+
+            if (isset($capture_result['status']) && $capture_result['status'] === 'COMPLETED') {
+                // Get capture ID
+                $capture_id = '';
+                if (isset($capture_result['purchase_units'][0]['payments']['captures'][0]['id'])) {
+                    $capture_id = $capture_result['purchase_units'][0]['payments']['captures'][0]['id'];
+                }
+
+                // Complete the order
+                $order->complete_order($order_id, $capture_id);
+
+                // Clear the cart
+                WPDMPP()->cart->clear();
+
+                return RestApi::success([
+                    'order_id' => $order_id,
+                    'transaction_id' => $capture_id,
+                    'redirect_url' => \wpdmpp_orders_page('id=' . $order_id),
+                ], __('Payment completed successfully!', 'wpdm-premium-packages'));
+            }
+
+            return RestApi::error(
+                __('Payment could not be completed. Please try again.', 'wpdm-premium-packages'),
+                400,
+                ['status' => $capture_result['status'] ?? 'UNKNOWN']
+            );
+
+        } catch (\Exception $e) {
+            return RestApi::error($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get order status
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getOrderStatus(\WP_REST_Request $request): \WP_REST_Response {
+        $order_id = $request->get_param('id');
+
+        $order = new \WPDMPP\Libs\Order();
+        $order_data = $order->getOrder($order_id);
+
+        if (!$order_data) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        // Security check
+        $current_user_id = get_current_user_id();
+        if ($order_data->uid != $current_user_id && !current_user_can('manage_options')) {
+            $session_order_id = Session::get('wpdmpp_last_order_id');
+            if ($session_order_id != $order_id) {
+                return RestApi::error(__('Access denied.', 'wpdm-premium-packages'), 403);
+            }
+        }
+
+        return RestApi::success([
+            'order_id' => $order_id,
+            'order_status' => $order_data->order_status,
+            'payment_status' => $order_data->payment_status,
+            'total' => (float) $order_data->total,
+            'total_formatted' => \wpdmpp_price_format($order_data->total),
+            'is_completed' => $order_data->order_status === 'Completed' && $order_data->payment_status === 'Completed',
+            'success_url' => \wpdmpp_orders_page('id=' . $order_id),
+        ]);
+    }
+
+    /**
+     * Format payment methods
+     *
+     * @return array
+     */
+    private function formatPaymentMethods(): array {
+        $payment = new \WPDMPP\Libs\Payment();
+        $methods = $payment->getPaymentMethods(true);
+        $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
+        $formatted = [];
+
+        foreach ($methods as $method_id) {
+            $method_class = 'WPDMPP\\Libs\\PaymentMethods\\' . $method_id;
+
+            if (!class_exists($method_class)) {
+                continue;
+            }
+
+            $instance = new $method_class();
+            $method_title = isset($settings[$method_id]['title']) && $settings[$method_id]['title']
+                ? $settings[$method_id]['title']
+                : $instance->GatewayName;
+
+            $method_data = [
+                'id' => $method_id,
+                'name' => $method_title,
+                'description' => $instance->GatewayDescription ?? '',
+                'logo' => $payment->getLogo($method_id),
+            ];
+
+            // Add PayPal-specific data
+            if ($method_id === 'Paypal' && class_exists('WPDMPP\\Libs\\PaymentMethods\\Paypal')) {
+                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
+                $method_data['client_id'] = $paypal->ClientID ?? '';
+                $method_data['mode'] = $paypal->PayPalMode ?? 'sandbox';
+                $method_data['currency'] = \wpdmpp_currency_code();
+            }
+
+            $formatted[] = $method_data;
+        }
+
+        return $formatted;
+    }
+
+    /**
+     * Get billing fields configuration
+     *
+     * @param array|null $user_data
+     * @return array
+     */
+    private function getBillingFields(?array $user_data = null): array {
+        return [
+            [
+                'id' => 'first_name',
+                'label' => __('First Name', 'wpdm-premium-packages'),
+                'type' => 'text',
+                'required' => true,
+                'value' => $user_data['first_name'] ?? '',
+                'autocomplete' => 'given-name',
+            ],
+            [
+                'id' => 'last_name',
+                'label' => __('Last Name', 'wpdm-premium-packages'),
+                'type' => 'text',
+                'required' => false,
+                'value' => $user_data['last_name'] ?? '',
+                'autocomplete' => 'family-name',
+            ],
+            [
+                'id' => 'email',
+                'label' => __('Email Address', 'wpdm-premium-packages'),
+                'type' => 'email',
+                'required' => true,
+                'value' => $user_data['email'] ?? '',
+                'autocomplete' => 'email',
+            ],
+        ];
+    }
+
+    /**
+     * Get cart summary
+     *
+     * @param array $cart_items
+     * @return array
+     */
+    private function getCartSummary(array $cart_items): array {
+        $items = [];
+        $coupon = \wpdmpp_get_cart_coupon();
+
+        foreach ($cart_items as $pid => $item) {
+            if (!$pid || get_post_type($pid) !== 'wpdmpro') {
+                continue;
+            }
+
+            $post = get_post($pid);
+            if (!$post) {
+                continue;
+            }
+
+            $quantity = isset($item['quantity']) ? (int) $item['quantity'] : 1;
+            $price = isset($item['price']) ? (float) $item['price'] : 0;
+            $prices = isset($item['prices']) ? (float) $item['prices'] : 0;
+            $unit_price = $price + $prices;
+
+            // Get thumbnail
+            $thumbnail_id = get_post_thumbnail_id($pid);
+            $thumbnail_url = $thumbnail_id ? wp_get_attachment_image_url($thumbnail_id, 'thumbnail') : '';
+
+            if (!$thumbnail_url) {
+                $icon = get_post_meta($pid, '__wpdm_icon', true);
+                $thumbnail_url = $icon ?: '';
+            }
+
+            $items[] = [
+                'id' => $pid,
+                'name' => $post->post_title,
+                'thumbnail' => $thumbnail_url,
+                'quantity' => $quantity,
+                'unit_price' => $unit_price,
+                'line_total' => $unit_price * $quantity,
+                'unit_price_formatted' => \wpdmpp_price_format($unit_price),
+                'line_total_formatted' => \wpdmpp_price_format($unit_price * $quantity),
+                'license' => $item['license'] ?? '',
+                'variation' => $item['variation'] ?? [],
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'item_count' => count($items),
+            'subtotal' => (float) \wpdmpp_get_cart_subtotal(),
+            'discount' => (float) \wpdmpp_get_cart_discount(),
+            'total' => (float) \wpdmpp_get_cart_total(),
+            'subtotal_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_subtotal()),
+            'discount_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_discount()),
+            'total_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_total()),
+            'coupon' => $coupon ? [
+                'code' => $coupon['code'] ?? '',
+                'discount' => (float) ($coupon['discount'] ?? 0),
+            ] : null,
+        ];
+    }
+}

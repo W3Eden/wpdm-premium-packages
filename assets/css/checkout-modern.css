@@ -1,0 +1,630 @@
+/**
+ * Modern Checkout Styles
+ *
+ * @package WPDMPP
+ * @version 1.0.0
+ */
+
+.wpdmpp-checkout {
+    --checkout-primary: #6366f1;
+    --checkout-primary-hover: #4f46e5;
+    --checkout-primary-light: #eef2ff;
+    --checkout-success: #10b981;
+    --checkout-success-light: #ecfdf5;
+    --checkout-warning: #f59e0b;
+    --checkout-warning-light: #fffbeb;
+    --checkout-danger: #ef4444;
+    --checkout-danger-light: #fef2f2;
+    --checkout-text: #1e293b;
+    --checkout-text-muted: #64748b;
+    --checkout-text-light: #94a3b8;
+    --checkout-border: #e2e8f0;
+    --checkout-bg: #f8fafc;
+    --checkout-bg-card: #ffffff;
+    --checkout-radius: 12px;
+    --checkout-radius-sm: 8px;
+    --checkout-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --checkout-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --checkout-transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --checkout-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+
+    position: relative;
+    font-family: var(--checkout-font);
+    color: var(--checkout-text);
+    line-height: 1.5;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.wpdmpp-checkout *,
+.wpdmpp-checkout *::before,
+.wpdmpp-checkout *::after {
+    box-sizing: border-box;
+}
+
+/* Header */
+.wpdmpp-checkout__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--checkout-border);
+}
+
+.wpdmpp-checkout__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--checkout-text);
+}
+
+.wpdmpp-checkout__title svg {
+    color: var(--checkout-primary);
+}
+
+.wpdmpp-checkout__back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--checkout-text-muted);
+    text-decoration: none;
+    transition: color var(--checkout-transition);
+}
+
+.wpdmpp-checkout__back:hover {
+    color: var(--checkout-primary);
+    text-decoration: none;
+}
+
+/* Content Layout */
+.wpdmpp-checkout__content {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 32px;
+    align-items: start;
+}
+
+@media (max-width: 992px) {
+    .wpdmpp-checkout__content {
+        grid-template-columns: 1fr;
+    }
+
+    .wpdmpp-checkout__sidebar {
+        order: -1;
+    }
+}
+
+/* Main Column */
+.wpdmpp-checkout__main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Section */
+.wpdmpp-checkout__section {
+    background: var(--checkout-bg-card);
+    border-radius: var(--checkout-radius);
+    border: 1px solid var(--checkout-border);
+    box-shadow: var(--checkout-shadow);
+    overflow: hidden;
+}
+
+.wpdmpp-checkout__section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--checkout-bg);
+    border-bottom: 1px solid var(--checkout-border);
+}
+
+.wpdmpp-checkout__section-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--checkout-primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 50%;
+}
+
+.wpdmpp-checkout__section-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--checkout-text);
+}
+
+.wpdmpp-checkout__section-body {
+    padding: 20px;
+}
+
+/* Form Fields */
+.wpdmpp-checkout__field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 576px) {
+    .wpdmpp-checkout__field-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.wpdmpp-checkout__field {
+    margin-bottom: 16px;
+}
+
+.wpdmpp-checkout__field:last-child {
+    margin-bottom: 0;
+}
+
+.wpdmpp-checkout__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--checkout-text);
+}
+
+.wpdmpp-checkout__label .required {
+    color: var(--checkout-danger);
+}
+
+.wpdmpp-checkout__input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: var(--checkout-font);
+    color: var(--checkout-text);
+    background: var(--checkout-bg-card);
+    border: 1px solid var(--checkout-border);
+    border-radius: var(--checkout-radius-sm);
+    transition: border-color var(--checkout-transition), box-shadow var(--checkout-transition);
+}
+
+.wpdmpp-checkout__input:focus {
+    outline: none;
+    border-color: var(--checkout-primary);
+    box-shadow: 0 0 0 3px var(--checkout-primary-light);
+}
+
+.wpdmpp-checkout__input.has-error {
+    border-color: var(--checkout-danger);
+}
+
+.wpdmpp-checkout__input.has-error:focus {
+    box-shadow: 0 0 0 3px var(--checkout-danger-light);
+}
+
+.wpdmpp-checkout__error {
+    display: none;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--checkout-danger);
+}
+
+.wpdmpp-checkout__error.visible {
+    display: block;
+}
+
+.wpdmpp-checkout__hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--checkout-text-muted);
+}
+
+/* Payment Methods */
+.wpdmpp-checkout__payment-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.wpdmpp-checkout__payment-method {
+    display: block;
+    cursor: pointer;
+}
+
+.wpdmpp-checkout__payment-radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.wpdmpp-checkout__payment-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--checkout-bg);
+    border: 2px solid var(--checkout-border);
+    border-radius: var(--checkout-radius-sm);
+    transition: all var(--checkout-transition);
+}
+
+.wpdmpp-checkout__payment-method:hover .wpdmpp-checkout__payment-content {
+    border-color: var(--checkout-primary-light);
+    background: var(--checkout-primary-light);
+}
+
+.wpdmpp-checkout__payment-method--selected .wpdmpp-checkout__payment-content,
+.wpdmpp-checkout__payment-radio:checked + .wpdmpp-checkout__payment-content {
+    border-color: var(--checkout-primary);
+    background: var(--checkout-primary-light);
+}
+
+.wpdmpp-checkout__payment-logo {
+    height: 24px;
+    width: auto;
+    object-fit: contain;
+}
+
+.wpdmpp-checkout__payment-name {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--checkout-text);
+}
+
+.wpdmpp-checkout__payment-check {
+    opacity: 0;
+    color: var(--checkout-primary);
+    transform: scale(0.8);
+    transition: all var(--checkout-transition);
+}
+
+.wpdmpp-checkout__payment-method--selected .wpdmpp-checkout__payment-check,
+.wpdmpp-checkout__payment-radio:checked + .wpdmpp-checkout__payment-content .wpdmpp-checkout__payment-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* PayPal Buttons */
+.wpdmpp-checkout__paypal-buttons {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--checkout-bg);
+    border-radius: var(--checkout-radius-sm);
+}
+
+/* Privacy */
+.wpdmpp-checkout__privacy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 16px 20px;
+    background: var(--checkout-bg-card);
+    border-radius: var(--checkout-radius);
+    border: 1px solid var(--checkout-border);
+}
+
+.wpdmpp-checkout__privacy-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--checkout-text);
+}
+
+.wpdmpp-checkout__checkbox {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--checkout-primary);
+    cursor: pointer;
+}
+
+.wpdmpp-checkout__privacy-link {
+    font-size: 14px;
+    color: var(--checkout-primary);
+    text-decoration: none;
+}
+
+.wpdmpp-checkout__privacy-link:hover {
+    text-decoration: underline;
+}
+
+/* Actions */
+.wpdmpp-checkout__actions {
+    margin-top: 8px;
+}
+
+.wpdmpp-checkout__submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 16px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--checkout-font);
+    color: #fff;
+    background: linear-gradient(135deg, var(--checkout-primary) 0%, var(--checkout-primary-hover) 100%);
+    border: none;
+    border-radius: var(--checkout-radius-sm);
+    cursor: pointer;
+    transition: all var(--checkout-transition);
+    box-shadow: var(--checkout-shadow);
+}
+
+.wpdmpp-checkout__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--checkout-shadow-lg);
+}
+
+.wpdmpp-checkout__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.wpdmpp-checkout__submit--loading {
+    pointer-events: none;
+}
+
+.wpdmpp-checkout__submit--loading .wpdmpp-checkout__submit-text,
+.wpdmpp-checkout__submit--loading .wpdmpp-checkout__submit-price,
+.wpdmpp-checkout__submit--loading .wpdmpp-checkout__submit-icon {
+    opacity: 0;
+}
+
+.wpdmpp-checkout__submit--loading::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: checkout-spin 0.8s linear infinite;
+}
+
+@keyframes checkout-spin {
+    to { transform: rotate(360deg); }
+}
+
+.wpdmpp-checkout__submit-price {
+    padding: 4px 12px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    font-size: 15px;
+}
+
+/* Alerts */
+#checkout-alerts {
+    margin-top: 16px;
+}
+
+.wpdmpp-checkout__alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--checkout-radius-sm);
+    font-size: 14px;
+}
+
+.wpdmpp-checkout__alert--success {
+    background: var(--checkout-success-light);
+    color: var(--checkout-success);
+}
+
+.wpdmpp-checkout__alert--warning {
+    background: var(--checkout-warning-light);
+    color: var(--checkout-warning);
+}
+
+.wpdmpp-checkout__alert--error {
+    background: var(--checkout-danger-light);
+    color: var(--checkout-danger);
+}
+
+/* Sidebar */
+.wpdmpp-checkout__sidebar {
+    position: sticky;
+    top: 100px;
+}
+
+.wpdmpp-checkout__summary {
+    background: var(--checkout-bg-card);
+    border-radius: var(--checkout-radius);
+    border: 1px solid var(--checkout-border);
+    box-shadow: var(--checkout-shadow);
+    overflow: hidden;
+}
+
+.wpdmpp-checkout__summary-title {
+    margin: 0;
+    padding: 16px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--checkout-text);
+    background: var(--checkout-bg);
+    border-bottom: 1px solid var(--checkout-border);
+}
+
+/* Items */
+.wpdmpp-checkout__items {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--checkout-border);
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.wpdmpp-checkout__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+}
+
+.wpdmpp-checkout__item:first-child {
+    padding-top: 0;
+}
+
+.wpdmpp-checkout__item:last-child {
+    padding-bottom: 0;
+}
+
+.wpdmpp-checkout__item + .wpdmpp-checkout__item {
+    border-top: 1px solid var(--checkout-border);
+}
+
+.wpdmpp-checkout__item-image {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: var(--checkout-radius-sm);
+    background: var(--checkout-bg);
+}
+
+.wpdmpp-checkout__item-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: var(--checkout-primary-light);
+    border-radius: var(--checkout-radius-sm);
+    color: var(--checkout-primary);
+}
+
+.wpdmpp-checkout__item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.wpdmpp-checkout__item-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--checkout-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wpdmpp-checkout__item-qty,
+.wpdmpp-checkout__item-license {
+    display: block;
+    font-size: 12px;
+    color: var(--checkout-text-muted);
+}
+
+.wpdmpp-checkout__item-price {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--checkout-text);
+    white-space: nowrap;
+}
+
+/* Totals */
+.wpdmpp-checkout__totals {
+    padding: 16px 20px;
+}
+
+.wpdmpp-checkout__total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--checkout-text-muted);
+}
+
+.wpdmpp-checkout__total-row--discount {
+    color: var(--checkout-success);
+}
+
+.wpdmpp-checkout__total-row--total {
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid var(--checkout-border);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--checkout-text);
+}
+
+/* Security Badge */
+.wpdmpp-checkout__security {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: var(--checkout-success-light);
+    font-size: 13px;
+    color: var(--checkout-success);
+}
+
+/* Loading Overlay */
+.wpdmpp-checkout__loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: var(--checkout-radius);
+    z-index: 100;
+}
+
+.wpdmpp-checkout__loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--checkout-border);
+    border-top-color: var(--checkout-primary);
+    border-radius: 50%;
+    animation: checkout-spin 0.8s linear infinite;
+}
+
+.wpdmpp-checkout__loading-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--checkout-text-muted);
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    .wpdmpp-checkout:not(.light-mode) {
+        --checkout-text: #f1f5f9;
+        --checkout-text-muted: #94a3b8;
+        --checkout-text-light: #64748b;
+        --checkout-border: rgba(255, 255, 255, 0.1);
+        --checkout-bg: #1e293b;
+        --checkout-bg-card: #0f172a;
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__loading {
+        background: rgba(15, 23, 42, 0.9);
+    }
+}
+
+.wpdmpp-checkout.dark-mode {
+    --checkout-text: #f1f5f9;
+    --checkout-text-muted: #94a3b8;
+    --checkout-text-light: #64748b;
+    --checkout-border: rgba(255, 255, 255, 0.1);
+    --checkout-bg: #1e293b;
+    --checkout-bg-card: #0f172a;
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__loading {
+    background: rgba(15, 23, 42, 0.9);
+}
