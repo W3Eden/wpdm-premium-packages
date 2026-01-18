@@ -59,7 +59,7 @@ trait GatewayFormBuilder
     }
 
     /**
-     * Render the Enable/Status select field
+     * Render the Enable/Status radio button group
      *
      * @return string HTML
      */
@@ -72,27 +72,30 @@ trait GatewayFormBuilder
         $options = [
             0 => __('Disabled', 'wpdm-premium-packages'),
             1 => __('Enabled', 'wpdm-premium-packages'),
-            2 => __('Enabled For Admin Only', 'wpdm-premium-packages'),
+            2 => __('Admin Only', 'wpdm-premium-packages'),
         ];
 
-        $optionsHtml = '';
+        $radioHtml = '<div class="wpdmpp-status-radio-group">';
         foreach ($options as $optValue => $optLabel) {
-            $optionsHtml .= sprintf(
-                '<option value="%d" %s>%s</option>',
+            $checked = checked($value, $optValue, false);
+            $activeClass = ($value === $optValue) ? ' active' : '';
+            $radioHtml .= sprintf(
+                '<label class="wpdmpp-status-option%s">
+                    <input type="radio" name="%s" value="%d" %s />
+                    <span class="wpdmpp-status-label">%s</span>
+                </label>',
+                $activeClass,
+                esc_attr($name),
                 $optValue,
-                selected($value, $optValue, false),
+                $checked,
                 esc_html($optLabel)
             );
         }
+        $radioHtml .= '</div>';
 
         return $this->fieldWrapper(
             __('Status', 'wpdm-premium-packages'),
-            sprintf(
-                '<select name="%s" id="%s" class="form-control pm-status-select">%s</select>',
-                esc_attr($name),
-                esc_attr($id),
-                $optionsHtml
-            )
+            $radioHtml
         );
     }
 

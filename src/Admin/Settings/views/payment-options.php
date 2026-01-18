@@ -262,6 +262,68 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
     color: #cbd5e1;
     margin-bottom: 12px;
 }
+
+/* Status Radio Button Group */
+.wpdmpp-status-radio-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.wpdmpp-status-option {
+    position: relative;
+    cursor: pointer;
+    margin: 0 !important;
+}
+
+.wpdmpp-status-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.wpdmpp-status-label {
+    display: block;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.wpdmpp-status-option:hover .wpdmpp-status-label {
+    background: rgba(255, 255, 255, 0.5);
+    color: #475569;
+}
+
+.wpdmpp-status-option.active .wpdmpp-status-label,
+.wpdmpp-status-option input[type="radio"]:checked + .wpdmpp-status-label {
+    background: #ffffff;
+    color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Color variants for different statuses */
+.wpdmpp-status-option input[value="0"]:checked + .wpdmpp-status-label {
+    color: #dc2626;
+    background: #fef2f2;
+}
+
+.wpdmpp-status-option input[value="1"]:checked + .wpdmpp-status-label {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.wpdmpp-status-option input[value="2"]:checked + .wpdmpp-status-label {
+    color: #d97706;
+    background: #fef3c7;
+}
 </style>
 
 <div class="wpdmpp-pm-section">
@@ -699,6 +761,30 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 $('.wpdmpp-currency-position__option').removeClass('is-selected');
                 $(this).closest('.wpdmpp-currency-position__option').addClass('is-selected');
                 updateCurrencyPreview();
+            });
+
+            // Payment method status radio change - update header badge
+            $(document).off('change.wpdmpp-status').on('change.wpdmpp-status', '.wpdmpp-status-radio-group input[type="radio"]', function() {
+                var $item = $(this).closest('.wpdmpp-pm-item');
+                var $statusBadge = $item.find('.wpdmpp-pm-item__status');
+                var value = parseInt($(this).val());
+
+                // Update active state on radio options
+                $(this).closest('.wpdmpp-status-radio-group').find('.wpdmpp-status-option').removeClass('active');
+                $(this).closest('.wpdmpp-status-option').addClass('active');
+
+                // Update the status badge in the header
+                if (value === 0) {
+                    $statusBadge
+                        .removeClass('wpdmpp-pm-item__status--active')
+                        .addClass('wpdmpp-pm-item__status--inactive')
+                        .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' + '<?php _e("Inactive", "wpdm-premium-packages"); ?>');
+                } else {
+                    $statusBadge
+                        .removeClass('wpdmpp-pm-item__status--inactive')
+                        .addClass('wpdmpp-pm-item__status--active')
+                        .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>' + '<?php _e("Active", "wpdm-premium-packages"); ?>');
+                }
             });
 
             // Bind currency preview update events with namespacing
