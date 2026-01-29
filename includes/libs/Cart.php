@@ -72,6 +72,16 @@ class Cart
     }
 
     /**
+     * Get cart items (alias for getCart)
+     *
+     * @return array
+     */
+    public function getItems(): array
+    {
+        return $this->getCart();
+    }
+
+    /**
      * Get cart ID
      *
      * @return string
