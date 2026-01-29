@@ -212,9 +212,10 @@ class DailySalesSummaryJob extends Job
         return \WPDM\__\CronJob::create(
             self::class,
             [],
-            'premium-packages',
-            0,          // Infinite repeat
-            21600       // Every 6 hours (but only sends once per day due to check)
+            0,                    // Execute now
+            0,                    // Infinite repeat
+            21600,                // Every 6 hours (but only sends once per day due to check)
+            'premium-packages'    // Queue name
         )->setCode('wpdmpp_daily_sales_summary')->dispatch();
     }
 

@@ -119,9 +119,10 @@ class IncompleteOrderCleanupJob extends Job
         return \WPDM\__\CronJob::create(
             self::class,
             ['days' => $days],
-            'premium-packages',
-            0,          // Infinite repeat
-            21600       // Every 6 hours
+            0,                    // Execute now
+            0,                    // Infinite repeat
+            21600,                // Every 6 hours
+            'premium-packages'    // Queue name
         )->setCode('wpdmpp_incomplete_order_cleanup')->dispatch();
     }
 
