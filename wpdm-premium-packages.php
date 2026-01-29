@@ -356,9 +356,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				\WPDMPP\Libs\CheckoutAPI::init();
 			}
 
-			// Base class for legacy payment methods
-			include_once( dirname( __FILE__ ) . "/includes/libs/CommonVars.php" );
-
 			// Integrated payment mothods
 			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/Cash/Cash.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/Cheque/Cheque.php" );

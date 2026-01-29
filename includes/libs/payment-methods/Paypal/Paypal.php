@@ -16,7 +16,7 @@ include __DIR__."/PayPalAPI.php";
 
 if (!class_exists('Paypal')) {
 
-    class Paypal extends \WPDMPP\Libs\CommonVars
+    class Paypal
     {
         public $TestMode;
 

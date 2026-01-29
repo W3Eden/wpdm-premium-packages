@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 if (!class_exists('TestPay')) {
 
-    class TestPay extends \WPDMPP\Libs\CommonVars
+    class TestPay
     {
         var $GatewayUrl = '';
         var $GatewayName = 'Test Pay';

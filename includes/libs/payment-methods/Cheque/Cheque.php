@@ -6,7 +6,7 @@ use WPDMPP\Libs\Order;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 if(!class_exists('Cheque')){
-class Cheque extends \WPDMPP\Libs\CommonVars{
+class Cheque {
 
     var $GatewayUrl = '';
     var $GatewayName = 'Pay with Cheque';
