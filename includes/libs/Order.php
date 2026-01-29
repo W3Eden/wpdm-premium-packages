@@ -287,4 +287,134 @@ class Order
             $orderId
         ));
     }
+
+    /**
+     * Calculate item cost (line total with discounts)
+     *
+     * @param object|array $item Order item
+     * @param bool $format Whether to format the price
+     * @return float|string
+     */
+    public function itemCost($item, $format = false)
+    {
+        // Convert object to array if needed
+        if (is_object($item)) {
+            $item = (array) $item;
+        }
+
+        $price = (float) ($item['price'] ?? 0);
+        $gigsCost = (float) ($item['prices'] ?? 0);
+
+        // If gigs_cost not set, calculate from extra_gigs array
+        if ($gigsCost === 0.0 && !empty($item['extra_gigs'])) {
+            $extraGigs = $item['extra_gigs'];
+            if (is_string($extraGigs)) {
+                $extraGigs = maybe_unserialize($extraGigs);
+            }
+            if (is_array($extraGigs)) {
+                foreach ($extraGigs as $gig) {
+                    $gigsCost += (float) ($gig['option_price'] ?? $gig['price'] ?? 0);
+                }
+            }
+        }
+
+        $quantity = (int) ($item['quantity'] ?? 1);
+        $cost = ($price + $gigsCost) * $quantity;
+
+        // Apply role discount
+        $roleDiscount = (float) ($item['role_discount'] ?? $item['discount_amount'] ?? 0);
+        $cost -= $roleDiscount;
+
+        // Apply coupon discount
+        $couponDiscount = (float) ($item['coupon_discount'] ?? $item['coupon_amount'] ?? 0);
+        $cost -= $couponDiscount;
+
+        $cost = max(0, $cost);
+
+        if ($format) {
+            return wpdmpp_price_format($cost);
+        }
+
+        return $cost;
+    }
+
+    /**
+     * Calculate total cost of all items
+     *
+     * @param array $items Order items
+     * @return float
+     */
+    public function itemsCost($items): float
+    {
+        $total = 0;
+        foreach ($items as $item) {
+            $total += $this->itemCost($item);
+        }
+        return $total;
+    }
+
+    /**
+     * Get purchased files for user
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getPurchasedFiles($userId): array
+    {
+        global $wpdb;
+
+        $items = $wpdb->get_results($wpdb->prepare(
+            "SELECT oi.pid, oi.oid, oi.license
+             FROM {$wpdb->prefix}ahm_order_items oi
+             INNER JOIN {$wpdb->prefix}ahm_orders o ON o.order_id = oi.oid
+             WHERE o.uid = %d
+             AND o.payment_status = 'Completed'",
+            $userId
+        ));
+
+        $files = [];
+        foreach ($items as $item) {
+            $packageFiles = get_post_meta($item->pid, '__wpdm_files', true);
+            if (is_array($packageFiles)) {
+                $files = array_merge($files, $packageFiles);
+            }
+        }
+
+        return array_unique($files);
+    }
+
+    /**
+     * Recalculate order totals
+     *
+     * @param string $orderId
+     * @return bool
+     */
+    public function reCalculate($orderId): bool
+    {
+        global $wpdb;
+
+        $items = self::getItems($orderId);
+        if (empty($items)) {
+            return false;
+        }
+
+        $subtotal = 0;
+        foreach ($items as $item) {
+            $price = (float) $item->price + (float) ($item->prices ?? 0);
+            $quantity = (int) $item->quantity;
+            $subtotal += $price * $quantity;
+        }
+
+        $order = $this->getOrder($orderId);
+        $discount = (float) ($order->discount ?? 0);
+        $tax = (float) ($order->tax ?? 0);
+
+        $total = $subtotal - $discount + $tax;
+        $total = max(0, $total);
+
+        return self::update([
+            'subtotal' => $subtotal,
+            'total' => $total,
+        ], $orderId);
+    }
 }

@@ -99,13 +99,26 @@ class CartItem {
         $this->productType = $data['product_type'] ?? 'standard';
         $this->quantity = max(1, (int) ($data['quantity'] ?? 1));
         $this->price = (float) ($data['price'] ?? 0);
-        $this->license = $data['license'] ?? [];
-        $this->extraGigs = $data['extra_gigs'] ?? [];
-        $this->files = $data['files'] ?? [];
+        // Handle license as string (ID) or array
+        $license = $data['license'] ?? [];
+        if (is_string($license)) {
+            $this->license = ['id' => $license];
+        } else {
+            $this->license = is_array($license) ? $license : [];
+        }
+        // Handle arrays that might be passed as strings
+        $extraGigs = $data['extra_gigs'] ?? [];
+        $this->extraGigs = is_array($extraGigs) ? $extraGigs : [];
+
+        $files = $data['files'] ?? [];
+        $this->files = is_array($files) ? $files : [];
+
         $this->roleDiscount = (float) ($data['role_discount'] ?? 0);
         $this->coupon = $data['coupon'] ?? '';
         $this->couponDiscount = (float) ($data['coupon_discount'] ?? 0);
-        $this->info = $data['info'] ?? [];
+
+        $info = $data['info'] ?? [];
+        $this->info = is_array($info) ? $info : [];
     }
 
     /**
@@ -159,6 +172,7 @@ class CartItem {
      * @return array
      */
     public function toArray(): array {
+        $gigsCost = $this->getGigsCost();
         return [
             'product_id' => $this->productId,
             'product_name' => $this->productName,
@@ -174,7 +188,12 @@ class CartItem {
             'info' => $this->info,
             'unit_total' => $this->getUnitTotal(),
             'line_total' => $this->getLineTotal(),
-            'gigs_cost' => $this->getGigsCost(),
+            'gigs_cost' => $gigsCost,
+            // Legacy keys for backward compatibility
+            'prices' => $gigsCost,
+            'discount_amount' => $this->roleDiscount,
+            'pid' => $this->productId,
+            'name' => $this->productName,
         ];
     }
 

@@ -4,7 +4,7 @@ namespace WPDMPP\Libs;
 use WPDM\__\__;
 use WPDM\__\FileSystem;
 use WPDM\__\Session;
-use WPDMPP\Product;
+use WPDMPP\Libs\Product;
 use WPDMPP\WPDMPremiumPackage;
 
 if (!defined('ABSPATH')) {

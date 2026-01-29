@@ -6,7 +6,7 @@ use WPDM\__\Session;
 use WPDMPP\Libs\Logger;
 use WPDMPP\Libs\Order;
 use WPDMPP\PayPalAPI;
-use WPDMPP\Product;
+use WPDMPP\Libs\Product;
 
 if (!defined('ABSPATH')) {
     exit;

@@ -57,7 +57,17 @@ class Cart
     {
         $service = self::service();
         if ($service) {
-            return $service->getItems();
+            $items = $service->getItems();
+            // Convert CartItem objects to arrays for backward compatibility
+            $result = [];
+            foreach ($items as $key => $item) {
+                if (is_object($item) && method_exists($item, 'toArray')) {
+                    $result[$key] = $item->toArray();
+                } else {
+                    $result[$key] = $item;
+                }
+            }
+            return $result;
         }
 
         // Lazy load cart data for fallback
@@ -103,15 +113,27 @@ class Cart
     /**
      * Add item to cart
      *
-     * @param int   $productId
-     * @param array $data
+     * Legacy signature: addItem($productId, $license, $data)
+     * New signature: addItem($productId, $data)
+     *
+     * @param int          $productId
+     * @param string|array $licenseOrData License string or data array
+     * @param array        $data          Data array (when license is provided)
      * @return array
      */
-    public function addItem($productId, $data = []): array
+    public function addItem($productId, $licenseOrData = [], $data = []): array
     {
+        // Handle legacy 3-argument signature: addItem($productId, $license, $data)
+        if (is_string($licenseOrData)) {
+            $data['license'] = $licenseOrData;
+        } elseif (is_array($licenseOrData)) {
+            $data = $licenseOrData;
+        }
+
         $service = self::service();
         if ($service) {
-            return $service->addItem($productId, $data)->toArray();
+            $item = $service->addItem($productId, $data);
+            return $this->getCart(); // Return full cart as array
         }
 
         // Ensure cart is loaded
@@ -177,29 +199,36 @@ class Cart
      *
      * @param bool $withDiscount
      * @param bool $withTax
-     * @return float
+     * @param bool $formatted Whether to return formatted price
+     * @return float|string
      */
-    public function cartTotal($withDiscount = true, $withTax = false): float
+    public function cartTotal($withDiscount = true, $withTax = false, $formatted = false)
     {
         $service = self::service();
         if ($service) {
-            return $service->getTotal($withTax);
+            $total = $service->getTotal($withTax);
+        } else {
+            $total = 0;
+            $cart = $this->getCart();
+            foreach ($cart as $item) {
+                $price = (float) ($item['price'] ?? 0);
+                $prices = (float) ($item['prices'] ?? 0);
+                $quantity = (int) ($item['quantity'] ?? 1);
+                $total += ($price + $prices) * $quantity;
+            }
+
+            if ($withDiscount) {
+                $total -= $this->couponDiscount();
+            }
+
+            $total = max(0, $total);
         }
 
-        $total = 0;
-        $cart = $this->getCart();
-        foreach ($cart as $item) {
-            $price = (float) ($item['price'] ?? 0);
-            $prices = (float) ($item['prices'] ?? 0);
-            $quantity = (int) ($item['quantity'] ?? 1);
-            $total += ($price + $prices) * $quantity;
+        if ($formatted) {
+            return wpdmpp_price_format($total);
         }
 
-        if ($withDiscount) {
-            $total -= $this->couponDiscount();
-        }
-
-        return max(0, $total);
+        return $total;
     }
 
     /**
@@ -260,5 +289,476 @@ class Cart
         }
 
         return count($this->getCart());
+    }
+
+    /**
+     * Get cart ID
+     *
+     * @return string
+     */
+    public function getID(): string
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            return $cart ? $cart->getId() : $this->getCartId();
+        }
+
+        return $this->getCartId();
+    }
+
+    /**
+     * Get applied coupon or specific coupon field
+     *
+     * @param string|null $field Optional field to retrieve (e.g., 'code', 'discount')
+     * @return array|string|null
+     */
+    public function getCoupon($field = null)
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            $coupon = $cart ? $cart->getCoupon() : null;
+        } else {
+            // Fallback to option storage
+            $coupon = get_option('__wpdmpp_cart_coupon_' . $this->getCartId(), null);
+            $coupon = is_array($coupon) ? $coupon : null;
+        }
+
+        // If specific field requested, return that field
+        if ($field !== null && is_array($coupon)) {
+            return $coupon[$field] ?? null;
+        }
+
+        return $coupon;
+    }
+
+    /**
+     * Apply coupon to cart
+     *
+     * @param string $code Coupon code
+     * @return array|bool Result or false on failure
+     */
+    public function applyCoupon(string $code)
+    {
+        $service = self::service();
+        if ($service) {
+            return $service->applyCoupon($code);
+        }
+
+        // Basic fallback - store coupon code
+        $coupon = ['code' => $code, 'discount' => 0];
+        update_option('__wpdmpp_cart_coupon_' . $this->getCartId(), $coupon, false);
+        return $coupon;
+    }
+
+    /**
+     * Clear applied coupon
+     *
+     * @return void
+     */
+    public function clearCoupon(): void
+    {
+        $service = self::service();
+        if ($service) {
+            $service->removeCoupon();
+            return;
+        }
+
+        delete_option('__wpdmpp_cart_coupon_' . $this->getCartId());
+    }
+
+    /**
+     * Check if cart is locked
+     *
+     * @return bool
+     */
+    public function isLocked(): bool
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            return $cart ? $cart->isLocked() : false;
+        }
+
+        // Fallback - check option
+        return (bool) get_option('__wpdmpp_cart_locked_' . $this->getCartId(), false);
+    }
+
+    /**
+     * Check if cart contains recurring/subscription items
+     *
+     * @return bool
+     */
+    public function isRecurring(): bool
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            if ($cart && method_exists($cart, 'isRecurring')) {
+                return $cart->isRecurring();
+            }
+        }
+
+        // Check items for recurring flag
+        $cart = $this->getCart();
+        foreach ($cart as $item) {
+            if (!empty($item['recurring']) || !empty($item['subscription'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Get cart tax amount
+     *
+     * @return float
+     */
+    public function getTax(): float
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            if ($cart && method_exists($cart, 'getTax')) {
+                return $cart->getTax();
+            }
+        }
+
+        // Fallback - get from stored value or calculate
+        $storedTax = get_option('__wpdmpp_cart_tax_' . $this->getCartId(), null);
+        if ($storedTax !== null) {
+            return (float) $storedTax;
+        }
+
+        // Calculate based on settings
+        $subtotal = $this->cartTotal(false, false);
+        return $this->calculateTax($subtotal);
+    }
+
+    /**
+     * Set cart tax amount
+     *
+     * @param float $tax
+     * @return void
+     */
+    public function setTax(float $tax): void
+    {
+        $service = self::service();
+        if ($service) {
+            $cart = $service->getCart();
+            if ($cart && method_exists($cart, 'setTax')) {
+                $cart->setTax($tax);
+                return;
+            }
+        }
+
+        update_option('__wpdmpp_cart_tax_' . $this->getCartId(), $tax, false);
+    }
+
+    /**
+     * Update an item in the cart
+     *
+     * @param int   $productId Product ID
+     * @param array $data      Item data to update
+     * @return array Updated cart
+     */
+    public function updateItem($productId, array $data = []): array
+    {
+        $service = self::service();
+        if ($service) {
+            $service->updateItem($productId, $data);
+            return $service->getItems();
+        }
+
+        // Ensure cart is loaded
+        $this->getCart();
+        if (isset($this->cart[$productId])) {
+            $this->cart[$productId] = array_merge($this->cart[$productId], $data);
+            $this->saveCart();
+        }
+        return $this->cart;
+    }
+
+    /**
+     * Add a dynamic item to cart (not from product catalog)
+     *
+     * Legacy signature: addDynamicItem($key, $name, $price, $data)
+     * New signature: addDynamicItem($key, $data)
+     *
+     * @param string       $key           Unique key for the item
+     * @param string|array $nameOrData    Name string or data array
+     * @param float        $price         Price (when name is provided)
+     * @param array        $data          Data array (when name/price provided)
+     * @return array Updated cart
+     */
+    public function addDynamicItem($key, $nameOrData = [], $price = 0, $data = []): array
+    {
+        // Handle legacy 4-argument signature: addDynamicItem($key, $name, $price, $data)
+        if (is_string($nameOrData)) {
+            $data['product_name'] = $nameOrData;
+            $data['name'] = $nameOrData;
+            $data['price'] = (float) $price;
+        } elseif (is_array($nameOrData)) {
+            $data = $nameOrData;
+        }
+
+        $service = self::service();
+        if ($service) {
+            $service->addDynamicItem($key, $data);
+            return $this->getCart();
+        }
+
+        // Ensure cart is loaded
+        $this->getCart();
+        $this->cart[$key] = $data;
+        $this->saveCart();
+        return $this->cart;
+    }
+
+    /**
+     * Update/save the cart
+     *
+     * @param array|null $data Optional cart data to save
+     * @return void
+     */
+    public function update(?array $data = null): void
+    {
+        $service = self::service();
+        if ($service) {
+            if ($data !== null) {
+                // Update service with provided data
+                foreach ($data as $productId => $itemData) {
+                    $service->updateItem($productId, $itemData);
+                }
+            }
+            return;
+        }
+
+        // Fallback
+        if ($data !== null) {
+            $this->cart = $data;
+        }
+        $this->saveCart();
+    }
+
+    /**
+     * Render cart HTML
+     *
+     * @param array $atts Shortcode attributes
+     * @return string HTML output
+     */
+    public function render(array $atts = []): string
+    {
+        ob_start();
+
+        $cart_data = $this->getCart();
+
+        if (empty($cart_data)) {
+            include wpdm_tpl_path('checkout-cart/cart-empty.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
+        } else {
+            include wpdm_tpl_path('checkout-cart/cart.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
+        }
+
+        return ob_get_clean();
+    }
+
+    /**
+     * Output item thumbnail
+     *
+     * @param array $item Cart item data
+     * @param bool $echo Whether to echo (true) or return (false)
+     * @param array $attrs Additional attributes for the image
+     * @return string|void
+     */
+    public function itemThumb($item, $echo = true, $attrs = [])
+    {
+        $pid = isset($item['product_id']) ? $item['product_id'] : (isset($item['pid']) ? $item['pid'] : 0);
+        if (!$pid) {
+            return $echo ? null : '';
+        }
+
+        // Merge default attrs with provided attrs
+        $defaultAttrs = ['class' => 'wpdmpp-cart-item-thumb', 'style' => 'width:48px;height:auto;border-radius:4px;'];
+        $imgAttrs = array_merge($defaultAttrs, $attrs);
+
+        $thumb = get_the_post_thumbnail($pid, 'thumbnail', $imgAttrs);
+        if (!$thumb) {
+            $icon = get_post_meta($pid, '__wpdm_icon', true);
+            if ($icon) {
+                $attrStr = '';
+                foreach ($imgAttrs as $key => $val) {
+                    $attrStr .= ' ' . esc_attr($key) . '="' . esc_attr($val) . '"';
+                }
+                $thumb = '<img src="' . esc_url($icon) . '"' . $attrStr . ' alt="">';
+            }
+        }
+
+        if ($echo) {
+            echo $thumb;
+            return;
+        }
+        return $thumb;
+    }
+
+    /**
+     * Output item link
+     *
+     * @param array $item Cart item data
+     * @param bool $echo Whether to echo (true) or return (false)
+     * @return string|void
+     */
+    public function itemLink($item, $echo = true)
+    {
+        $pid = isset($item['product_id']) ? $item['product_id'] : (isset($item['pid']) ? $item['pid'] : 0);
+        $name = isset($item['product_name']) ? $item['product_name'] : (isset($item['name']) ? $item['name'] : '');
+
+        if ($pid && get_post($pid)) {
+            $name = $name ?: get_the_title($pid);
+            $html = '<a href="' . esc_url(get_permalink($pid)) . '" class="wpdmpp-cart-item-title">' . esc_html($name) . '</a>';
+        } else {
+            $html = '<span class="wpdmpp-cart-item-title">' . esc_html($name) . '</span>';
+        }
+
+        if ($echo) {
+            echo $html;
+            return;
+        }
+        return $html;
+    }
+
+    /**
+     * Output item info (license, variations, etc.)
+     *
+     * @param array $item Cart item data
+     * @param bool $echo Whether to echo (true) or return (false)
+     * @return string|void
+     */
+    public function itemInfo($item, $echo = true)
+    {
+        $info = [];
+
+        // License info
+        if (!empty($item['license'])) {
+            $license = $item['license'];
+            if (is_array($license) && isset($license['info']['name'])) {
+                $info[] = '<small class="text-muted">' . esc_html($license['info']['name']) . '</small>';
+            } elseif (is_array($license) && isset($license['id'])) {
+                $info[] = '<small class="text-muted">' . esc_html(ucfirst($license['id'])) . '</small>';
+            } elseif (is_string($license)) {
+                $info[] = '<small class="text-muted">' . esc_html(ucfirst($license)) . '</small>';
+            }
+        }
+
+        // Extra gigs
+        if (!empty($item['extra_gigs']) && is_array($item['extra_gigs'])) {
+            foreach ($item['extra_gigs'] as $gig) {
+                if (isset($gig['name'])) {
+                    $info[] = '<small class="text-muted">+ ' . esc_html($gig['name']) . '</small>';
+                }
+            }
+        }
+
+        $html = '';
+        if (!empty($info)) {
+            $html = '<div class="wpdmpp-cart-item-info">' . implode('<br>', $info) . '</div>';
+        }
+
+        if ($echo) {
+            echo $html;
+            return;
+        }
+        return $html;
+    }
+
+    /**
+     * Get item line total (price + gigs) * quantity - discounts
+     *
+     * This matches the legacy implementation which calculates the line total
+     * including quantity and all discounts.
+     *
+     * @param array $item Cart item data
+     * @param bool $formatted Whether to return formatted price
+     * @return float|string
+     */
+    public function itemCost($item, $formatted = false)
+    {
+        $price = (float) ($item['price'] ?? 0);
+        $gigsCost = (float) ($item['prices'] ?? $item['gigs_cost'] ?? 0);
+
+        // If gigs_cost not set, calculate from extra_gigs array
+        if ($gigsCost === 0.0 && !empty($item['extra_gigs']) && is_array($item['extra_gigs'])) {
+            foreach ($item['extra_gigs'] as $gig) {
+                $gigsCost += (float) ($gig['option_price'] ?? $gig['price'] ?? 0);
+            }
+        }
+
+        $quantity = (int) ($item['quantity'] ?? 1);
+        $cost = ($price + $gigsCost) * $quantity;
+
+        // Apply role discount
+        $roleDiscount = (float) ($item['discount_amount'] ?? $item['role_discount'] ?? 0);
+        $cost -= $roleDiscount;
+
+        // Apply coupon discount
+        $couponDiscount = (float) ($item['coupon_discount'] ?? $item['coupon_amount'] ?? 0);
+        $cost -= $couponDiscount;
+
+        $cost = max(0, $cost);
+
+        if ($formatted) {
+            return wpdmpp_price_format($cost);
+        }
+
+        return $cost;
+    }
+
+    /**
+     * Get item unit cost (price + gigs cost, without quantity or discounts)
+     *
+     * @param array $item Cart item data
+     * @param bool $formatted Whether to return formatted price
+     * @return float|string
+     */
+    public function itemUnitCost($item, $formatted = false)
+    {
+        $price = (float) ($item['price'] ?? 0);
+        $gigsCost = (float) ($item['prices'] ?? $item['gigs_cost'] ?? 0);
+
+        // If gigs_cost not set, calculate from extra_gigs array
+        if ($gigsCost === 0.0 && !empty($item['extra_gigs']) && is_array($item['extra_gigs'])) {
+            foreach ($item['extra_gigs'] as $gig) {
+                $gigsCost += (float) ($gig['option_price'] ?? $gig['price'] ?? 0);
+            }
+        }
+
+        $cost = $price + $gigsCost;
+
+        if ($formatted) {
+            return wpdmpp_price_format($cost);
+        }
+
+        return $cost;
+    }
+
+    /**
+     * Calculate total cost of all gigs in extra_gigs array
+     *
+     * @param array $extraGigs Array of extra gigs
+     * @return float
+     */
+    public function gigsCost($extraGigs): float
+    {
+        if (!is_array($extraGigs)) {
+            return 0.0;
+        }
+
+        $cost = 0.0;
+        foreach ($extraGigs as $gig) {
+            $cost += (float) ($gig['option_price'] ?? $gig['price'] ?? 0);
+        }
+
+        return $cost;
     }
 }

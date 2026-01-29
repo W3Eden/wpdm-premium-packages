@@ -14,7 +14,7 @@ use WPDM\__\__;
 use WPDM\__\Session;
 use WPDM\__\Template;
 use WPDMPP\Frontend\ShortcodeService;
-use WPDMPP\Product;
+use WPDMPP\Libs\Product;
 
 if (!defined('ABSPATH')) die();
 

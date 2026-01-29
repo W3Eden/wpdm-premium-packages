@@ -312,7 +312,12 @@ class MiniCartService {
         $itemCount = 0;
 
         foreach ($cartItems as $item) {
-            $itemCount += isset($item['quantity']) ? (int) $item['quantity'] : 1;
+            // Handle both CartItem objects and legacy arrays
+            if (is_object($item) && method_exists($item, 'getQuantity')) {
+                $itemCount += (int) $item->getQuantity();
+            } else {
+                $itemCount += isset($item['quantity']) ? (int) $item['quantity'] : 1;
+            }
         }
 
         $cartTotal = function_exists('wpdmpp_get_cart_total') ? wpdmpp_get_cart_total() : 0;
@@ -498,9 +503,16 @@ class MiniCartService {
                 continue;
             }
 
-            $quantity = isset($item['quantity']) ? (int) $item['quantity'] : 1;
-            $price = isset($item['price']) ? (float) $item['price'] : 0;
-            $prices = isset($item['prices']) ? (float) $item['prices'] : 0;
+            // Handle both CartItem objects and legacy arrays
+            if (is_object($item) && method_exists($item, 'getQuantity')) {
+                $quantity = (int) $item->getQuantity();
+                $price = (float) $item->getPrice();
+                $prices = method_exists($item, 'getGigsCost') ? (float) $item->getGigsCost() : 0;
+            } else {
+                $quantity = isset($item['quantity']) ? (int) $item['quantity'] : 1;
+                $price = isset($item['price']) ? (float) $item['price'] : 0;
+                $prices = isset($item['prices']) ? (float) $item['prices'] : 0;
+            }
             $unitPrice = $price + $prices;
             $lineTotal = $unitPrice * $quantity;
 

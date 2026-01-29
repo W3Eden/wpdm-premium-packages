@@ -191,4 +191,71 @@ class Product
 
         return 0;
     }
+
+    /**
+     * Get license price (instance method)
+     *
+     * @param string $licenseId
+     * @return float
+     */
+    public function getLicensePrice($licenseId = ''): float
+    {
+        $service = self::service();
+        if ($service) {
+            return $service->getLicensePrice($this->ID, $licenseId);
+        }
+
+        // Fallback: get from meta
+        $licenses = get_post_meta($this->ID, '__wpdm_license', true);
+        if (!is_array($licenses) || empty($licenseId)) {
+            return (float) get_post_meta($this->ID, '__wpdm_base_price', true);
+        }
+
+        if (isset($licenses[$licenseId]['price'])) {
+            return (float) $licenses[$licenseId]['price'];
+        }
+
+        return (float) get_post_meta($this->ID, '__wpdm_base_price', true);
+    }
+
+    /**
+     * Get product base price (instance method)
+     *
+     * @return float
+     */
+    public function getBasePrice(): float
+    {
+        return (float) get_post_meta($this->ID, '__wpdm_base_price', true);
+    }
+
+    /**
+     * Get product sale price (instance method)
+     *
+     * @return float
+     */
+    public function getSalePrice(): float
+    {
+        return (float) get_post_meta($this->ID, '__wpdm_sales_price', true);
+    }
+
+    /**
+     * Check if product is premium (instance method)
+     *
+     * @return bool
+     */
+    public function isPremiumProduct(): bool
+    {
+        return self::isPremium($this->ID);
+    }
+
+    /**
+     * Get effective price (instance method)
+     *
+     * @param string $licenseId
+     * @return float
+     */
+    public function getEffectivePriceForLicense($licenseId = ''): float
+    {
+        return self::getEffectivePrice($this->ID, $licenseId);
+    }
 }
