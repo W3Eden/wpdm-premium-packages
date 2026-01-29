@@ -249,11 +249,14 @@ class OrderRenewalNotificationJob extends Job
         return \WPDM\__\CronJob::create(
             self::class,
             [],
-            0,                    // Execute now
-            0,                    // Infinite repeat
-            21600,                // Every 6 hours
-            'premium-packages'    // Queue name
-        )->setCode('wpdmpp_order_renewal_notification')->dispatch();
+            0,                              // Execute now
+            0,                              // Infinite repeat
+            21600,                          // Every 6 hours
+            'premium-packages',             // Queue name
+            5,                              // Priority
+            3,                              // Max attempts
+            'wpdmpp_order_renewal_notification'  // Unique code
+        );
     }
 
     /**

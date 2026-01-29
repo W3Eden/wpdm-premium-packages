@@ -105,6 +105,11 @@ class CronJobService
             return;
         }
 
+        // Make sure handlers are registered first
+        if (empty($this->handlers)) {
+            $this->registerHandlers();
+        }
+
         // Schedule renewal notifications
         if (!$this->isJobScheduled('wpdmpp_order_renewal_notification')) {
             OrderRenewalNotificationJob::schedule();
