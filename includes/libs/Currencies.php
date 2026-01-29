@@ -1,5 +1,16 @@
 <?php
+/**
+ * Legacy Currencies Class
+ *
+ * Provides backward compatibility bridge to new CurrencyService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Core\CurrencyService instead
+ */
+
 namespace WPDMPP\Libs;
+
+use WPDMPP\Core\CurrencyService;
 
 // Exit if accessed directly
 if (!defined('ABSPATH')) {
@@ -7,6 +18,16 @@ if (!defined('ABSPATH')) {
 }
 
 class Currencies {
+
+    /**
+     * Get the new CurrencyService instance
+     *
+     * @return CurrencyService
+     */
+    public static function service(): CurrencyService {
+        return CurrencyService::getInstance();
+    }
+
     protected $currencies = array (
         'ALL' => 'Albania Lek',
         'AFN' => 'Afghanistan Afghani',
@@ -124,8 +145,21 @@ class Currencies {
         'ZWD' => 'Zimbabwe Dollar'
     );
 
+    /**
+     * Get all currency data
+     *
+     * @deprecated 7.0.0 Use CurrencyService::getCurrencies() instead
+     * @return array
+     */
     static function CurrencyData(){
+        // Delegate to new service
+        return self::service()->getCurrencies();
+    }
 
+    /**
+     * Legacy currency data (kept for reference during transition)
+     */
+    private static function legacyCurrencyData(){
         $all_currencies = array (
             'USD' => array ( 'numeric_code'  =>	840	, 'code' => 'USD', 'name' => 'United States dollar', 'symbol' => '$', 'fraction_name' => 'Cent[D]', 'decimals' => 2 ),
             'EUR' => array ( 'numeric_code'  =>	978	, 'code' => 'EUR', 'name' => 'Euro', 'symbol' => '€', 'fraction_name' => 'Cent', 'decimals' => 2 ),
@@ -293,13 +327,42 @@ class Currencies {
         return $all_currencies;
     }
 
+    /**
+     * Get currency data by code
+     *
+     * @deprecated 7.0.0 Use CurrencyService::getCurrency() instead
+     * @param string $code Currency code
+     * @return array|false Currency data or false if not found
+     */
     static function GetCurrency($code){
-        $data = self::CurrencyData();
-        if($code=='' || $code == null) $code = 'USD';
-        return isset($data["".$code])?$data[$code]:false;
+        $currency = self::service()->getCurrency($code ?: 'USD');
+        return $currency ?: false;
     }
 
+    /**
+     * Generate HTML select dropdown for currencies
+     *
+     * @deprecated 7.0.0 Use CurrencyService::getCurrencyDropdown() instead
+     * @param array $params Parameters with 'name', 'selected', and 'return' keys
+     * @return string|void HTML select element
+     */
     static function CurrencyListHTML($params){
+        $name = $params['name'] ?? 'currency';
+        $selected = $params['selected'] ?? '';
+        $return = $params['return'] ?? false;
+
+        $html = self::service()->getCurrencyDropdown($selected, $name, '', 'form-control wpdmpp-currecy-dropdown');
+
+        if ($return) {
+            return $html;
+        }
+        echo $html;
+    }
+
+    /**
+     * Legacy CurrencyListHTML (kept for backward compatibility)
+     */
+    private static function legacyCurrencyListHTML($params){
         $html = "<select class='form-control wpdmpp-currecy-dropdown' style='width:400px' name='{$params['name']}'>";
         foreach(self::CurrencyData() as $code => $data){
             $html .= "<option value='{$code}' ".@selected($params['selected'], $code, false).">{$data['name']} ({$data['symbol']})</option>";

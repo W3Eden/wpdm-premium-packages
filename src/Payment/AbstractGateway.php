@@ -97,14 +97,13 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
 
     /**
      * Get the settings key prefix for this gateway
-     * Used by GatewayFormBuilder trait for field names.
+     * Used by GatewayFormBuilder trait for field names and settings storage.
      *
      * Override in child classes if the settings key differs from ucfirst($id).
-     * For example, PayPal uses 'Paypal' not 'Paypal'.
      *
      * @return string
      */
-    protected function getSettingsKey(): string {
+    public function getSettingsKey(): string {
         return ucfirst($this->id);
     }
 

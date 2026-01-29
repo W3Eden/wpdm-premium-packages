@@ -169,7 +169,6 @@ class PayPalGateway extends AbstractGateway {
      */
     public function renderSettings(): string {
         return $this->formStart()
-            . $this->renderCommonFields()
             . $this->selectField(
                 'Paypal_mode',
                 __('Environment', 'wpdm-premium-packages'),

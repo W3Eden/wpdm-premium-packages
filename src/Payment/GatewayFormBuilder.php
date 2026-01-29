@@ -24,7 +24,7 @@ trait GatewayFormBuilder
      *
      * @return string
      */
-    abstract protected function getSettingsKey(): string;
+    abstract public function getSettingsKey(): string;
 
     /**
      * Start a form wrapper
@@ -388,19 +388,24 @@ trait GatewayFormBuilder
         $id = $this->fieldId($key);
         $checked = $this->getOption($key, 0);
 
-        $html = '<div class="form-group">';
-        $html .= '<label>';
+        $html = '<div class="wpdmpp-field wpdmpp-field--toggle">';
+        $html .= '<label class="wpdmpp-toggle">';
         $html .= sprintf(
-            '<input type="checkbox" name="%s" id="%s" value="1" %s />',
+            '<input type="hidden" name="%s" value="0" /><input type="checkbox" name="%s" id="%s" value="1" %s />',
+            esc_attr($name),
             esc_attr($name),
             esc_attr($id),
             checked($checked, 1, false)
         );
-        $html .= ' ' . esc_html($label);
-        $html .= '</label>';
+        $html .= '<span class="wpdmpp-toggle__switch"></span>';
+	    $html .= '<div>';
+        $html .= '<span class="wpdmpp-toggle__text">' . esc_html($label) . '</span>';
         if ($description) {
-            $html .= '<small class="text-muted d-block">' . esc_html($description) . '</small>';
+            $html .= '<div class="wpdmpp-field__help">' . esc_html($description) . '</div>';
         }
+	    $html .= '</div>';
+	    $html .= '</label>';
+
         $html .= '</div>';
 
         return $html;
@@ -422,8 +427,9 @@ trait GatewayFormBuilder
         return $this->fieldWrapper(
             $label,
             sprintf(
-                '<input type="text" readonly value="%s" class="form-control" onclick="WPDM.copyTxt(this.value)" style="cursor:pointer;" />',
-                esc_attr($value)
+                '<div class="wpdmpp-readonly-wrap"><input type="text" readonly value="%s" class="form-control wpdmpp-readonly" onclick="WPDM.copyTxt(this.value)" /><span class="wpdmpp-readonly__hint"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg> %s</span></div>',
+                esc_attr($value),
+                esc_html__('Click to copy', 'wpdm-premium-packages')
             ),
             $description
         );
@@ -437,7 +443,7 @@ trait GatewayFormBuilder
      */
     protected function heading(string $text): string
     {
-        return '<h4>' . esc_html($text) . '</h4>';
+        return '<div class="wpdmpp-section-heading">' . esc_html($text) . '</div>';
     }
 
     /**
@@ -447,7 +453,7 @@ trait GatewayFormBuilder
      */
     protected function separator(): string
     {
-        return '<hr />';
+        return '<div class="wpdmpp-separator"></div>';
     }
 
     /**
@@ -458,7 +464,7 @@ trait GatewayFormBuilder
      */
     protected function notice(string $html): string
     {
-        return '<p class="text-muted">' . wp_kses_post($html) . '</p>';
+        return '<div class="wpdmpp-notice">' . wp_kses_post($html) . '</div>';
     }
 
     /**
@@ -472,7 +478,7 @@ trait GatewayFormBuilder
     {
         $type = in_array($type, ['warning', 'danger', 'info', 'success'], true) ? $type : 'warning';
         return sprintf(
-            '<div class="alert alert-%s">%s</div>',
+            '<div class="wpdmpp-alert wpdmpp-alert--%s">%s</div>',
             esc_attr($type),
             wp_kses_post($text)
         );
@@ -486,7 +492,7 @@ trait GatewayFormBuilder
      */
     protected function panel(string $content): string
     {
-        return '<div class="panel panel-default"><div class="panel-body">' . $content . '</div></div>';
+        return '<div style="padding: 20px"><div class="panel panel-default" style="margin: 0"><div class="panel-body">' . $content . '</div></div></div>';
     }
 
     /**
@@ -510,11 +516,11 @@ trait GatewayFormBuilder
      */
     protected function fieldWrapper(string $label, string $field, string $description = ''): string
     {
-        $html = '<div class="form-group">';
-        $html .= '<label>' . esc_html($label) . '</label>';
+        $html = '<div class="wpdmpp-field">';
+        $html .= '<label class="wpdmpp-field__label">' . esc_html($label) . '</label>';
         $html .= $field;
         if ($description) {
-            $html .= '<small class="text-muted">' . esc_html($description) . '</small>';
+            $html .= '<div class="wpdmpp-field__help">' . esc_html($description) . '</div>';
         }
         $html .= '</div>';
         return $html;
@@ -528,7 +534,7 @@ trait GatewayFormBuilder
      */
     protected function fieldName(string $key): string
     {
-        return 'wpdmpp[' . $this->getSettingsKey() . '/' . $key . ']';
+        return '_wpdmpp_settings[' . $this->getSettingsKey() . '][' . $key . ']';
     }
 
     /**

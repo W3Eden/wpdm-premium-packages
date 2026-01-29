@@ -1,67 +1,91 @@
 <?php
+/**
+ * Legacy Custom Columns Handler
+ *
+ * Provides backward compatibility bridge to new PackageColumnsService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Admin\Package\PackageColumnsService instead
+ */
+
 namespace WPDMPP\Libs;
 
-// Exit if accessed directly
-use WPDM\__\__;
+use WPDMPP\Admin\Package\PackageColumnsService;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
-class CustomColumns {
-
-    function __construct(){
-        add_filter('manage_posts_columns', array($this, 'ColumnsTH'));
-        add_filter('manage_posts_custom_column', array($this, 'ColumnsTD'), 10, 2);
-        add_filter('request', array($this, 'OrderBy'));
-        add_filter( 'manage_edit-wpdmpro_sortable_columns', array($this, 'Sortable'));
+class CustomColumns
+{
+    /**
+     * Get the new PackageColumnsService instance
+     *
+     * @return PackageColumnsService
+     */
+    public static function service(): PackageColumnsService
+    {
+        return PackageColumnsService::getInstance();
     }
 
-    function ColumnsTH($defaults) {
-        if(get_post_type() != 'wpdmpro' || !current_user_can(WPDM_ADMIN_CAP)) return $defaults;
-        $otf['wpdmuprice'] = __('Price', 'wpdm-premium-packages');
-        $otf['wpdmsaleqty'] = "<span title=".__('Sales Quantity','wpdm-premium-packages')." class='ttip'>".__('Quantity', 'wpdm-premium-packages')."</span>";
-        $otf['wpdmsaleamt'] = "<span title=".__('Total Sales','wpdm-premium-packages')." class='wpdm-th-icon ttip'><i class='fas fa-dollar-sign'></i></span>";
-
-        __::array_splice_assoc( $defaults, 4, 0, $otf );
-        return $defaults;
+    /**
+     * Constructor - registers via new service
+     *
+     * @deprecated 7.0.0 Use PackageColumnsService::register()
+     */
+    function __construct()
+    {
+        // Register the new service
+        self::service()->register();
     }
 
-    function ColumnsTD($column_name, $post_ID) {
-        if(get_post_type() != 'wpdmpro' || !current_user_can(WPDM_ADMIN_CAP)) return;
-        if ($column_name == 'wpdmsaleqty') {
-            echo "<span id='sc-{$post_ID}'>".intval(get_post_meta($post_ID, '__wpdm_sales_count', true))."</span>";
-        }
-
-        if ($column_name == 'wpdmsaleamt') {
-            echo "<a title=".__('Total Sales, Click to Recalculate', 'wpdm-premium-packages')." class='ttip recal-sa' href='#' rel='{$post_ID}'>".wpdmpp_price_format((double)get_post_meta($post_ID, '__wpdm_sales_amount', true), true, true)."</a>";
-        }
-
-        if ($column_name == 'wpdmuprice') {
-            echo wpdmpp_price_range($post_ID);
-            //echo wpdmpp_currency_sign().number_format((double)get_post_meta($post_ID, '__wpdm_base_price', true),2);
-        }
+    /**
+     * Add column headers
+     *
+     * @deprecated 7.0.0 Use PackageColumnsService::addColumnHeaders()
+     * @param array $defaults Existing columns
+     * @return array
+     */
+    function ColumnsTH($defaults)
+    {
+        return self::service()->addColumnHeaders($defaults);
     }
 
-    function Sortable( $columns ) {
-        if(get_post_type() != 'wpdmpro') return $columns;
-
-        $columns['download_count'] = 'download_count';
-
-        return $columns;
+    /**
+     * Render column content
+     *
+     * @deprecated 7.0.0 Use PackageColumnsService::renderColumnContent()
+     * @param string $column_name Column identifier
+     * @param int    $post_ID     Post ID
+     */
+    function ColumnsTD($column_name, $post_ID)
+    {
+        self::service()->renderColumnContent($column_name, $post_ID);
     }
 
-    function OrderBy( $vars ) {
-
-        if ( isset( $vars['orderby'] ) && 'download_count' == $vars['orderby'] ) {
-            $vars = array_merge( $vars, array(
-                'meta_key' => '__wpdm_download_count',
-                'orderby' => 'meta_value_num'
-            ) );
-        }
-        return $vars;
+    /**
+     * Add sortable columns
+     *
+     * @deprecated 7.0.0 Use PackageColumnsService::addSortableColumns()
+     * @param array $columns Existing columns
+     * @return array
+     */
+    function Sortable($columns)
+    {
+        return self::service()->addSortableColumns($columns);
     }
 
+    /**
+     * Handle orderby
+     *
+     * @deprecated 7.0.0 Use PackageColumnsService::handleOrderBy()
+     * @param array $vars Query vars
+     * @return array
+     */
+    function OrderBy($vars)
+    {
+        return self::service()->handleOrderBy($vars);
+    }
 }
 
 new CustomColumns();

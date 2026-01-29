@@ -186,6 +186,11 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
     color: #dc2626;
 }
 
+.wpdmpp-pm-item__status--admin {
+    background: #fef3c7;
+    color: #b45309;
+}
+
 .wpdmpp-pm-item__status svg {
     width: 12px;
     height: 12px;
@@ -223,30 +228,293 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
     display: block;
 }
 
-.wpdmpp-pm-item__body {
-    padding: 20px;
+/* ── Gateway Settings Form ── */
+
+/* Fields */
+.wpdmpp-pm-item__body .wpdmpp-field {
+    margin-bottom: 0;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f1f5f9;
 }
 
-/* Fix inner form styles */
-.wpdmpp-pm-item__body .form-group {
-    margin-bottom: 15px;
+.wpdmpp-pm-item__body .wpdmpp-field:last-child {
+    border-bottom: none;
 }
 
-.wpdmpp-pm-item__body label {
-    font-weight: 500;
-    color: #374151;
-    margin-bottom: 6px;
-    display: block;
+.select2.select2-container {
+    min-width: 200px;
 }
 
+/* Field labels */
+.wpdmpp-field__label {
+    display: block !important;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+/* Inputs */
 .wpdmpp-pm-item__body .form-control {
-    border-radius: 6px;
-    border-color: #e2e8f0;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #1e293b;
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .wpdmpp-pm-item__body .form-control:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.08);
+    outline: none;
+}
+
+.wpdmpp-pm-item__body select.form-control {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 20px;
+    padding-right: 36px;
+}
+
+/* Help text */
+.wpdmpp-field__help {
+    font-weight: 400;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+/* Section headings */
+.wpdmpp-section-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin: 0;
+    padding: 12px 20px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Separators */
+.wpdmpp-separator {
+    height: 0;
+    border-top: 1px dashed #e2e8f0;
+    margin: 0;
+}
+
+/* Notices */
+.wpdmpp-notice {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.6;
+    padding: 12px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.wpdmpp-notice a {
+    color: #4f46e5;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.wpdmpp-notice a:hover {
+    color: #4338ca;
+    text-decoration: underline;
+}
+
+.wpdmpp-notice strong {
+    color: #334155;
+    font-weight: 600;
+}
+
+/* Alerts */
+.wpdmpp-alert {
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 14px 20px;
+    margin: 0;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.wpdmpp-alert::before {
+    flex-shrink: 0;
+    font-size: 16px;
+    line-height: 1.3;
+}
+
+.wpdmpp-alert--warning {
+    background: #fffbeb;
+    border-left: 3px solid #f59e0b;
+    color: #92400e;
+}
+
+.wpdmpp-alert--warning::before {
+    content: "\26A0";
+}
+
+.wpdmpp-alert--danger {
+    background: #fef2f2;
+    border-left: 3px solid #ef4444;
+    color: #991b1b;
+}
+
+.wpdmpp-alert--danger::before {
+    content: "\2716";
+}
+
+.wpdmpp-alert--info {
+    background: #eff6ff;
+    border-left: 3px solid #3b82f6;
+    color: #1e40af;
+}
+
+.wpdmpp-alert--info::before {
+    content: "\2139";
+}
+
+.wpdmpp-alert--success {
+    background: #f0fdf4;
+    border-left: 3px solid #22c55e;
+    color: #166534;
+}
+
+.wpdmpp-alert--success::before {
+    content: "\2714";
+}
+
+/* Readonly / Copy fields */
+.wpdmpp-readonly-wrap {
+    position: relative;
+}
+
+.wpdmpp-readonly.form-control {
+    background: #f1f5f9;
+    color: #475569;
+    font-family: 'SF Mono', SFMono-Regular, ui-monospace, Consolas, monospace;
+    font-size: 13px;
+    cursor: pointer;
+    border-style: dashed;
+    border-color: #cbd5e1;
+    padding-right: 120px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wpdmpp-readonly.form-control:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+}
+
+.wpdmpp-readonly.form-control:focus {
+    box-shadow: none;
+    border-color: #94a3b8;
+}
+
+.wpdmpp-readonly__hint {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+}
+
+/* Toggle switch */
+.wpdmpp-field--toggle {
+    padding: 14px 20px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.wpdmpp-toggle {
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    margin: 0 !important;
+    -webkit-user-select: none;
+    user-select: none;
+    display: flex !important;
+}
+
+.wpdmpp-toggle input[type="checkbox"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0,0,0,0) !important;
+    border: 0 !important;
+    display: block !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+}
+
+.wpdmpp-toggle input[type="checkbox"]::before,
+.wpdmpp-toggle input[type="checkbox"]::after {
+    display: none !important;
+}
+
+.wpdmpp-toggle__switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    background: #cbd5e1;
+    border-radius: 11px;
+    flex-shrink: 0;
+    transition: background 0.2s ease;
+}
+
+.wpdmpp-toggle__switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    transition: transform 0.2s ease;
+}
+
+.wpdmpp-toggle input[type="checkbox"]:checked + .wpdmpp-toggle__switch {
+    background: #6366f1;
+}
+
+.wpdmpp-toggle input[type="checkbox"]:checked + .wpdmpp-toggle__switch::after {
+    transform: translateX(18px);
+}
+
+.wpdmpp-toggle__text {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+/* Form wrapper padding reset */
+.wpdmpp-pm-item__body {
+    padding: 0;
+}
+
+.wpdmpp-gateway-settings-form {
+    /* no extra padding — fields handle their own */
 }
 
 /* Empty state */
@@ -385,7 +653,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 }
 
                 $has_methods = true;
-                $settings_key = $payment_method;
+                $settings_key = $gateway->getSettingsKey();
                 $name = $gateway->getTitle();
                 $enabled_value = get_wpdmpp_option("{$settings_key}/enabled", 0, 'int');
                 $is_active = $enabled_value !== 0;
@@ -404,18 +672,23 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                                 <span class="wpdmpp-pm-item__id"><?php echo esc_html($payment_method); ?></span>
                             </h4>
                         </div>
-                        <div class="wpdmpp-pm-item__status <?php echo $is_active ? 'wpdmpp-pm-item__status--active' : 'wpdmpp-pm-item__status--inactive'; ?>" id="pmstatus_<?php echo esc_attr($payment_method); ?>">
-                            <?php if ($is_active): ?>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                                <?php _e("Active", "wpdm-premium-packages"); ?>
-                            <?php else: ?>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                                <?php _e("Inactive", "wpdm-premium-packages"); ?>
-                            <?php endif; ?>
+                        <?php
+                        $status_class = 'wpdmpp-pm-item__status--inactive';
+                        $status_icon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>';
+                        $status_label = __("Inactive", "wpdm-premium-packages");
+                        if ($enabled_value === 1) {
+                            $status_class = 'wpdmpp-pm-item__status--active';
+                            $status_icon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
+                            $status_label = __("Active", "wpdm-premium-packages");
+                        } elseif ($enabled_value === 2) {
+                            $status_class = 'wpdmpp-pm-item__status--admin';
+                            $status_icon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>';
+                            $status_label = __("Admin Only", "wpdm-premium-packages");
+                        }
+                        ?>
+                        <div class="wpdmpp-pm-item__status <?php echo $status_class; ?>" id="pmstatus_<?php echo esc_attr($payment_method); ?>">
+                            <?php echo $status_icon; ?>
+                            <?php echo esc_html($status_label); ?>
                         </div>
                         <div class="wpdmpp-pm-item__toggle">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -805,17 +1078,22 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 $(this).closest('.wpdmpp-status-radio-group').find('.wpdmpp-status-option').removeClass('active');
                 $(this).closest('.wpdmpp-status-option').addClass('active');
 
+                // Remove all status classes
+                $statusBadge.removeClass('wpdmpp-pm-item__status--active wpdmpp-pm-item__status--inactive wpdmpp-pm-item__status--admin');
+
                 // Update the status badge in the header
-                if (value === 0) {
+                if (value === 1) {
                     $statusBadge
-                        .removeClass('wpdmpp-pm-item__status--active')
-                        .addClass('wpdmpp-pm-item__status--inactive')
-                        .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' + '<?php _e("Inactive", "wpdm-premium-packages"); ?>');
-                } else {
-                    $statusBadge
-                        .removeClass('wpdmpp-pm-item__status--inactive')
                         .addClass('wpdmpp-pm-item__status--active')
                         .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>' + '<?php _e("Active", "wpdm-premium-packages"); ?>');
+                } else if (value === 2) {
+                    $statusBadge
+                        .addClass('wpdmpp-pm-item__status--admin')
+                        .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>' + '<?php _e("Admin Only", "wpdm-premium-packages"); ?>');
+                } else {
+                    $statusBadge
+                        .addClass('wpdmpp-pm-item__status--inactive')
+                        .html('<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' + '<?php _e("Inactive", "wpdm-premium-packages"); ?>');
                 }
             });
 

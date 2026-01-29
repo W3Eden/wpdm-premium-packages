@@ -43,6 +43,7 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   │   ├── Order.php                 # Order entity class
 │   │   ├── OrderRepositoryInterface.php  # Repository contract
 │   │   ├── OrderService.php          # Main order orchestration
+│   │   ├── AbandonedOrderService.php # Abandoned cart recovery
 │   │   └── Repository/
 │   │       └── DatabaseRepository.php # Database storage implementation
 │   ├── Coupon/                       # Coupon management (v7.0.0+)
@@ -196,6 +197,7 @@ $isValid = wpdmpp_plugin()->coupon()->validateCoupon('SAVE20', $total, $items);
 |---------|-------|-------------|
 | CartService | `WPDMPP\Cart\CartService` | Shopping cart management |
 | OrderService | `WPDMPP\Order\OrderService` | Order creation and management |
+| AbandonedOrderService | `WPDMPP\Order\AbandonedOrderService` | Abandoned cart recovery |
 | CouponService | `WPDMPP\Coupon\CouponService` | Coupon validation and application |
 | LicenseService | `WPDMPP\License\LicenseService` | License key management |
 | ProductService | `WPDMPP\Product\ProductService` | Product pricing and metadata |
@@ -365,8 +367,10 @@ class MyGateway extends AbstractGateway {
 
 **Field Name Convention:**
 
-Field names are automatically generated as `wpdmpp[{SettingsKey}/{key}]`:
-- `$this->textField('api_key', ...)` → `name="wpdmpp[Mygateway/api_key]"`
+Field names are automatically generated as `_wpdmpp_settings[{SettingsKey}][{key}]`:
+- `$this->textField('api_key', ...)` → `name="_wpdmpp_settings[Mygateway][api_key]"`
+
+This ensures gateway settings are included in `$_POST['_wpdmpp_settings']` and saved by the existing `ajaxSaveSettings()` handler alongside all other plugin settings.
 
 **Benefits:**
 - Type safety with IDE autocompletion
@@ -1174,6 +1178,176 @@ do_action('wpdmpp_order_cancelled', $orderId, $reason);
 do_action('wpdmpp_order_expired', $orderId);
 do_action('wpdmpp_order_refunded', $orderId, $amount, $reason);
 do_action('wpdmpp_order_deleted', $orderId);
+```
+
+---
+
+## Abandoned Order Recovery Module (v7.0.0+)
+
+### Overview
+
+The Abandoned Order Recovery module handles cart abandonment by queuing and sending recovery emails to customers who didn't complete their purchase. It processes orders in "Processing" status and sends configurable multi-stage recovery emails.
+
+**Key Features:**
+- Multi-stage recovery email campaigns
+- Configurable email intervals
+- Cart reload from recovery links
+- Recovery statistics and tracking
+- Activity logging per email
+
+### New Architecture
+
+```
+src/Order/
+└── AbandonedOrderService.php    # Main service class
+```
+
+### AbandonedOrderService Usage
+
+```php
+use WPDMPP\Order\AbandonedOrderService;
+
+$abandonedService = AbandonedOrderService::instance();
+
+// Or via Plugin container
+$abandonedService = wpdmpp_plugin()->abandonedOrder();
+
+// Check if recovery is enabled
+$isEnabled = $abandonedService->isEnabled();
+
+// Get recovery settings
+$settings = $abandonedService->getSettings();
+// Returns: ['enabled' => bool, 'email_count' => int, 'intervals' => [1, 3, 7]]
+
+// Process abandoned orders queue (run daily via cron)
+$queued = $abandonedService->processQueue();
+
+// Send scheduled recovery emails (run daily via cron)
+$sent = $abandonedService->sendRecoveryEmails();
+
+// Get recovery statistics
+$stats = $abandonedService->getStatistics();
+// Returns: ['total_queued' => int, 'emails_sent' => int, 'pending' => int, 'orders_recovered' => int, 'recovery_rate' => float]
+
+// Get pending recovery emails count
+$pending = $abandonedService->getPendingCount();
+
+// Get recovery emails for a specific order
+$emails = $abandonedService->getOrderRecoveryEmails('WPDMPP65A4B3C2');
+
+// Cancel pending recovery emails (when order is completed)
+$cancelled = $abandonedService->cancelPendingEmails('WPDMPP65A4B3C2');
+
+// Generate recovery URL for an order
+$url = $abandonedService->getRecoveryUrl('WPDMPP65A4B3C2');
+// Returns: 'https://example.com/acr/WPDMPP65A4B3C2/'
+
+// Cleanup old recovery records (90+ days)
+$deleted = $abandonedService->cleanup(90);
+```
+
+### Settings Options
+
+Recovery is configured in Premium Packages settings:
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `acre_count` | int | Number of recovery email stages (0 = disabled) |
+| `acre_interval` | string | Comma-separated days between emails (e.g., "1,3,7") |
+
+### Recovery Flow
+
+1. **Queue Processing** (daily cron):
+   - Finds orders in "Processing" status from last 24 hours
+   - Queues recovery emails for each configured stage
+   - Calculates email send dates based on intervals
+
+2. **Email Sending** (daily cron):
+   - Checks for scheduled emails due today
+   - For completed orders: sends admin notification
+   - For pending orders: sends recovery email to customer
+   - Updates activity log and marks as sent
+
+3. **Cart Reload** (customer action):
+   - Customer clicks recovery link (`/acr/ORDER_ID/`)
+   - Order items are reloaded into cart
+   - Customer is redirected to checkout
+
+### Recovery URL Pattern
+
+Recovery links follow this format:
+```
+https://yoursite.com/acr/WPDMPP65A4B3C2/
+```
+
+When clicked, the order's cart data is restored and the customer is redirected to the cart page.
+
+### Database Table
+
+**Table:** `{prefix}ahm_acr_emails`
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `ID` | int | Auto-increment primary key |
+| `order_id` | varchar(100) | Order ID |
+| `user_id` | int | Customer user ID |
+| `name` | varchar(255) | Customer name |
+| `email` | varchar(255) | Customer email |
+| `order_date` | varchar(20) | Order date (Ymd format) |
+| `stage` | int | Recovery email stage (1, 2, 3...) |
+| `email_date` | varchar(20) | Scheduled send date (Ymd format) |
+| `activity_log` | text | JSON array of activities |
+| `sent` | int(1) | 0 = pending, 1 = sent |
+
+### Email Templates
+
+Recovery emails use these WPDM email templates:
+
+| Template | Purpose |
+|----------|---------|
+| `order-recovery-email-1` | First recovery email |
+| `order-recovery-email-2` | Second recovery email |
+| `order-recovery-email-3` | Third recovery email |
+| `recovered-order-confirmation` | Admin notification when order recovered |
+
+### Available Email Placeholders
+
+| Placeholder | Description |
+|-------------|-------------|
+| `{name}` | Customer name |
+| `{orderid}` | Order ID |
+| `{order_date}` | Order date |
+| `{items}` | Order items table HTML |
+| `{checkout_url}` | Recovery/checkout URL |
+
+### Legacy Bridge
+
+The legacy `WPDMPP\Libs\AbandonedOrderRecovery` class delegates to the new `AbandonedOrderService`:
+
+```php
+use WPDMPP\Libs\AbandonedOrderRecovery;
+
+// Access new service
+$service = AbandonedOrderRecovery::service();
+
+// New convenience methods
+AbandonedOrderRecovery::getStatistics();
+AbandonedOrderRecovery::getPendingCount();
+AbandonedOrderRecovery::isEnabled();
+AbandonedOrderRecovery::getRecoveryUrl($orderId);
+AbandonedOrderRecovery::cancelPendingEmails($orderId);
+AbandonedOrderRecovery::cleanup(90);
+```
+
+### Recovery Events (Hooks)
+
+```php
+// Actions
+do_action('wpdmpp_abandoned_orders_queued', $count);
+do_action('wpdmpp_recovery_emails_sent', $count);
+do_action('wpdmpp_recovery_email_sent', $orderId, $stage);
+do_action('wpdmpp_order_recovered', $orderId);
+do_action('wpdmpp_recovery_link_clicked', $orderId);
 ```
 
 ---

@@ -1,20 +1,50 @@
 <?php
+/**
+ * Legacy SellerDashboard Class
+ *
+ * Provides backward compatibility bridge to new ShortcodeService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Frontend\ShortcodeService instead
+ */
 
 namespace WPDMPP\Libs;
 
+use WPDMPP\Frontend\ShortcodeService;
+
 class SellerDashboard {
 
-	function __construct(){
-		add_filter( 'wpdm_frontend', array( $this, 'tabs' ) );
-	}
+    /**
+     * Get the new ShortcodeService instance
+     *
+     * @return ShortcodeService
+     */
+    public static function service(): ShortcodeService {
+        return ShortcodeService::getInstance();
+    }
 
-	function tabs($tabs){
-		//$first['adb'] = array('label'=>'Dashboard','shortcode' => '[wpdmpp_seller_dashboard]');
-		$tabs['sales'] = array('label'=>'Sales','shortcode' => '[wpdmpp_earnings]');
-		$tabs['withdraws'] = array('label'=>'Withdraws','shortcode' => '[wpdmpp_withdraws]');
+    /**
+     * Constructor - registration is now handled by ShortcodeService
+     *
+     * @deprecated 7.0.0 Tab registration is handled by ShortcodeService::registerDashboardTabs()
+     */
+    function __construct() {
+        // The ShortcodeService now handles the wpdm_frontend filter
+        // This constructor is kept for backward compatibility only
+        // Do not add a duplicate filter here
+    }
 
-		return array('seller-dashboard' => array('label'=>'Dashboard','shortcode' => '[wpdmpp_seller_dashboard]'))+$tabs;
-	}
+    /**
+     * Dashboard tabs filter
+     *
+     * @deprecated 7.0.0 Use ShortcodeService::registerDashboardTabs()
+     * @param array $tabs Existing tabs
+     * @return array Modified tabs
+     */
+    function tabs($tabs) {
+        return self::service()->registerDashboardTabs($tabs);
+    }
 }
 
-new SellerDashboard();
+// Don't auto-instantiate anymore - ShortcodeService handles registration
+// new SellerDashboard();

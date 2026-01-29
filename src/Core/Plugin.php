@@ -13,15 +13,22 @@ namespace WPDMPP\Core;
 use WPDMPP\Api\RestApi;
 use WPDMPP\Cart\CartService;
 use WPDMPP\Order\OrderService;
+use WPDMPP\Order\AbandonedOrderService;
 use WPDMPP\Coupon\CouponService;
 use WPDMPP\License\LicenseService;
 use WPDMPP\Product\ProductService;
 use WPDMPP\Customer\CustomerService;
+use WPDMPP\Customer\BillingInfoService;
 use WPDMPP\Invoice\InvoiceService;
 use WPDMPP\Payment\PaymentService;
 use WPDMPP\Admin\Dashboard\DashboardService;
 use WPDMPP\Admin\Metabox\MetaboxService;
 use WPDMPP\Admin\Settings\SettingsService;
+use WPDMPP\Core\CurrencyService;
+use WPDMPP\Core\Jobs\CronJobService;
+use WPDMPP\Frontend\ShortcodeService;
+use WPDMPP\Cart\MiniCart\MiniCartService;
+use WPDMPP\Payout\PayoutService;
 
 defined('ABSPATH') || exit;
 
@@ -88,6 +95,9 @@ class Plugin {
         // Initialize REST API
         $this->initRestApi();
 
+        // Initialize frontend services
+        $this->initFrontendServices();
+
         // Initialize admin services
         $this->initAdminServices();
 
@@ -99,6 +109,16 @@ class Plugin {
      * Register services in the container
      */
     private function registerServices(): void {
+        // Currency Service
+        $this->container->singleton(CurrencyService::class, function ($c) {
+            return CurrencyService::getInstance();
+        });
+
+        // Shortcode Service
+        $this->container->singleton(ShortcodeService::class, function ($c) {
+            return ShortcodeService::getInstance();
+        });
+
         // REST API
         $this->container->singleton(RestApi::class, function ($c) {
             return new RestApi();
@@ -109,9 +129,19 @@ class Plugin {
             return CartService::instance();
         });
 
+        // Mini Cart Service
+        $this->container->singleton(MiniCartService::class, function ($c) {
+            return MiniCartService::getInstance();
+        });
+
         // Order Service
         $this->container->singleton(OrderService::class, function ($c) {
             return OrderService::instance();
+        });
+
+        // Abandoned Order Service
+        $this->container->singleton(AbandonedOrderService::class, function ($c) {
+            return AbandonedOrderService::instance();
         });
 
         // Coupon Service
@@ -132,6 +162,21 @@ class Plugin {
         // Customer Service
         $this->container->singleton(CustomerService::class, function ($c) {
             return CustomerService::getInstance();
+        });
+
+        // Billing Info Service
+        $this->container->singleton(BillingInfoService::class, function ($c) {
+            return BillingInfoService::getInstance();
+        });
+
+        // Cron Job Service
+        $this->container->singleton(CronJobService::class, function ($c) {
+            return CronJobService::getInstance();
+        });
+
+        // Payout Service
+        $this->container->singleton(PayoutService::class, function ($c) {
+            return PayoutService::getInstance();
         });
 
         // Invoice Service
@@ -172,6 +217,15 @@ class Plugin {
     private function initRestApi(): void {
         $api = $this->container->get(RestApi::class);
         $api->register();
+    }
+
+    /**
+     * Initialize frontend services
+     */
+    private function initFrontendServices(): void {
+        // Register shortcodes
+        $shortcodeService = $this->container->get(ShortcodeService::class);
+        $shortcodeService->register();
     }
 
     /**
@@ -265,12 +319,30 @@ class Plugin {
     }
 
     /**
+     * Get MiniCartService instance
+     *
+     * @return MiniCartService
+     */
+    public function miniCart(): MiniCartService {
+        return $this->container->get(MiniCartService::class);
+    }
+
+    /**
      * Get OrderService instance
      *
      * @return OrderService
      */
     public function order(): OrderService {
         return $this->container->get(OrderService::class);
+    }
+
+    /**
+     * Get AbandonedOrderService instance
+     *
+     * @return AbandonedOrderService
+     */
+    public function abandonedOrder(): AbandonedOrderService {
+        return $this->container->get(AbandonedOrderService::class);
     }
 
     /**
@@ -310,6 +382,33 @@ class Plugin {
     }
 
     /**
+     * Get BillingInfoService instance
+     *
+     * @return BillingInfoService
+     */
+    public function billingInfo(): BillingInfoService {
+        return $this->container->get(BillingInfoService::class);
+    }
+
+    /**
+     * Get CronJobService instance
+     *
+     * @return CronJobService
+     */
+    public function cronJobs(): CronJobService {
+        return $this->container->get(CronJobService::class);
+    }
+
+    /**
+     * Get PayoutService instance
+     *
+     * @return PayoutService
+     */
+    public function payout(): PayoutService {
+        return $this->container->get(PayoutService::class);
+    }
+
+    /**
      * Get InvoiceService instance
      *
      * @return InvoiceService
@@ -325,6 +424,24 @@ class Plugin {
      */
     public function payment(): PaymentService {
         return $this->container->get(PaymentService::class);
+    }
+
+    /**
+     * Get CurrencyService instance
+     *
+     * @return CurrencyService
+     */
+    public function currency(): CurrencyService {
+        return $this->container->get(CurrencyService::class);
+    }
+
+    /**
+     * Get ShortcodeService instance
+     *
+     * @return ShortcodeService
+     */
+    public function shortcode(): ShortcodeService {
+        return $this->container->get(ShortcodeService::class);
     }
 
     /**

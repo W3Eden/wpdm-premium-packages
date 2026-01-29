@@ -1,71 +1,94 @@
 <?php
+/**
+ * Legacy Order Note Templates Handler
+ *
+ * Provides backward compatibility bridge to new OrderNoteTemplateService.
+ *
+ * @package WPDMPP
+ * @deprecated 7.0.0 Use \WPDMPP\Admin\Order\OrderNoteTemplateService instead
+ */
 
 namespace WPDMPP;
 
-use WPDM\__\__;
+use WPDMPP\Admin\Order\OrderNoteTemplateService;
 
-class OrderNoteTemplates {
+if (!defined('ABSPATH')) {
+    exit;
+}
 
-	function __construct() {
+class OrderNoteTemplates
+{
+    /**
+     * Get the new OrderNoteTemplateService instance
+     *
+     * @return OrderNoteTemplateService
+     */
+    public static function service(): OrderNoteTemplateService
+    {
+        return OrderNoteTemplateService::getInstance();
+    }
 
-		add_action('wp_ajax_wpdm_save_order_note_template', [$this, 'saveOrderNoteTemplate']);
-		add_action('wp_ajax_wpdm_edit_order_note_template', [$this, 'editOrderNoteTemplate']);
-		add_action('wp_ajax_wpdm_delete_order_note_template', [$this, 'deleteOrderNoteTemplate']);
-		add_action('wp_ajax_wpdm_get_order_note_templates', [$this, 'orderNoteTemplates']);
+    /**
+     * Constructor - registers via new service
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::register()
+     */
+    function __construct()
+    {
+        // Register the new service
+        self::service()->register();
+    }
 
-	}
+    /**
+     * AJAX: Get all templates
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::ajaxGetTemplates()
+     */
+    function orderNoteTemplates()
+    {
+        self::service()->ajaxGetTemplates();
+    }
 
-	function orderNoteTemplates()
-	{
-		__::isAuthentic('__ontgnonce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP);
-		wp_send_json($this->getOrderNoteTemplates());
-	}
+    /**
+     * Get all templates
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::getTemplates()
+     * @return array
+     */
+    function getOrderNoteTemplates()
+    {
+        return self::service()->getTemplates();
+    }
 
-	function getOrderNoteTemplates()
-	{
-		$templates = get_option("__wpdmpp_order_note_templates");
-		if($templates) $templates = json_decode($templates, true);
-		if(!is_array($templates)) $templates = [];
-		foreach ($templates as $id => &$template) {
-			if(is_object($template)) {
-				$template->id = $id;
-				$template->content = stripslashes($template->content);
-			}
-		}
-		return $templates;
-	}
+    /**
+     * AJAX: Save a template
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::ajaxSaveTemplate()
+     */
+    function saveOrderNoteTemplate()
+    {
+        self::service()->ajaxSaveTemplate();
+    }
 
-	function saveOrderNoteTemplate(){
-		if(wp_verify_nonce(wpdm_query_var('__ontxnonce'), NONCE_KEY) && current_user_can(WPDM_ADMIN_CAP)){
-			$templates = $this->getOrderNoteTemplates();
-			if(wpdm_query_var('id') !== '') {
-				foreach ( $templates as $id => $_template ) {
-					if ( $_template->id === wpdm_query_var( 'id' ) ) {
-						unset( $templates[ $id ] );
-					}
-				}
-			}
-			$id = strtolower(preg_replace("/([^A-Za-z0-9]+)/", "_", wpdm_query_var('ont/name', 'txt')));
-			$templates[$id] = ['id' => $id, 'name' => wpdm_query_var('ont/name', 'txt'), 'content' => stripslashes(wpdm_query_var('ont/template', 'kses'))];
-			update_option('__wpdmpp_order_note_templates', json_encode($templates), false);
-			wp_send_json($templates);
-		}
-	}
+    /**
+     * AJAX: Get a template for editing
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::ajaxGetTemplate()
+     */
+    function editOrderNoteTemplate()
+    {
+        self::service()->ajaxGetTemplate();
+    }
 
-	function editOrderNoteTemplate(){
-		__::isAuthentic('__ontednonce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP);
-		$templates = $this->getOrderNoteTemplates();
-		wp_send_json($templates[wpdm_query_var('id', 'txt')]);
-	}
-
-	function deleteOrderNoteTemplate(){
-		__::isAuthentic('__ontdelnonce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP);
-		$templates = $this->getOrderNoteTemplates();
-		unset($templates[wpdm_query_var('id', 'txt')]);
-		update_option('__wpdmpp_order_note_templates', json_encode($templates), false);
-		wp_send_json($templates);
-	}
-
+    /**
+     * AJAX: Delete a template
+     *
+     * @deprecated 7.0.0 Use OrderNoteTemplateService::ajaxDeleteTemplate()
+     */
+    function deleteOrderNoteTemplate()
+    {
+        self::service()->ajaxDeleteTemplate();
+    }
 }
 
 new OrderNoteTemplates();

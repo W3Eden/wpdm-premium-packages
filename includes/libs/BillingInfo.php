@@ -1,11 +1,16 @@
 <?php
 /**
- * Display / Edit Billing Info in WordPress's user profile page.
+ * Legacy Billing Info Handler
  *
- * @version     2.0.0
+ * Provides backward compatibility bridge to new BillingInfoService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Customer\BillingInfoService instead
  */
 
 namespace WPDMPP\Libs;
+
+use WPDMPP\Customer\BillingInfoService;
 
 // Exit if accessed directly
 if (!defined('ABSPATH')) {
@@ -16,95 +21,176 @@ if (!class_exists('\WPDMPP\Libs\BillingInfo')):
 
     class BillingInfo
     {
+        /**
+         * Get the new BillingInfoService instance
+         *
+         * @return BillingInfoService
+         */
+        public static function service(): BillingInfoService
+        {
+            return BillingInfoService::getInstance();
+        }
 
+        /**
+         * Constructor - registers hooks via new service
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::register()
+         */
         function __construct()
         {
-            add_action('show_user_profile', array($this, 'addFields'));
-            add_action('edit_user_profile', array($this, 'addFields'));
-            add_action('personal_options_update', array($this, 'save'));
-            add_action('edit_user_profile_update', array($this, 'save'));
-            add_action('wpdm_edit_profile_form', array($this, 'addFieldsFrontend'));
-            add_action('wpdm_update_profile', array($this, 'saveFrontend'));
-
+            // Delegate registration to new service
+            self::service()->register();
         }
 
+        /**
+         * Get billing info for a user
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::getBillingInfo()
+         * @param int $user_ID User ID
+         * @return array Billing info
+         */
         static function get($user_ID)
         {
-            $billing = maybe_unserialize(get_user_meta($user_ID, 'user_billing_shipping', true));
-            $billing_defaults =
-                [
-                    'first_name' => '',
-                    'last_name' => '',
-                    'company' => '',
-                    'address_1' => '',
-                    'address_2' => '',
-                    'city' => '',
-                    'postcode' => '',
-                    'country' => '',
-                    'state' => '',
-                    'email' => '',
-                    'phone' => '',
-                    'taxid' => ''
-                ];
-            $billing = wpdm_valueof($billing, 'billing', ['default' => $billing_defaults]);
-            $user = get_user_by('id', $user_ID);
-            if (!$user) return $billing_defaults;
-            $billing_defaults['first_name'] = $user->first_name;
-            $billing_defaults['last_name'] = $user->last_name;
-            $billing_defaults['email'] = $user->user_email;
-            if (!is_array($billing)) $billing = [];
-            foreach ($billing_defaults as $field => $value) {
-                $billing[$field] = wpdm_valueof($billing, $field) == '' ? $billing_defaults[$field] : $billing[$field];
-            }
-            return $billing;
+            return self::service()->getBillingInfo((int) $user_ID);
         }
 
+        /**
+         * Render billing fields on frontend dashboard
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::renderFrontendFields()
+         */
         function addFieldsFrontend()
         {
-            global $current_user;
-            $current_user = wp_get_current_user();
-            $billing = $this::get($current_user->ID);
-            $store = maybe_unserialize(get_user_meta(get_current_user_id(), '__wpdm_store', true));
-            include wpdm_tpl_path('dashboard/billing-info.php', WPDMPP_TPL_DIR);
+            self::service()->renderFrontendFields();
         }
 
+        /**
+         * Render billing fields on admin user profile
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::renderAdminFields()
+         * @param \WP_User $user User object
+         */
         function addFields($user)
         {
-            global $wpdmpp_settings;
-            $billing = $this::get($user->ID);
-            ob_start();
-            echo "<div class='w3eden' style='width: 800px;max-width: 100%'>";
-            include wpdm_tpl_path('dashboard/billing-info.php', WPDMPP_TPL_DIR);
-            echo "</div>";
-            $data = ob_get_clean();
-            echo apply_filters('wpdmpp_add_billing_info_fields', $data, $user);
+            self::service()->renderAdminFields($user);
         }
 
+        /**
+         * Save billing fields from admin profile
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::saveAdminFields()
+         * @param int $user_id User ID
+         */
         function save($user_id)
         {
-            if (current_user_can('edit_user', $user_id)) {
-                $codata = wpdm_sanitize_array($_POST['checkout']);
-                update_user_meta($user_id, 'user_billing_shipping', $codata);
-                if (current_user_can(WPDMPP_ADMIN_CAP)) {
-                    if (isset($_REQUEST['wpdmpp_customer']))
-                        User::addCustomer($user_id);
-                    else
-                        User::removeCustomer($user_id);
-                }
-            }
+            self::service()->saveAdminFields((int) $user_id);
         }
 
+        /**
+         * Save billing fields from frontend profile
+         *
+         * @deprecated 7.0.0 Use BillingInfoService::saveFrontendFields()
+         */
         function saveFrontend()
         {
-            $codata = wpdm_sanitize_array($_POST['checkout']);
-            $user_id = get_current_user_id();
-            if($user_id) {
-                update_user_meta($user_id, 'user_billing_shipping', $codata);
-            }
+            self::service()->saveFrontendFields();
         }
 
+        // =========================================
+        // New convenience methods with service fallback
+        // =========================================
+
+        /**
+         * Save billing info for a user
+         *
+         * @param int   $userId User ID
+         * @param array $data   Billing data
+         * @return bool Success status
+         */
+        public static function saveBillingInfo($userId, $data)
+        {
+            return self::service()->saveBillingInfo((int) $userId, $data);
+        }
+
+        /**
+         * Validate billing info completeness
+         *
+         * @param array $billing Billing data
+         * @return array Validation result
+         */
+        public static function validateBillingInfo($billing)
+        {
+            return self::service()->validateBillingInfo($billing);
+        }
+
+        /**
+         * Check if billing info is complete for a user
+         *
+         * @param int $userId User ID
+         * @return bool True if complete
+         */
+        public static function isComplete($userId)
+        {
+            return self::service()->isComplete((int) $userId);
+        }
+
+        /**
+         * Get formatted billing address
+         *
+         * @param int    $userId    User ID
+         * @param string $separator Line separator
+         * @return string Formatted address
+         */
+        public static function getFormattedAddress($userId, $separator = "\n")
+        {
+            return self::service()->getFormattedAddress((int) $userId, $separator);
+        }
+
+        /**
+         * Get full billing/shipping data
+         *
+         * @param int $userId User ID
+         * @return array Full data
+         */
+        public static function getFullBillingData($userId)
+        {
+            return self::service()->getFullBillingData((int) $userId);
+        }
+
+        /**
+         * Update specific billing fields
+         *
+         * @param int   $userId User ID
+         * @param array $fields Fields to update
+         * @return bool Success status
+         */
+        public static function updateBillingFields($userId, $fields)
+        {
+            return self::service()->updateBillingFields((int) $userId, $fields);
+        }
+
+        /**
+         * Get required billing fields
+         *
+         * @return array Required field names
+         */
+        public static function getRequiredFields()
+        {
+            return self::service()->getRequiredFields();
+        }
+
+        /**
+         * Get billing field labels
+         *
+         * @return array Field labels
+         */
+        public static function getFieldLabels()
+        {
+            return self::service()->getFieldLabels();
+        }
     }
 
 endif;
 
+// Initialize - but only register hooks once via the service
 new BillingInfo();
