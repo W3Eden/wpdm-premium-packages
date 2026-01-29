@@ -19,18 +19,20 @@ if (!defined('ABSPATH')) {
 class Cart
 {
     /**
-     * Cart data
+     * Cart data (lazy loaded)
      *
-     * @var array
+     * @var array|null
      */
-    private $cart = [];
+    private $cart = null;
 
     /**
      * Constructor
+     * Note: Cart data is lazy-loaded to avoid calling WordPress functions
+     * before they are available (pluggable.php loads after plugins)
      */
     public function __construct()
     {
-        $this->cart = $this->getCart();
+        // Don't load cart here - defer to when it's actually needed
     }
 
     /**
@@ -58,8 +60,15 @@ class Cart
             return $service->getItems();
         }
 
-        $cart = get_option('__wpdmpp_cart_' . $this->getCartId(), []);
-        return is_array($cart) ? $cart : [];
+        // Lazy load cart data for fallback
+        if ($this->cart === null) {
+            $this->cart = get_option('__wpdmpp_cart_' . $this->getCartId(), []);
+            if (!is_array($this->cart)) {
+                $this->cart = [];
+            }
+        }
+
+        return $this->cart;
     }
 
     /**
@@ -69,7 +78,8 @@ class Cart
      */
     private function getCartId(): string
     {
-        if (is_user_logged_in()) {
+        // Safety check - is_user_logged_in() may not be available during early plugin load
+        if (function_exists('is_user_logged_in') && is_user_logged_in()) {
             return 'user_' . get_current_user_id();
         }
 
@@ -94,6 +104,8 @@ class Cart
             return $service->addItem($productId, $data)->toArray();
         }
 
+        // Ensure cart is loaded
+        $this->getCart();
         $this->cart[$productId] = $data;
         $this->saveCart();
         return $this->cart;
@@ -113,6 +125,8 @@ class Cart
             return $service->getItems();
         }
 
+        // Ensure cart is loaded
+        $this->getCart();
         unset($this->cart[$productId]);
         $this->saveCart();
         return $this->cart;
@@ -145,7 +159,7 @@ class Cart
             return $service->isEmpty();
         }
 
-        return empty($this->cart);
+        return empty($this->getCart());
     }
 
     /**
@@ -163,7 +177,8 @@ class Cart
         }
 
         $total = 0;
-        foreach ($this->cart as $item) {
+        $cart = $this->getCart();
+        foreach ($cart as $item) {
             $price = (float) ($item['price'] ?? 0);
             $prices = (float) ($item['prices'] ?? 0);
             $quantity = (int) ($item['quantity'] ?? 1);
@@ -234,6 +249,6 @@ class Cart
             return $service->getItemCount();
         }
 
-        return count($this->cart);
+        return count($this->getCart());
     }
 }
