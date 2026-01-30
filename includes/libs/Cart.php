@@ -761,4 +761,23 @@ class Cart
 
         return $cost;
     }
+
+    /**
+     * Handle user login - transfer guest cart to user cart
+     *
+     * This method is called by the wp_login hook registered in the main plugin file.
+     * It delegates to CartService::onUserLogin() to transfer any guest cart items
+     * to the logged-in user's cart.
+     *
+     * @param string   $userLogin Username
+     * @param \WP_User $user      User object
+     * @return void
+     */
+    public function onUserLogin($userLogin, $user): void
+    {
+        $service = self::service();
+        if ($service) {
+            $service->onUserLogin($userLogin, $user);
+        }
+    }
 }
