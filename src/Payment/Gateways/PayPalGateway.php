@@ -587,4 +587,169 @@ class PayPalGateway extends AbstractGateway {
             'capture_url' => rest_url('wpdmpp/v1/checkout/paypal/capture'),
         ];
     }
+
+    /**
+     * Render PayPal Smart Buttons for the legacy AJAX checkout context
+     *
+     * Returns full HTML+JS block that loads the PayPal SDK and initializes
+     * paypal.Buttons() using REST API endpoints for create/capture.
+     *
+     * @param string $orderId Local order ID (empty string to auto-create)
+     * @param float $amount Order amount (0 to calculate from cart)
+     * @return string HTML+JS for PayPal Smart Buttons, empty if not configured
+     */
+    public function renderCheckoutButton(string $orderId = '', float $amount = 0): string {
+        $clientId = $this->getClientId();
+        if (empty($clientId)) {
+            return '';
+        }
+
+        $currency = function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD';
+        $createUrl = rest_url('wpdmpp/v1/checkout/paypal/create');
+        $captureUrl = rest_url('wpdmpp/v1/checkout/paypal/capture');
+        $nonce = wp_create_nonce('wp_rest');
+
+        // Check for recurring/subscription
+        $recurring = false;
+        $planId = '';
+        if (function_exists('WPDMPP') && isset(WPDMPP()->cart) && method_exists(WPDMPP()->cart, 'isRecurring') && WPDMPP()->cart->isRecurring()) {
+            $recurring = true;
+            // Create subscription plan via legacy PayPalAPI if available
+            if ($orderId && class_exists('\\WPDMPP\\PayPalAPI')) {
+                $order = new Order($orderId);
+                $orderValidityPeriod = (int) get_wpdmpp_option('order_validity_period', 365, 'int');
+                $orderValidityPeriod = $orderValidityPeriod ?: 365;
+
+                $intervalCount = $orderValidityPeriod / 365;
+                $intervalUnit = 'YEAR';
+                if ($intervalCount < 1) {
+                    $intervalCount = $orderValidityPeriod / 30;
+                    $intervalUnit = 'MONTH';
+                }
+                if (!is_int($intervalCount)) {
+                    $intervalCount = $orderValidityPeriod / 7;
+                    $intervalUnit = 'WEEK';
+                }
+
+                if ($this->isSandbox()) {
+                    $paypalApi = new \WPDMPP\PayPalAPI('sandbox', get_wpdmpp_option('Paypal/client_id_sandbox'), get_wpdmpp_option('Paypal/client_secret_sandbox'));
+                } else {
+                    $paypalApi = new \WPDMPP\PayPalAPI('production', get_wpdmpp_option('Paypal/client_id'), get_wpdmpp_option('Paypal/client_secret'));
+                }
+
+                $orderTotal = $amount > 0 ? $amount : (float) $order->total;
+                $success = $paypalApi->createProduct($orderId, $order->title, $order->title, home_url('/'), '');
+                if ($success) {
+                    $paypalApi->createPlan($orderTotal, $intervalCount, $intervalUnit);
+                    $planId = $paypalApi->planID;
+                }
+            }
+        }
+
+        // Build SDK URL
+        $sdkParams = 'client-id=' . esc_attr($clientId) . '&currency=' . esc_attr($currency);
+        if (!$recurring) {
+            $sdkParams .= '&components=buttons,hosted-fields,funding-eligibility&vault=true';
+        } else {
+            $sdkParams .= '&vault=true';
+        }
+        $sdkUrl = 'https://www.paypal.com/sdk/js?' . $sdkParams;
+
+        ob_start();
+        ?>
+        <div id="wpdm-paypal-button-container"></div>
+        <style>
+            #wpdm-paypal-button-container { position: relative; }
+            #wpdm-paypal-button-container.__blocked:before {
+                position: absolute; content: ""; width: 100%; height: 100%;
+                left: 0; top: 0; background: rgba(255,255,255,0.5); z-index: 9999999 !important;
+            }
+        </style>
+        <script>
+        jQuery(function($) {
+            function pmf_is_email(email) {
+                return /^([a-zA-Z0-9_.+-])+@(([a-zA-Z0-9-])+\.)+([a-zA-Z0-9]{2,4})+$/.test(email);
+            }
+            function validate_payment_form() {
+                if ($('#email_m').length > 0 && ($('#f-name').val() === '' || $('#l-name').val() === '' || !pmf_is_email($('#email_m').val()))) return false;
+                return true;
+            }
+            function _ppbtnact() {
+                if (validate_payment_form()) $('#wpdm-paypal-button-container').removeClass('__blocked');
+                else $('#wpdm-paypal-button-container').addClass('__blocked');
+            }
+            _ppbtnact();
+            $('body').on('keydown change', '#payment_form input', _ppbtnact);
+
+            window.loadScripts = window.loadScripts || function(scripts) {
+                return scripts.reduce(function(p, url) {
+                    return p.then(function() {
+                        return new Promise(function(resolve) {
+                            var s = document.createElement('script');
+                            s.async = true; s.src = url; s.onload = resolve;
+                            document.getElementsByTagName('head')[0].appendChild(s);
+                        });
+                    });
+                }, Promise.resolve());
+            };
+
+            <?php if (!$recurring): ?>
+            loadScripts([<?php echo wp_json_encode($sdkUrl); ?>]).then(function() {
+                paypal.Buttons({
+                    style: { layout: 'horizontal', size: 'medium', shape: 'rect', color: 'blue', label: 'checkout', tagline: false },
+                    funding: { allowed: [paypal.FUNDING.CARD], disallowed: [paypal.FUNDING.CREDIT] },
+                    createOrder: function(data, actions) {
+                        var formData = jQuery('#payment_form').serialize();
+                        return fetch(<?php echo wp_json_encode($createUrl); ?> + '?' + formData, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
+                            body: JSON.stringify({ order_id: <?php echo wp_json_encode($orderId); ?> })
+                        }).then(function(r) { return r.json(); }).then(function(result) {
+                            if (!result.success) throw new Error(result.message || 'Error');
+                            var d = result.data || result;
+                            return d.paypal_order_id;
+                        });
+                    },
+                    onApprove: function(data, actions) {
+                        var formData = jQuery('#payment_form').serialize();
+                        $('#paymentform').append('<div class="alert alert-success"><i class="fas fa-sync fa-spin"></i> <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
+                        return fetch(<?php echo wp_json_encode($captureUrl); ?>, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
+                            body: JSON.stringify({ paypal_order_id: data.orderID, order_id: <?php echo wp_json_encode($orderId); ?> })
+                        }).then(function(r) { return r.json(); }).then(function(result) {
+                            if (result.success) {
+                                var d = result.data || result;
+                                location.href = d.redirect || d.redirect_url || '<?php echo esc_js(home_url('/')); ?>';
+                            }
+                        });
+                    },
+                    onError: function(err) { console.log(err); }
+                }).render('#wpdm-paypal-button-container');
+            });
+            <?php else: ?>
+            loadScripts([<?php echo wp_json_encode($sdkUrl); ?>]).then(function() {
+                paypal.Buttons({
+                    style: { layout: 'horizontal', size: 'responsive', shape: 'rect', color: 'blue', tagline: false },
+                    funding: { allowed: [paypal.FUNDING.CARD], disallowed: [paypal.FUNDING.CREDIT] },
+                    createSubscription: function(data, actions) {
+                        return actions.subscription.create({ 'plan_id': <?php echo wp_json_encode($planId); ?> });
+                    },
+                    onApprove: function(data, actions) {
+                        var datax = jQuery('#payment_form').serialize();
+                        $('#selected-payment-gateway-action').addClass('blockui');
+                        $('#paymentform').append('<div class="alert alert-success"><i class="fas fa-sync fa-spin"></i> <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
+                        $.post('<?php echo esc_js(home_url('?action=wpdmpp-payment-notification&class=Paypal')); ?>&__jsvalidate=1&' + datax, data, function(res) {
+                            if (res.success === true) location.href = res.redirect;
+                            else { alert('Something is wrong!'); $('#selected-payment-gateway-action').removeClass('blockui'); }
+                        });
+                    }
+                }).render('#wpdm-paypal-button-container');
+            });
+            <?php endif; ?>
+        });
+        </script>
+        <?php
+        return ob_get_clean();
+    }
 }

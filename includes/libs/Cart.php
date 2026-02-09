@@ -639,21 +639,23 @@ class Cart
     {
         $info = [];
 
-        // License info
+        // License info - unserialize if needed (data from database may be serialized)
         if (!empty($item['license'])) {
-            $license = $item['license'];
+            $license = maybe_unserialize($item['license']);
             if (is_array($license) && isset($license['info']['name'])) {
                 $info[] = '<small class="text-muted">' . esc_html($license['info']['name']) . '</small>';
             } elseif (is_array($license) && isset($license['id'])) {
                 $info[] = '<small class="text-muted">' . esc_html(ucfirst($license['id'])) . '</small>';
-            } elseif (is_string($license)) {
+            } elseif (is_string($license) && !is_serialized($license)) {
+                // Only show string if it's not still serialized
                 $info[] = '<small class="text-muted">' . esc_html(ucfirst($license)) . '</small>';
             }
         }
 
-        // Extra gigs
-        if (!empty($item['extra_gigs']) && is_array($item['extra_gigs'])) {
-            foreach ($item['extra_gigs'] as $gig) {
+        // Extra gigs - unserialize if needed
+        $extra_gigs = !empty($item['extra_gigs']) ? maybe_unserialize($item['extra_gigs']) : [];
+        if (!empty($extra_gigs) && is_array($extra_gigs)) {
+            foreach ($extra_gigs as $gig) {
                 if (isset($gig['name'])) {
                     $info[] = '<small class="text-muted">+ ' . esc_html($gig['name']) . '</small>';
                 }

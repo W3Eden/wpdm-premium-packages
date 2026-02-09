@@ -1,8 +1,8 @@
 # WPDM Premium Packages - Development Roadmap
 
 > **Current Version:** 6.2.0 → 7.0.0
-> **Last Updated:** January 18, 2026
-> **Status:** Active Development (Admin modules fully standalone)
+> **Last Updated:** February 9, 2026
+> **Status:** Active Development (Admin modules standalone, Legacy cleanup ~85% complete)
 
 ---
 
@@ -552,8 +552,35 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
     - [x] Privacy settings panel
     - [x] Nested key access for settings (e.g., 'Paypal/client_id')
     - [x] AJAX save handler with nonce verification
-- [ ] Remove deprecated functions
-- [ ] Migrate remaining legacy code to new architecture
+- [x] Legacy code cleanup - dead code removal ✅ (Feb 2026)
+  - [x] Deleted `note-templates.php` (dead code, hooks commented out)
+  - [x] Removed dead methods from `CustomActions.php` (`templatesMenu()`, `noteTemplates()`)
+  - [x] Moved `CheckoutAPI.php` to trash (empty bridge, fallback never reached)
+  - [x] Moved `MiniCartAPI.php` to trash (REST routes migrated to `MiniCartService`)
+  - [x] Moved `SellerDashboard.php` to trash (empty bridge, not instantiated)
+  - [x] Moved `payout-methods/PayPal.php` and `Payoneer.php` to trash (replaced by `PayoutService`)
+  - [x] Updated `hooks.php` to use `MiniCartService` instead of `MiniCartAPI`
+  - [x] Cleaned up empty directories (`includes/menus/templates/`, `includes/libs/payout-methods/`)
+- [x] Migrate legacy payment method checkout flow to new `PaymentGatewayInterface` ✅ (Feb 2026)
+  - [x] Added bridge methods to `Payment.php`: `processCheckout()`, `getCheckoutButton()`, `needsBillingForm()`, `getGatewayCheckoutForm()`
+  - [x] Added `renderCheckoutButton()` to `PayPalGateway` for Smart Buttons in legacy AJAX context
+  - [x] Updated all 5 callsites in 4 files to use bridge methods
+  - [x] Moved `payment-methods/{Cash,Cheque,TestPay,Paypal}` to trash
+  - [x] Removed `includes/libs/payment-methods/` directory
+- [x] Migrate `CustomActions.php` to domain-specific admin services ✅ (Feb 2026)
+  - [x] Distributed 30 methods from monolithic `CustomActions.php` to 5 target services
+  - [x] `OrderAdminService` — 15 methods (order CRUD, status, notes, refunds, cart)
+  - [x] `PayoutAdminService` — 2 methods (payout status, settings)
+  - [x] `CustomerAdminService` — 1 method (recalculate customer value)
+  - [x] `LogAdminService` — 3 methods (clear, view, download logs) — **new service**
+  - [x] `Payment.php` — 1 method (`payNow` moved here, uses bridge methods)
+  - [x] `cart-functions.php` — 1 method (`buyNowButton` as standalone function with `nopriv`)
+  - [x] Fixed 4 broken AJAX operations (`updateOS`, `updatePM`, `updatePS`, `orderConfirmationEmail`) — were routed through broken `wpdmpp_async_request` dispatcher
+  - [x] Updated 3 templates (`view-order.php`, admin `order-notes.php`, frontend `order-notes.php`) to use direct `wp_ajax_*` hooks
+  - [x] Removed `wpdmpp_async_request` dispatcher from main plugin file
+  - [x] Deleted 5 dead-code methods (`verifyLicense`, `saveCart`, `getLicenseDetails`, `dieJson`, `getOrder`)
+  - [x] Moved `CustomActions.php` to `trash/`
+- [ ] Remove remaining deprecated functions
 
 ### Testing
 - [ ] Unit tests for core functions
@@ -579,7 +606,7 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
 | 6.3.0 | Abandoned Cart Recovery, Performance optimization | 🔄 Q1 2026 |
 | 6.4.0 | Stripe integration | 📅 Q2 2026 |
 | 6.5.0 | ~~Modern checkout experience~~ | ✅ Merged into 7.0.0 |
-| 7.0.0 | **Modern checkout, Payment gateway framework, PSR-4 architecture** | 🔄 In Progress |
+| 7.0.0 | **Modern checkout, Payment gateway framework, PSR-4 architecture, Legacy cleanup** | 🔄 In Progress |
 | 7.1.0 | Vue.js admin dashboard, subscriptions | 📅 Q3 2026 |
 | 7.2.0 | Advanced analytics | 📅 Q4 2026 |
 | 7.3.0 | REST API v2, Webhooks | 📅 Q4 2026 |
@@ -587,23 +614,39 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
 
 ---
 
-## Up Next: Version 6.3.0
+## Up Next: Cart Improvements & Remaining Quick Wins
 
-**Focus:** Abandoned Cart Recovery & Performance
+**Focus:** UI polish and remaining quick wins now that the payment gateway migration is complete.
 
-### Planned Features
-- [ ] **Abandoned Cart Recovery**
-  - [ ] Track abandoned carts (items added but not purchased)
-  - [ ] Email reminder sequence (1 hour, 24 hours, 3 days)
-  - [ ] Discount code in recovery emails
-  - [ ] Admin dashboard for abandoned cart stats
-- [ ] **Performance Optimization**
-  - [ ] Database indexes for orders and order_items tables
-  - [ ] Transient caching for dashboard widgets
-  - [ ] Minified CSS/JS assets
+### Planned Work
 - [ ] **Cart Improvements**
   - [ ] Cart quantity +/- buttons
   - [ ] Save cart for later
+- [ ] **Minify CSS/JS files**
+- [ ] **Add copy-to-clipboard for license keys**
+- [ ] **Improve error messages**
+- [ ] **Add bulk order status change**
+
+### Recently Completed (Merged into 7.0.0)
+- [x] **CustomActions.php Migration** ✅ (Feb 2026 — 30 methods distributed to domain services)
+  - [x] Created `OrderAdminService.register()` with 15 AJAX handler methods
+  - [x] Created `PayoutAdminService.register()` with 2 AJAX handler methods
+  - [x] Created `CustomerAdminService.register()` with 1 AJAX handler method
+  - [x] Created new `LogAdminService` with 3 log management handlers
+  - [x] Moved `payNow()` to `Payment.php`, `buyNowButton()` to `cart-functions.php`
+  - [x] Fixed 4 broken admin AJAX operations (were routed through broken dispatcher)
+  - [x] Removed `wpdmpp_async_request` dispatcher + moved `CustomActions.php` to `trash/`
+- [x] **Payment Method Migration** ✅ (Feb 2026 — all checkout callsites migrated to `PaymentService`)
+  - [x] Added bridge methods to `Payment.php`: `processCheckout()`, `getCheckoutButton()`, `needsBillingForm()`, `getGatewayCheckoutForm()`
+  - [x] Added `renderCheckoutButton()` to `PayPalGateway.php`
+  - [x] Updated `place_order()`, `set_payment_method()`, `calculate_tax()` in main plugin file
+  - [x] Updated `payNow()` to `Payment.php` (migrated from `CustomActions.php`)
+  - [x] Updated `wpdmpp_pay_now()` in `cart-functions.php`
+  - [x] Updated `CheckoutEndpoint.php` to use `PaymentService` directly
+  - [x] Moved legacy `payment-methods/` to `trash/`
+- [x] **Abandoned Cart Recovery** ✅ (`src/Order/AbandonedOrderService.php`)
+- [x] **Database indexes** ✅ (22 indexes added)
+- [x] **Legacy code cleanup** ✅ (6 files moved to trash, 1 deleted, empty dirs removed, async dispatcher removed)
 
 ---
 
@@ -614,10 +657,11 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
 3. ~~**Implement rate limiting on guest order lookup**~~ ✅ Done (Jan 2026 - RateLimiter class)
 4. ~~**Add database indexes**~~ ✅ Done (Jan 2026 - 22 indexes added)
 5. ~~**Replace die() with wp_die()**~~ ✅ Done (Jan 2026 - 100+ calls fixed across 15 files)
-6. **Minify CSS/JS files** - 1 hour
-7. **Add copy-to-clipboard for license keys** - 30 minutes
-8. **Improve error messages** - 2 hours
-9. **Add bulk order status change** - 3 hours
+6. ~~**Legacy dead code cleanup**~~ ✅ Done (Feb 2026 - 5 files trashed, 1 deleted, 2 dirs removed)
+7. **Minify CSS/JS files** - 1 hour
+8. **Add copy-to-clipboard for license keys** - 30 minutes
+9. **Improve error messages** - 2 hours
+10. **Add bulk order status change** - 3 hours
 
 ---
 
@@ -634,7 +678,7 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
 | Analytics | ✅ | ✅ | ✅ | Basic |
 | REST API | ✅ | ✅ | ✅ | ✅ (Full v7.0.0) |
 | Mobile checkout | ✅ | ✅ | ✅ | ✅ (v6.2.0) |
-| Abandoned Cart | ✅ | ✅ | ❌ | 🔄 (v6.3.0) |
+| Abandoned Cart | ✅ | ✅ | ❌ | ✅ (v7.0.0) |
 
 ### Unique Advantages to Maintain
 - Deep integration with WPDM file management

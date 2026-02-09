@@ -158,6 +158,28 @@ class Order
     }
 
     /**
+     * Get all orders for a user
+     *
+     * @param int $userId User ID
+     * @param bool $completedOnly Whether to return only completed orders
+     * @return array
+     */
+    public function getOrders(int $userId, bool $completedOnly = false): array
+    {
+        global $wpdb;
+
+        $sql = "SELECT * FROM {$wpdb->prefix}ahm_orders WHERE uid = %d";
+
+        if ($completedOnly) {
+            $sql .= " AND payment_status = 'Completed'";
+        }
+
+        $sql .= " ORDER BY date DESC";
+
+        return $wpdb->get_results($wpdb->prepare($sql, $userId)) ?: [];
+    }
+
+    /**
      * Get order by transaction ID
      *
      * @param string $transId
@@ -416,5 +438,227 @@ class Order
             'subtotal' => $subtotal,
             'total' => $total,
         ], $orderId);
+    }
+
+    /**
+     * Get order items as array (legacy method name)
+     *
+     * @param string $orderId
+     * @return array
+     */
+    public static function GetOrderItems($orderId): array
+    {
+        global $wpdb;
+
+        $items = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s",
+            $orderId
+        ), ARRAY_A);
+
+        return is_array($items) ? $items : [];
+    }
+
+    /**
+     * Update order items
+     *
+     * @param array  $cart_data Cart data array
+     * @param string $orderId   Order ID
+     * @param bool   $admin     Whether this is an admin operation
+     * @return bool
+     */
+    public static function UpdateOrderItems($cart_data, $orderId, $admin = false): bool
+    {
+        global $wpdb;
+
+        $cart_data = maybe_unserialize($cart_data);
+        $order = new Order($orderId);
+
+        if (!$order->order) {
+            return false;
+        }
+
+        if ($order->order->order_status !== 'Processing' && !$admin) {
+            return false;
+        }
+
+        $time = $order->order->date ?? time();
+
+        // Delete existing items
+        $wpdb->query($wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s",
+            $orderId
+        ));
+
+        if (empty($cart_data)) {
+            return true;
+        }
+
+        foreach ($cart_data as $pid => $cdt) {
+            $product_type = wpdm_valueof($cdt, 'product_type');
+            $coupon = wpdm_valueof($cdt, 'coupon');
+            $coupon_amount = (float) wpdm_valueof($cdt, 'coupon_amount', 0);
+            $role_disc = (float) wpdm_valueof($cdt, 'discount_amount', 0);
+            $product_name = wpdm_valueof($cdt, 'product_name');
+
+            // Seller ID
+            $sid = $product_type === 'dynamic' ? 0 : (int) get_post_field('post_author', $pid);
+            // Customer ID
+            $cid = (int) ($order->order->uid ?? 0);
+
+            $wpdb->insert(
+                "{$wpdb->prefix}ahm_order_items",
+                [
+                    'oid' => $orderId,
+                    'pid' => $pid,
+                    'product_type' => $product_type,
+                    'product_name' => $product_name,
+                    'license' => maybe_serialize($cdt['license'] ?? []),
+                    'quantity' => (int) ($cdt['quantity'] ?? 1),
+                    'price' => (float) ($cdt['price'] ?? 0),
+                    'extra_gigs' => maybe_serialize($cdt['extra_gigs'] ?? []),
+                    'coupon' => $coupon,
+                    'coupon_discount' => $coupon_amount,
+                    'role_discount' => $role_disc,
+                    'site_commission' => 0,
+                    'date' => wp_date("Y-m-d H:i:s", $time),
+                    'year' => wp_date('Y', $time),
+                    'month' => wp_date('m', $time),
+                    'day' => wp_date('d', $time),
+                    'sid' => $sid,
+                    'cid' => $cid
+                ]
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * Display user order details
+     *
+     * @param string|null $order_id Order ID
+     * @return void
+     */
+    public static function userOrderDetails($order_id = null)
+    {
+        global $wpdb, $wpdmpp_settings;
+
+        $current_user = wp_get_current_user();
+
+        if (!wpdm_query_var('udb_page') || !$order_id) {
+            $order_id = wpdm_query_var('id');
+        }
+
+        if (!$order_id) {
+            \WPDM\__\Messages::error(__('Invalid Order ID!', 'wpdm-premium-packages'));
+            return;
+        }
+
+        $orderObj = new Order($order_id);
+        $order = $orderObj->getOrder($order_id);
+
+        if (!$order) {
+            \WPDM\__\Messages::error(__('Invalid Order ID!', 'wpdm-premium-packages'));
+            return;
+        }
+
+        $csign = wpdmpp_currency_sign();
+        $csign_before = wpdmpp_currency_sign_position() == 'before' ? $csign : '';
+        $csign_after = wpdmpp_currency_sign_position() == 'after' ? $csign : '';
+        $link = wpdm_query_var('udb_page') ? get_permalink() . "?udb_page=purchases/" : get_permalink();
+
+        // Check order status and set expire date if needed
+        if ($order->expire_date == 0 && get_wpdmpp_option('order_validity_period', 365) > 0) {
+            $expire_date = $order->date + (get_wpdmpp_option('order_validity_period', 365) * 86400);
+            self::update(['expire_date' => $expire_date], $order_id);
+            if (time() > $expire_date) {
+                self::update([
+                    'order_status' => 'Expired',
+                    'payment_status' => 'Expired'
+                ], $order_id);
+                $order->order_status = 'Expired';
+                $order->payment_status = 'Expired';
+            }
+        }
+
+        $date = wp_date("Y-m-d h:i a", $order->date);
+        $expire_date = $order->expire_date;
+
+        $renews = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}ahm_order_renews WHERE order_id = %s",
+            $order_id
+        ));
+
+        // Assign guest order to current user if applicable
+        if ($order->uid == 0 && is_user_logged_in()) {
+            $order->uid = $current_user->ID;
+            self::update(['uid' => $current_user->ID], $order_id);
+        }
+
+        if ($order->uid == $current_user->ID || current_user_can('manage_options')) {
+            $order->currency = maybe_unserialize($order->currency);
+            $csign = isset($order->currency['sign']) ? $order->currency['sign'] : '$';
+            $csign_before = wpdmpp_currency_sign_position() == 'before' ? $csign : '';
+            $csign_after = wpdmpp_currency_sign_position() == 'after' ? $csign : '';
+            $cart_data = maybe_unserialize($order->cart_data);
+            $items = self::GetOrderItems($order_id);
+
+            // Handle legacy orders without items in order_items table
+            if (is_array($items) && count($items) == 0 && is_array($cart_data)) {
+                $new_cart_data = [];
+                $new_order_items = [];
+                foreach ($cart_data as $pid => $noi) {
+                    $newi = get_posts([
+                        'post_type' => 'wpdmpro',
+                        'meta_key' => '__wpdm_legacy_id',
+                        'meta_value' => $pid
+                    ]);
+                    if (is_array($newi) && count($newi) > 0) {
+                        $new_cart_data[$newi[0]->ID] = [
+                            "quantity" => $noi,
+                            "variation" => "",
+                            "price" => get_post_meta($newi[0]->ID, "__wpdm_base_price", true)
+                        ];
+                        $new_order_items[] = $newi[0]->ID;
+                    }
+                }
+
+                if (!empty($new_cart_data)) {
+                    self::update([
+                        'cart_data' => serialize($new_cart_data),
+                        'items' => serialize($new_order_items)
+                    ], $order_id);
+                    self::UpdateOrderItems($new_cart_data, $order_id);
+                    $items = self::GetOrderItems($order_id);
+                }
+            }
+
+            $order->title = $order->title ? $order->title : sprintf(__('Order # %s', 'wpdm-premium-packages'), $order_id);
+
+            // Calculate discounts for colspan
+            $colspan = 6;
+            $coupon_discount = $role_discount = 0;
+            foreach ($items as $item) {
+                $coupon_discount += (float) ($item['coupon_discount'] ?? 0);
+                $role_discount += (float) ($item['role_discount'] ?? 0);
+            }
+            if ($coupon_discount == 0) {
+                $colspan--;
+            }
+            if ($role_discount == 0) {
+                $colspan--;
+            }
+            if ($order->order_status !== 'Completed') {
+                $colspan--;
+            }
+
+            $o = $orderObj;
+            $extbtns = "";
+            $extbtns = apply_filters("wpdmpp_order_details_frontend", $extbtns, $order);
+
+            include wpdm_tpl_path('partials/user-order-details.php', WPDMPP_TPL_DIR);
+        } else {
+            \WPDM\__\Messages::error(__('Order does not belong to you!', 'wpdm-premium-packages'));
+        }
     }
 }

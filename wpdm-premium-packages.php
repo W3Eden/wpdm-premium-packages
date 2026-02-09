@@ -149,7 +149,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$this->paynow();
 				$this->payment_notification();
 				$this->comeplete_buynow_action();
-				$this->wpdmpp_ajax_payfront();
 				$this->freeDownload();
 
 			} );
@@ -190,7 +189,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				// Settings save is now handled by SettingsService::ajaxSaveSettings()
 				add_action( 'wp_ajax_wpdmpp_toggle_auto_renew', array( $this, 'toggleAutoRenew' ) );
 				add_action( 'wp_ajax_wpdmpp_toggle_manual_renew', array( $this, 'toggleManualRenew' ) );
-				add_action( 'wp_ajax_wpdmpp_async_request', array( $this, 'wpdmpp_async_request' ) );
 				add_action( 'wp_loaded', array( $this, 'wpdmpp_hide_notices' ) );
 			}
 
@@ -316,7 +314,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			$this->payment = new Payment();
             $this->payment->actions();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/CustomActions.php" );
+			// CustomActions.php removed — AJAX handlers migrated to domain admin services
 			include_once( dirname( __FILE__ ) . "/includes/libs/CustomColumns.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/Currencies.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/BillingInfo.php" );
@@ -342,26 +340,17 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			include_once( dirname( __FILE__ ) . "/includes/widgets/widget-cart.php" );
 
 			// Mini Cart (Modern)
-			include_once( dirname( __FILE__ ) . "/includes/libs/MiniCartAPI.php" );
+			//include_once( dirname( __FILE__ ) . "/includes/libs/MiniCartAPI.php" ); // Moved to trash - routes migrated to MiniCartService
 			include_once( dirname( __FILE__ ) . "/includes/libs/MiniCart.php" );
-			\WPDMPP\Libs\MiniCartAPI::init();
 			\WPDMPP\Libs\MiniCart::init();
 
 			// Checkout REST API (Modern) - Using new architecture
 			if ( class_exists( '\WPDMPP\Core\Plugin' ) ) {
 				\WPDMPP\Core\Plugin::instance()->init();
-			} else {
-				// Fallback to legacy CheckoutAPI
-				include_once( dirname( __FILE__ ) . "/includes/libs/CheckoutAPI.php" );
-				\WPDMPP\Libs\CheckoutAPI::init();
 			}
 
-			// Integrated payment mothods
-			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/Cash/Cash.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/Cheque/Cheque.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/Paypal/Paypal.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/payment-methods/TestPay/TestPay.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/SellerDashboard.php" );
+			// Legacy payment method files removed - now handled by PaymentService gateways
+			// See: src/Payment/Gateways/{PayPalGateway,CashGateway,ChequeGateway,TestPayGateway}.php
 
 		}
 
@@ -382,10 +371,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				WPDMPP()->order->reCalculate( Session::get( 'orderid' ) );
 				if ( wpdm_query_var( 'payment_method', 'txt' ) ) {
 					$payment = new Payment();
-					$payment->initiateProcessor( wpdm_query_var( 'payment_method', 'txt' ) );
-					if ( method_exists( $payment->Processor, 'customPayButton' ) ) {
-						$customPayButton = $payment->Processor->customPayButton();
-					}
+					$customPayButton = $payment->getCheckoutButton( wpdm_query_var( 'payment_method', 'txt' ) );
 				}
 			}
 
@@ -809,26 +795,23 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			$current_user = wp_get_current_user();
             if(wpdm_query_var('wpdm_client') !== '')
                 Session::deviceID(wpdm_query_var('wpdm_client'));
-            //wpdmdd(WPDMPP()->cart->getItems());
-			if ( wpdm_query_var( 'method', 'txt' ) != '' ) {
-				//$order = new Order($_SESSION['orderid']);
-				//$order->set('payment_method', wpdm_query_var('method', 'txt'));
-				//$order->save();
-				Session::set( 'payment_method', wpdm_query_var( 'method', 'txt' ) );
+
+			$method = wpdm_query_var( 'method', 'txt' );
+			if ( $method != '' ) {
+				Session::set( 'payment_method', $method );
 				$payment = new Payment();
-				$payment->initiateProcessor( wpdm_query_var( 'method', 'txt' ) );
 
 				ob_start();
-				$billing_required = isset( $payment->Processor->billing ) ? (int) $payment->Processor->billing : 0;
+				$billing_required = $payment->needsBillingForm( $method );
 				$billing          = array();
 				if ( is_user_logged_in() ) {
 					$billing = BillingInfo::get( get_current_user_id() );
 				}
-				// If you payment menthod requires to fill a custom form during checkout
-				if ( method_exists( $payment->Processor, "checkoutForm" ) ) {
-					echo $payment->Processor->checkoutForm();
+				$customForm = $payment->getGatewayCheckoutForm( $method );
+				if ( $customForm !== '' ) {
+					echo $customForm;
 				} else {
-					if ( get_wpdmpp_option( 'billing_address' ) == 1 || wpdmpp_tax_active() || $billing_required ) {
+					if ( $billing_required ) {
 						// Ask Billing Address When Checkout
 						include \WPDM\__\Template::locate( 'checkout-cart/checkout-billing-info.php', dirname( __FILE__ ) . '/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK );
 					} else {
@@ -838,11 +821,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				}
 				$billing_form = ob_get_clean();
 
-				if ( method_exists( $payment->Processor, 'customPayButton' ) ) {
-					$cb = $payment->Processor->customPayButton();
-					if ( $cb != '' ) {
-						wp_send_json( array( 'button' => 'custom', 'html' => $cb, 'billing_form' => $billing_form ) );
-					}
+				$cb = $payment->getCheckoutButton( $method );
+				if ( $cb !== '' ) {
+					wp_send_json( array( 'button' => 'custom', 'html' => $cb, 'billing_form' => $billing_form ) );
 				}
 				wp_send_json( array( 'button' => 'default', 'html' => '', 'billing_form' => $billing_form ) );
 			}
@@ -913,16 +894,14 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			if ( $order_total > 0 ) {
 
 				$payment = new Payment();
-				$payment->initiateProcessor( wpdm_query_var( 'payment_method', 'txt' ) );
-				$payment->Processor->OrderTitle = $order_title;
-				$payment->Processor->InvoiceNo  = $order_id;
-				$payment->Processor->Custom     = $order_id;
-				$payment->Processor->Amount     = number_format( $order_total, 2, ".", "" );
+				$result = $payment->processCheckout( wpdm_query_var( 'payment_method', 'txt' ), [
+					'order_id'    => $order_id,
+					'order_title' => $order_title,
+					'amount'      => number_format( $order_total, 2, ".", "" ),
+				]);
 
-				echo $payment->Processor->showPaymentForm( 1 );
-
-				if ( ! isset( $payment->Processor->EmptyCartOnPlaceOrder ) || $payment->Processor->EmptyCartOnPlaceOrder == true ) {
-					wpdmpp_empty_cart();
+				if ( ! empty( $result['redirect'] ) ) {
+					wpdmpp_js_redirect( $result['redirect'] );
 				}
 
 				wp_die();
@@ -1079,65 +1058,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 		}
 
-
-		/**
-		 * Payment using ajax
-		 */
-		function wpdmpp_ajax_payfront() {
-			if ( isset( $_POST['task'], $_POST['action'] ) && $_POST['task'] == "paymentfront" && $_POST['action'] == "wpdmpp_async_request" ) {
-				$data['order_id']       = sanitize_text_field( $_POST['order_id'] );
-				$data['payment_method'] = sanitize_text_field( $_POST['payment_method'] );
-				wpdmpp_pay_now( $data );
-				wp_die();
-			}
-		}
-
-		/**
-		 * Dynamic function call using AJAX
-		 */
-		function wpdmpp_async_request() {
-			// Verify nonce for security - support both new and legacy nonce field names
-			$nonce_valid = wp_verify_nonce( wpdm_query_var( '__wpdmpp_async_nonce' ), 'wpdmpp_async_request' )
-			            || wp_verify_nonce( wpdm_query_var( 'wpdmppasyncrequest' ), WPDM_PUB_NONCE );
-
-			if ( ! $nonce_valid ) {
-				wp_send_json_error( array( 'message' => 'Security check failed' ), 403 );
-			}
-
-			// Require admin capability
-			if ( ! current_user_can( WPDMPP_ADMIN_CAP ) ) {
-				wp_send_json_error( array( 'message' => 'Permission denied' ), 403 );
-			}
-
-			// Whitelist of allowed methods to prevent arbitrary code execution
-			// Note: saveSettings is now handled by SettingsService::ajaxSaveSettings()
-			// Note: sanitize_key() converts to lowercase, so method names must be lowercase
-			$allowed_methods = array(
-				'addrefund',
-				'updateorderexpirydate',
-				'payoutsettings',
-				'getorderdetails',
-				'updateorderstatus',
-				'processrefund',
-				'exportorders',
-				'generatereport',
-				'addnote',
-			);
-
-			$method = sanitize_key( wpdm_query_var( 'execute', 'txt' ) );
-
-			if ( empty( $method ) || ! in_array( $method, $allowed_methods, true ) ) {
-				wp_send_json_error( array( 'message' => 'Invalid method' ), 400 );
-			}
-
-			$CustomActions = new \WPDMPP\Libs\CustomActions();
-			if ( method_exists( $CustomActions, $method ) ) {
-				echo $CustomActions->$method();
-				wp_die();
-			} else {
-				wp_send_json_error( array( 'message' => "Function doesn't exist" ), 400 );
-			}
-		}
 
 		/**
 		 * Load Scripts and Styles

@@ -259,16 +259,19 @@ class CheckoutEndpoint {
             'total_formatted' => \wpdmpp_price_format($order_total),
         ];
 
-        // For PayPal, return order ID for smart buttons
-        if ($payment_method === 'Paypal') {
-            $response_data['payment_type'] = 'paypal_smart_buttons';
-        } else {
-            // For other payment methods, initiate redirect
-            $payment = new \WPDMPP\Libs\Payment();
-            $payment->initiateProcessor($payment_method);
+        // Route through PaymentService
+        $service = PaymentService::instance();
+        $gateway = $service->getGateway(strtolower($payment_method));
 
-            if (method_exists($payment->Processor, 'getPaymentURL')) {
-                $response_data['redirect_url'] = $payment->Processor->getPaymentURL($order_id);
+        if ($gateway && strtolower($payment_method) === 'paypal') {
+            $response_data['payment_type'] = 'paypal_smart_buttons';
+        } elseif ($gateway) {
+            $result = $service->processPayment(strtolower($payment_method), [
+                'order_id' => $order_id,
+                'billing'  => $request->get_param('billing') ?: [],
+            ]);
+            if (!empty($result['redirect'])) {
+                $response_data['redirect_url'] = $result['redirect'];
                 $response_data['payment_type'] = 'redirect';
             }
         }

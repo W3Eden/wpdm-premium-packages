@@ -285,12 +285,12 @@ function wpdmpp_export_product_customers() {
  * Renders the admin settings UI for the Mini Cart feature
  */
 function wpdmpp_mini_cart_settings_panel() {
-    // Include MiniCartAPI to get default settings
-    if (!class_exists('WPDMPP\Libs\MiniCartAPI')) {
+    // Get mini cart settings from MiniCartService
+    if (!class_exists('WPDMPP\Cart\MiniCart\MiniCartService')) {
         return;
     }
 
-    $settings = get_option('wpdmpp_mini_cart_settings', \WPDMPP\Libs\MiniCartAPI::getDefaultSettings());
+    $settings = \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->getSettings();
     ?>
 
     <!-- Mini Cart Settings -->

@@ -39,9 +39,6 @@ class CustomActions {
 
         add_action("wpdmpp_after_addtocart", array($this, 'afterAddToCart'));
 
-        //add_filter("wpdm_admin_page_header_menus/templates", [$this, 'templatesMenu']);
-        //add_filter("wpdm_menu_page_content/templates/note_templates", [$this, 'noteTemplates']);
-
         add_action("wp_ajax_wpdmpp_edit_order", [$this, "editOrder"]);
         add_action("wp_ajax_wpdmpp_payment_intent", [$this, "payNow"]);
 
@@ -286,30 +283,11 @@ class CustomActions {
 
         Session::set('renew_orderid', $corder->order_id);
 
-        $total = $corder->total; //Order::recalculateTotal($corder->order_id);
-
-        $items = Order::getOrderItems($corder->order_id);
-
-        if(!isset($post_data['payment_method']) || $post_data['payment_method'] == '') {
-            $post_data['payment_method'] = $corder->payment_method;
-        }
-
-        $payment->InitiateProcessor(sanitize_text_field($post_data['payment_method']));
-        $payment->Processor->OrderTitle = "Order# ".$corder->order_id;
-
-        if($corder->order_status == 'Expired')
-            $payment->Processor->InvoiceNo = $corder->order_id."_renew_".date("Ymd");
-        else
-            $payment->Processor->InvoiceNo = $corder->order_id;
-
-        $payment->Processor->Custom = $corder->order_id;
-        $payment->Processor->Amount = number_format($total,2,".","");
-
-        //echo $payment->Processor->InvoiceNo;die();
-        //$payment->Processor->Amount = wpdmpp_get_cart_total();
+        $total = $corder->total;
+        $method = sanitize_text_field($post_data['payment_method'] ?? $corder->payment_method);
 
         ob_start();
-        $billing_required = isset($payment->Processor->billing) ? (int)$payment->Processor->billing : 0;
+        $billing_required = $payment->needsBillingForm($method);
         $billing = [];
         if(is_user_logged_in()) {
             $billing          = maybe_unserialize( get_user_meta( get_current_user_id(), 'user_billing_shipping', true ) );
@@ -319,7 +297,7 @@ class CustomActions {
         }
 
 	    $checkout_page = get_wpdmpp_option( 'checkout_page_style', '-2col', 'username' );
-        if (get_wpdmpp_option('billing_address') == 1 || wpdmpp_tax_active() || $billing_required) {
+        if ($billing_required) {
             // Ask Billing Address When Checkout
             include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-billing-info.php", dirname(__FILE__) . '/templates'.WPDM()->bsversion."/", WPDMPP_TPL_FALLBACK);
         } else {
@@ -328,28 +306,26 @@ class CustomActions {
         }
         $billing_form = ob_get_clean();
 
-        if(method_exists($payment->Processor, 'customPayButton')){
-            $cb = $payment->Processor->customPayButton($corder->order_id);
-            if($cb != '') {
-                echo $cb;
-                wp_die();
-            }
+        // Checkout button using bridge
+        $cb = $payment->getCheckoutButton($method, $corder->order_id);
+        if($cb !== '') {
+            echo $cb;
+            wp_die();
         }
-        echo $payment->Processor->ShowPaymentForm(1);
+
+        // Process checkout using bridge
+        $result = $payment->processCheckout($method, [
+            'order_id'    => $corder->order_id,
+            'order_title' => "Order# " . $corder->order_id,
+            'amount'      => number_format($total, 2, ".", ""),
+        ]);
+
+        if (!empty($result['redirect'])) {
+            wpdmpp_js_redirect($result['redirect']);
+        }
+
         wp_die();
     }
-
-    function templatesMenu($items)
-    {
-        $items[] = ['link' => "edit.php?post_type=wpdmpro&page=templates&_type=note_templates", "name" => __("Order Note Templates", "download-manager"), "active" => (wpdm_query_var('_type') === 'note_templates')];
-        return $items;
-    }
-
-    function noteTemplates()
-    {
-        include WPDMPP_BASE_DIR.'includes/menus/templates/note-templates.php';
-    }
-
 
     /**
      * Add Order Note ( Called through wpdmpp_async_request function )

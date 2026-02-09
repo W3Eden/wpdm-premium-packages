@@ -10,7 +10,10 @@
 
 namespace WPDMPP\Admin\Order;
 
+use WPDM\__\__;
 use WPDMPP\Admin\HasViews;
+use WPDMPP\Libs\Order;
+use WPDMPP\Libs\User;
 
 defined('ABSPATH') || exit;
 
@@ -24,6 +27,13 @@ class OrderAdminService
      * @var OrderAdminService|null
      */
     private static ?OrderAdminService $instance = null;
+
+    /**
+     * Whether AJAX handlers have been registered
+     *
+     * @var bool
+     */
+    private bool $registered = false;
 
     /**
      * Get singleton instance
@@ -43,6 +53,430 @@ class OrderAdminService
      */
     private function __construct()
     {
+    }
+
+    /**
+     * Register AJAX handlers for order admin operations
+     *
+     * @return void
+     */
+    public function register(): void
+    {
+        if ($this->registered) {
+            return;
+        }
+        $this->registered = true;
+
+        // Migrated from wpdmpp_async_request dispatcher (were broken — now fixed with direct hooks)
+        add_action('wp_ajax_wpdmpp_add_refund', [$this, 'addRefund']);
+        add_action('wp_ajax_wpdmpp_update_order_status', [$this, 'updateOrderStatus']);
+        add_action('wp_ajax_wpdmpp_update_payment_method', [$this, 'updatePaymentMethod']);
+        add_action('wp_ajax_wpdmpp_update_payment_status', [$this, 'updatePaymentStatus']);
+        add_action('wp_ajax_wpdmpp_add_order_note', [$this, 'addNote']);
+        add_action('wp_ajax_wpdmpp_order_confirmation_email', [$this, 'orderConfirmationEmail']);
+
+        // Migrated from CustomActions::execute()
+        add_action('wp_ajax_wpdmpp_change_transection_id', [$this, 'changeTransactionId']);
+        add_action('wp_ajax_wpdmpp_updateOrderExpiryDate', [$this, 'updateOrderExpiryDate']);
+        add_action('wp_ajax_delete_renew_entry', [$this, 'deleteRenewEntry']);
+        add_action('wp_ajax_wpdmpp_updateOrderRenews', [$this, 'updateOrderRenews']);
+        add_action('wp_ajax_wpdmpp_edit_order', [$this, 'editOrder']);
+        add_action('wp_ajax_wpdmpp_admin_save_custom_order', [$this, 'saveCustomOrder']);
+        add_action('wp_ajax_wpdmpp_download_hostory', [$this, 'loadDownloadHistory']);
+        add_action('wp_ajax_wpdmpp_acr_activity_log', [$this, 'acrActivityLog']);
+        add_action('wp_ajax_wpdmpp_admin_cart_html', [$this, 'generateCartHTML']);
+        add_action('wp_ajax_wpdmpp_empty_cart', [$this, 'emptyCart']);
+        add_action('wpdmpp_after_addtocart', [$this, 'afterAddToCart']);
+    }
+
+    /**
+     * Resend order confirmation email
+     */
+    public function orderConfirmationEmail(): void
+    {
+        __::isAuthentic('ocemnonce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP, true);
+        Order::sendConfirmationEmail(wpdm_query_var('order_id'));
+        wp_send_json(['success' => true, 'msg' => __('Order confirmation email sent!', WPDMPP_TEXT_DOMAIN)]);
+    }
+
+    /**
+     * Hook callback after add-to-cart for custom orders
+     */
+    public function afterAddToCart($cart_data): void
+    {
+        if (isset($_REQUEST['custom_order'])) {
+            $this->generateCartHTML($cart_data);
+        }
+    }
+
+    /**
+     * Add a refund to an order
+     */
+    public function addRefund(): void
+    {
+        global $wpdb;
+        __::isAuthentic('wpdmpparnonnce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP, true);
+        $refund_amount = wpdm_query_var('refund', 'double');
+        $order_id = wpdm_query_var('order_id', 'txt');
+        $order = new Order($order_id);
+        $refund = (double)$order->refund + (double)$refund_amount;
+        $order->set('total', (double)$order->total - (double)$refund_amount);
+        $order->set('refund', $refund);
+        $order->save();
+        $wpdb->insert("{$wpdb->prefix}ahm_refunds", array('order_id' => $order_id, 'amount' => $refund_amount, 'reason' => sanitize_textarea_field(wpdm_query_var('reason', 'txt')), 'date' => time()));
+
+        do_action("wpdmpp_admin_order_refund_added", wpdm_query_var('order_id', 'txt'), $refund_amount);
+
+        wp_send_json(array('msg' => sprintf(__('%s refunded', "wpdm-premium-packages"), wpdmpp_price_format($refund_amount)), 'amount' => '-' . wpdmpp_price_format($refund), 'total' => wpdmpp_price_format($order->total)));
+    }
+
+    /**
+     * Update order status
+     */
+    public function updateOrderStatus(): void
+    {
+        global $wpdb;
+
+        __::isAuthentic('wpdmppasyncrequest', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+
+        $status = sanitize_text_field($_POST['status']);
+        $order_id = sanitize_text_field($_POST['order_id']);
+
+        $settings = maybe_unserialize(get_option('_wpdmpp_settings'));
+
+        $update_data = array();
+
+        if ($status == 'Renew') {
+            $order = new Order($order_id);
+            Order::renewOrder($order_id, $order->trans_id, false);
+
+            wp_die(esc_html__('Order Renewed Successfully!', 'wpdm-premium-packages'));
+        }
+
+        $update_data['order_status'] = $status;
+
+        $wpdb->update("{$wpdb->prefix}ahm_orders", $update_data, array('order_id' => $order_id));
+
+        $siteurl = home_url("/");
+        $order = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s", $order_id));
+        $user_info = get_userdata($order->uid);
+        $admin_email = get_bloginfo("admin_email");
+
+        $logo = isset($settings['logo_url']) && $settings['logo_url'] != "" ? "<img src='{$settings['logo_url']}' alt='" . get_bloginfo('name') . "'/>" : get_bloginfo('name');
+
+        $params = array(
+            'date' => date(get_option('date_format'), time()),
+            'homeurl' => home_url('/'),
+            'sitename' => get_bloginfo('name'),
+            'order_link' => "<a href='" . wpdmpp_orders_page('id=' . $order_id) . "'>" . wpdmpp_orders_page('id=' . $order_id) . "</a>",
+            'to_email' => $user_info->user_email,
+            'orderid' => $order_id,
+            'order_url' => wpdmpp_orders_page('id=' . $order_id),
+            'order_status' => $status,
+            'order_url_admin' => admin_url('edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . $order_id),
+            'img_logo' => $logo
+        );
+
+        do_action("wpdmpp_admin_order_status_updated", $order_id, $status);
+
+        \WPDM\__\Email::send("os-notification", $params);
+        wp_die(esc_html__('Order status updated', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Update payment method
+     */
+    public function updatePaymentMethod(): void
+    {
+        global $wpdb;
+        __::isAuthentic('wpdmppasyncrequest', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+
+        $wpdb->update("{$wpdb->prefix}ahm_orders", array('payment_method' => sanitize_text_field($_POST['pm'])), array('order_id' => sanitize_text_field($_POST['order_id'])));
+
+        do_action("wpdmpp_admin_payment_method_updated", wpdm_query_var('order_id', 'txt'), wpdm_query_var('pm', 'txt'));
+
+        wp_send_json(array('msg' => __('Payment method updated', "wpdm-premium-packages"), 'pmname' => str_replace("wpdm_", "", sanitize_text_field($_POST['pm']))));
+    }
+
+    /**
+     * Update payment status
+     */
+    public function updatePaymentStatus(): void
+    {
+        global $wpdb;
+        __::isAuthentic('wpdmppasyncrequest', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+        $wpdb->update("{$wpdb->prefix}ahm_orders", array('payment_status' => sanitize_text_field($_POST['status'])), array('order_id' => sanitize_text_field($_POST['order_id'])));
+
+        do_action("wpdmpp_admin_payment_status_updated", wpdm_query_var('order_id', 'txt'), wpdm_query_var('status', 'txt'));
+
+        wp_die(esc_html__('Payment status updated', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Change transaction ID
+     */
+    public function changeTransactionId(): void
+    {
+        global $wpdb;
+        __::isAuthentic('wpdmppasyncrequest', WPDM_PRI_NONCE, WPDM_MENU_ACCESS_CAP);
+
+        $wpdb->update("{$wpdb->prefix}ahm_orders", array('trans_id' => sanitize_text_field($_POST['trans_id'])), array('order_id' => sanitize_text_field($_POST['order_id'])));
+
+        wp_die(esc_html__('Transaction ID updated', 'wpdm-premium-packages'));
+    }
+
+    /**
+     * Update order expiry date
+     */
+    public function updateOrderExpiryDate(): void
+    {
+        global $wpdb;
+
+        __::isAuthentic('wpdmppuednonnce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP, true);
+
+        $order_id = wpdm_query_var('order_id', 'txt');
+
+        if (wpdm_query_var('renew', 'int') === 1) {
+            $order = new Order($order_id);
+            $renewdate = wpdm_query_var('renewdate', 'txt');
+            $renewdate_timestamp = strtotime(sanitize_text_field($renewdate));
+            if ($renewdate_timestamp === false) {
+                $renewdate_timestamp = time();
+            }
+            Order::renewOrder($order_id, $order->trans_id, false, $renewdate_timestamp);
+        } else {
+            $expiredate = wpdm_query_var('expiredate', 'txt');
+            $expiredate_timestamp = strtotime(sanitize_text_field($expiredate));
+            if ($expiredate_timestamp === false) {
+                $expiredate_timestamp = time() + (365 * 86400);
+            }
+            $wpdb->update("{$wpdb->prefix}ahm_orders", array('expire_date' => $expiredate_timestamp), array('order_id' => $order_id));
+        }
+
+        do_action("wpdmpp_admin_order_expiry_updated", $order_id);
+
+        $display_date = wpdm_query_var('expiredate', 'txt') ?: wpdm_query_var('renewdate', 'txt');
+        wp_send_json(array('msg' => __('Order expiry date updated', "wpdm-premium-packages"), 'date' => sanitize_text_field($display_date)));
+    }
+
+    /**
+     * Delete a renewal entry
+     */
+    public function deleteRenewEntry(): void
+    {
+        if (wp_verify_nonce(wpdm_query_var('_dre', 'txt'), NONCE_KEY) && current_user_can(WPDM_ADMIN_CAP)) {
+            global $wpdb;
+            $renew = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_order_renews WHERE ID = %d", wpdm_query_var('id', 'int')));
+            $order = new Order($renew->order_id);
+            $wpdb->delete("{$wpdb->prefix}ahm_order_renews", array('ID' => wpdm_query_var('id', 'int')));
+
+            $sup_period = get_wpdmpp_option('order_validity_period', 365) * 86400;
+            $order->expire_date = $order->expire_date - $sup_period;
+            $order->update(array('expire_date' => $order->expire_date, 'order_status' => 'Expired', 'payment_status' => 'Expired'), $renew->order_id);
+
+            wp_send_json(array('msg' => 'Deleted', 'success' => 1));
+        }
+    }
+
+    /**
+     * Update order renewal totals
+     */
+    public function updateOrderRenews(): void
+    {
+        __::isAuthentic('__rennonce', WPDM_PRI_NONCE, 'manage_options');
+
+        global $wpdb;
+        $total = wpdm_query_var('total', 'int');
+        if ($total === 0) {
+            $total = $wpdb->get_var("select count(order_id) as total from {$wpdb->prefix}ahm_orders where (order_status='Completed' or order_status='Expired')");
+        }
+        $items_per_page = 20;
+        $total_pages = $total / $items_per_page;
+        $current_page = wpdm_query_var('cp', 'int');
+        $current_page = $current_page > 0 ? $current_page : 1;
+        $start = ($current_page - 1) * $items_per_page;
+        $orders = $wpdb->get_results($wpdb->prepare("SELECT order_id, total FROM {$wpdb->prefix}ahm_orders ORDER BY `date` DESC LIMIT %d, %d", $start, $items_per_page));
+        foreach ($orders as $order) {
+            $wpdb->update("{$wpdb->prefix}ahm_order_renews", ['total' => $order->total], ['order_id' => $order->order_id]);
+        }
+        $response['continue'] = $current_page < $total_pages;
+        $response['total'] = $total;
+        $response['nextpage'] = $current_page + 1;
+        $response['progress'] = (($start + $items_per_page) / $total) * 100;
+        $response['progress'] = min($response['progress'], 100);
+
+        wp_send_json($response);
+    }
+
+    /**
+     * Edit order (add/remove product)
+     */
+    public function editOrder(): void
+    {
+        __::isAuthentic('__eononce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP);
+
+        if (wpdm_query_var('task') === 'add_product') {
+            $order = new Order(wpdm_query_var('order'));
+            $order->addItem(wpdm_query_var('product', 'int'), wpdm_query_var('license', 'txt'));
+        }
+
+        if (wpdm_query_var('task') === 'remove_product') {
+            $order = new Order(wpdm_query_var('order'));
+            $order->removeItem(wpdm_query_var('product', 'int'));
+        }
+
+        wp_send_json(['success' => true]);
+    }
+
+    /**
+     * Save a custom order
+     */
+    public function saveCustomOrder(): void
+    {
+        if (wp_verify_nonce(wpdm_query_var('__nonce'), NONCE_KEY) && current_user_can('manage_options')) {
+            $o = new Order();
+            $order_id = $o->open();
+            $o->set('uid', 0);
+            $o->set('payment_method', 'Cash');
+            $o->save();
+            Order::complete_order($order_id, false);
+            wp_send_json(array('status' => 1, 'oid' => $order_id));
+        }
+        wp_send_json(array('status' => 0));
+    }
+
+    /**
+     * Load download history for an order
+     */
+    public function loadDownloadHistory(): void
+    {
+        if (!wp_verify_nonce(wpdm_query_var('__dlhnonce', 'txt'), NONCE_KEY)) {
+            wp_send_json_error(array('message' => 'Nonce key is expired, refresh the page and try again.'), 403);
+        }
+
+        if (!current_user_can(WPDMPP_ADMIN_CAP)) {
+            wp_send_json_error(array('message' => 'Permission denied'), 403);
+        }
+
+        $oid = wpdm_query_var('oid', 'txt');
+        global $wpdb;
+        $data = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_download_stats WHERE oid = %s ORDER BY `timestamp` DESC", $oid));
+
+        echo "<table class='table table-striped'><tr><th>" . esc_html__('IP', 'wpdm-premium-packages') . "</th><th style='text-align: right;'>" . esc_html__('Download Time', 'wpdm-premium-packages') . "</th></tr>";
+        foreach ($data as $d) {
+            $time = wp_date(get_option('date_format') . " " . get_option('time_format'), $d->timestamp);
+            $ip = $d->ip != '' ? esc_html($d->ip) : '██████████';
+            echo "<tr><td>" . $ip . "</td><td style='text-align: right;'>" . esc_html($time) . "</td></tr>";
+        }
+        echo "</table>";
+        wp_die();
+    }
+
+    /**
+     * Load ACR activity log for an order
+     */
+    public function acrActivityLog(): void
+    {
+        __::isAuthentic('__acr_nonce', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+        global $wpdb;
+        $order_id = wpdm_query_var('order_id', 'txt');
+        $order = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_acr_emails WHERE order_id = %s", $order_id));
+        if (!$order) {
+            wp_send_json_error(['message' => __('Order not found', 'wpdm-premium-packages')]);
+        }
+        $logs = json_decode($order->activity_log);
+        echo "<ul class='list-group'>";
+        if (is_array($logs)) {
+            foreach ($logs as $log) {
+                $date = wp_date(get_option('date_format'), $log->time);
+                echo "<li class='list-group-item'>" . esc_html($log->msg) . " &mdash; <span class='color-purple'>" . esc_html($date) . "</span></li>";
+            }
+        }
+        echo "</ul>";
+        wp_die();
+    }
+
+    /**
+     * Generate cart HTML for custom order builder
+     */
+    public function generateCartHTML($cart_data = null): void
+    {
+        // Skip nonce check when called internally from afterAddToCart()
+        if ($cart_data === null) {
+            __::isAuthentic('wpdmpp_cart_nonce', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+        }
+        $cart_data = $cart_data ?: WPDMPP()->cart->getItems();
+        ob_start();
+        foreach ($cart_data as $id => $info) {
+            $license_name = wpdm_valueof($info, 'license/info/name');
+            ?>
+            <tr id="citem-<?php echo esc_attr($id); ?>">
+                <td align="left"><strong><?php echo esc_html($info['product_name']); ?></strong><?php echo $license_name ? '  &mdash; ' . esc_html($license_name) . ' License' : ''; ?></td>
+                <td align="left"><?php echo esc_html(wpdmpp_price_format($info['price'])); ?></td>
+                <td align="left"><?php echo (int)$info['quantity']; ?></td>
+                <td align="right" style="width: 150px;text-align: right"><?php echo esc_html(wpdmpp_price_format($info['price'] * $info['quantity'])); ?></td>
+                <td align="right" style="width: 60px;text-align: right"><button type="button" data-pid="<?php echo esc_attr($id); ?>" class="btn btn-xs btn-danger btn-delete-cart-item"><i class="fas fa-trash"></i></button></td>
+            </tr>
+            <?php
+        }
+        $html = ob_get_clean();
+        wp_send_json(['cart_html' => $html, 'cart_total' => wpdmpp_price_format(wpdmpp_get_cart_total())]);
+    }
+
+    /**
+     * Empty the admin cart
+     */
+    public function emptyCart(): void
+    {
+        __::isAuthentic('wpdmpp_cart_nonce', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP);
+        WPDMPP()->cart->clear();
+        wp_send_json(['success' => true]);
+    }
+
+    /**
+     * Add order note
+     */
+    public function addNote(): void
+    {
+        __::isAuthentic('wpdmppasyncrequest', WPDM_PUB_NONCE, 'read');
+        global $wpdb;
+        $id = sanitize_text_field($_REQUEST['order_id']);
+        $note = wp_kses($_REQUEST['note'], array('strong' => array(), 'b' => array(), 'br' => array(), 'p' => array(), 'hr' => array(), 'a' => array('href' => array(), 'title' => array())));
+        $note = wpdm_escs($note);
+        $data = array('note' => $note);
+        if (isset($_REQUEST['admin'])) $data['admin'] = 1;
+        if (isset($_REQUEST['seller'])) $data['seller'] = 1;
+        if (isset($_REQUEST['customer'])) $data['customer'] = 1;
+        if (isset($_REQUEST['file'])) $data['file'] = wpdm_sanitize_array($_REQUEST['file']);
+
+        if (Order::add_note($id, $data)) {
+
+            $copy = array();
+            if (isset($data['admin'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Admin &nbsp; ';
+            if (isset($data['seller'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Seller &nbsp; ';
+            if (isset($data['customer'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Customer &nbsp; ';
+            $copy = implode("", $copy);
+            ?>
+
+            <div class="panel panel-default card mb-3">
+                <div class="panel-body card-body">
+                    <?php $note = wpautop(strip_tags(stripcslashes($data['note']), "<a><strong><b><img>"));
+                    echo preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a target="_blank" href="\1">\1</a>', $note); ?>
+                </div>
+                <?php if (isset($_REQUEST['file'])) { ?>
+                    <div class="panel-footer card-footer text-right">
+                        <?php foreach ($_REQUEST['file'] as $file) { ?>
+                            <a href="#" style="margin-left: 10px"><i class="fa fa-paperclip"></i> <?php echo esc_attr($file); ?></a> &nbsp;
+                        <?php } ?>
+                    </div>
+                <?php } ?>
+                <div class="panel-footer card-footer text-right"><small><em><i class="fa fa-clock-o"></i> <?php echo date(get_option('date_format') . " h:i", time()); ?></em></small>
+                    <div class="pull-left"><small><em><?php if ($copy != '') echo "Copy sent to " . $copy; ?></em></small></div>
+                </div>
+            </div>
+        <?php } else {
+            echo "error";
+        }
     }
 
     /**

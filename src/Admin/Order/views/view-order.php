@@ -602,8 +602,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
             <div class="modal-content">
                 <form method="post" id="refundform">
                     <input type="hidden" name="wpdmpparnonnce" value="<?php echo wp_create_nonce(WPDM_PRI_NONCE) ?>"/>
-                    <input type="hidden" name="action" value="wpdmpp_async_request"/>
-                    <input type="hidden" name="execute" value="addRefund"/>
+                    <input type="hidden" name="action" value="wpdmpp_add_refund"/>
                     <input type="hidden" name="order_id" value="<?php echo wpdm_query_var( 'id' ); ?>"/>
                     <div class="modal-header" style="display: flex; justify-content: space-between">
                         <strong><?php _e( "Refund", "wpdm-premium-packages" ); ?></strong>
@@ -752,8 +751,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
         $('#update_os').click(function () {
             WPDM.blockUI('#orderbar');
             $.post(ajaxurl, {
-                action: 'wpdmpp_async_request',
-                execute: 'updateOS',
+                action: 'wpdmpp_update_order_status',
                 wpdmppasyncrequest: '<?php echo wp_create_nonce(WPDM_PRI_NONCE); ?>',
                 order_id: '<?php echo $oid; ?>',
                 status: $('#osv').val()
@@ -777,8 +775,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                         $mod.find('.modal-body').html("<i class='fas fa-sun fa-spin'></i> Processing...");
 
                         $.post(ajaxurl, {
-                            action: 'wpdmpp_async_request',
-                            execute: 'orderConfirmationEmail',
+                            action: 'wpdmpp_order_confirmation_email',
                             ocemnonce: '<?= wp_create_nonce(WPDM_PRI_NONCE) ?>',
                             order_id: '<?php echo $oid; ?>',
                         }, function (res) {
@@ -812,9 +809,8 @@ $renews = $wpdb->get_results( $wpdb->prepare(
             $trigger.addClass('loading').prop('disabled', true);
             $trigger.find('svg').css('animation', 'wpdm-spin 1s linear infinite');
             $.post(ajaxurl, {
-                action: 'wpdmpp_async_request',
+                action: 'wpdmpp_update_payment_method',
                 wpdmppasyncrequest: '<?php echo wp_create_nonce(WPDM_PRI_NONCE); ?>',
-                execute: 'updatePM',
                 order_id: '<?php echo $oid; ?>',
                 pm: $(this).data('pm')
             }, function (res) {
@@ -831,9 +827,8 @@ $renews = $wpdb->get_results( $wpdb->prepare(
         $('#update_ps').click(function () {
             WPDM.blockUI('#orderbar');
             $.post(ajaxurl, {
-                action: 'wpdmpp_async_request',
+                action: 'wpdmpp_update_payment_status',
                 wpdmppasyncrequest: '<?php echo wp_create_nonce(WPDM_PRI_NONCE); ?>',
-                execute: 'updatePS',
                 order_id: '<?php echo $oid; ?>',
                 status: $('#psv').val()
             }, function (res) {

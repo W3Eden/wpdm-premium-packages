@@ -7,7 +7,7 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 **Version:** 7.0.0+
 **Text Domain:** `wpdm-premium-packages`
 **Admin Capability:** `WPDMPP_ADMIN_CAP`
-**Last Updated:** January 18, 2026
+**Last Updated:** February 9, 2026
 
 ---
 
@@ -86,6 +86,18 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   │   │       ├── LatestOrdersWidget.php    # Recent orders widget
 │   │   │       ├── RecentSalesWidget.php     # Recent item sales widget
 │   │   │       └── TopSalesWidget.php        # Top selling products widget
+│   │   ├── Order/                        # Order admin AJAX handlers (Feb 2026)
+│   │   │   ├── OrderAdminService.php     # 15 AJAX handlers (order CRUD, status, notes, refunds)
+│   │   │   ├── OrderNoteTemplateService.php  # Order note template management
+│   │   │   └── views/                    # Order admin templates (view-order, order-notes, etc.)
+│   │   ├── Payout/                       # Payout admin AJAX handlers (Feb 2026)
+│   │   │   ├── PayoutAdminService.php    # 2 AJAX handlers (payout status, settings)
+│   │   │   └── views/                    # Payout admin templates
+│   │   ├── Customer/                     # Customer admin AJAX handlers (Feb 2026)
+│   │   │   ├── CustomerAdminService.php  # 1 AJAX handler (recalculate customer value)
+│   │   │   └── views/                    # Customer admin templates
+│   │   ├── Log/                          # Log admin AJAX handlers (Feb 2026) — NEW
+│   │   │   └── LogAdminService.php       # 3 AJAX handlers (clear, view, download logs)
 │   │   ├── Metabox/
 │   │   │   └── MetaboxService.php        # Package edit metaboxes
 │   │   └── Settings/
@@ -109,15 +121,25 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   │   ├── Product.php               # Product pricing (bridges to ProductService)
 │   │   ├── User.php                  # Customer management (bridges to CustomerService)
 │   │   ├── DashboardWidgets.php      # Dashboard widgets (optional legacy bridge)
-│   │   ├── Payment.php               # Legacy payment processing
-│   │   ├── CheckoutAPI.php           # Legacy checkout API
-│   │   └── payment-methods/          # Legacy payment gateways
-│   │       ├── Paypal/
-│   │       ├── Cash/
-│   │       ├── Cheque/
-│   │       └── TestPay/
+│   │   ├── Payment.php               # Payment bridge (delegates to PaymentService) + payNow() handler
+│   │   ├── Withdraws.php             # Payout bridge (delegates to PayoutService)
+│   │   ├── cart-functions.php        # Cart helper functions + buyNowButton (public AJAX)
+│   │   └── hooks.php                 # Hook registrations (uses MiniCartService)
 │   └── menus/
 │       └── templates/                # Admin UI templates
+│
+├── trash/                            # Archived replaced files (Feb 2026)
+│   ├── CheckoutAPI.php               # Replaced by Plugin::init() (no fallback needed)
+│   ├── MiniCartAPI.php               # Routes migrated to MiniCartService
+│   ├── SellerDashboard.php           # Replaced by ShortcodeService
+│   ├── CustomActions.php             # Replaced by domain admin services (Feb 2026)
+│   ├── payout-methods/               # Replaced by PayoutService
+│   │   ├── PayPal.php
+│   │   └── Payoneer.php
+│   ├── payment-methods-Cash/         # Replaced by CashGateway
+│   ├── payment-methods-Cheque/       # Replaced by ChequeGateway
+│   ├── payment-methods-TestPay/      # Replaced by TestPayGateway
+│   └── payment-methods-Paypal/       # Replaced by PayPalGateway
 │
 ├── assets/
 │   ├── css/
@@ -208,6 +230,9 @@ $isValid = wpdmpp_plugin()->coupon()->validateCoupon('SAVE20', $total, $items);
 | MetaboxService | `WPDMPP\Admin\Metabox\MetaboxService` | Package edit metaboxes (admin only) |
 | SettingsService | `WPDMPP\Admin\Settings\SettingsService` | Settings tabs and pages (admin only) |
 | RestApi | `WPDMPP\Api\RestApi` | REST API registration |
+| MiniCartService | `WPDMPP\Cart\MiniCart\MiniCartService` | Mini cart widget + REST settings |
+| PayoutService | `WPDMPP\Payout\PayoutService` | Seller payout management |
+| ShortcodeService | `WPDMPP\Shortcode\ShortcodeService` | Frontend shortcodes |
 
 ### REST API Endpoints
 
@@ -658,21 +683,72 @@ Enable `TestPay` gateway in development for testing checkout flow:
 
 ### Legacy to New Architecture
 
-The new architecture coexists with legacy code. The system uses the new classes when available:
+The new architecture coexists with legacy code. The Plugin class initializes all new services:
 
 ```php
-// In main plugin file
+// In main plugin file (no legacy fallback needed since Feb 2026)
 if (class_exists('\WPDMPP\Core\Plugin')) {
     \WPDMPP\Core\Plugin::instance()->init();
-} else {
-    // Fallback to legacy
-    include_once "includes/libs/CheckoutAPI.php";
 }
 ```
 
-### Deprecated Files
+### Legacy Cleanup Status (February 2026)
 
-Files in `includes/libs/payment-methods/` are being replaced by `src/Payment/Gateways/`. The legacy files will be removed in a future version.
+**Files moved to `trash/` folder (safe to remove):**
+| File | Reason | Replacement |
+|------|--------|-------------|
+| `CheckoutAPI.php` | `init()` was empty, fallback never reached | `Plugin::init()` |
+| `MiniCartAPI.php` | REST routes migrated | `MiniCartService::registerSettingsRoutes()` |
+| `SellerDashboard.php` | Empty bridge, not instantiated | `ShortcodeService` |
+| `payout-methods/PayPal.php` | Tiny bridge file | `PayoutService` |
+| `payout-methods/Payoneer.php` | Tiny bridge file | `PayoutService` |
+| `CustomActions.php` | 30 methods distributed to domain admin services | `OrderAdminService`, `PayoutAdminService`, `CustomerAdminService`, `LogAdminService`, `Payment.php`, `cart-functions.php` |
+
+**Files deleted (dead code):**
+| File | Reason |
+|------|--------|
+| `includes/menus/templates/note-templates.php` | Hooks were commented out; replaced by Vue.js in `order-notes.php` |
+
+**Dead methods removed from `CustomActions.php` before migration:**
+| Method | Reason |
+|--------|--------|
+| `verifyLicense()` | Not registered, not called from templates |
+| `saveCart()` | Not registered, not called from templates |
+| `getLicenseDetails()` | Not registered, not called from templates |
+| `dieJson()` | Helper, not called |
+| `getOrder()` | Helper, only used by dead `getLicenseDetails()` |
+
+**Payment method migration completed (February 2026):**
+
+All checkout callsites have been migrated to use `PaymentService` via bridge methods in `Payment.php`:
+- `processCheckout()` → routes to `PaymentService::processPayment()`
+- `getCheckoutButton()` → routes to `PayPalGateway::renderCheckoutButton()` or `getCheckoutFields()`
+- `needsBillingForm()` → uses global billing/tax settings
+- `getGatewayCheckoutForm()` → routes to `getCheckoutFields()`
+
+Legacy payment method files moved to `trash/payment-methods-{Cash,Cheque,TestPay,Paypal}/`.
+
+**CustomActions.php migration completed (February 2026):**
+
+The monolithic `CustomActions.php` (800 lines, 30 methods) was decomposed into domain-specific admin services:
+
+| Target Service | Methods | AJAX Actions |
+|---------------|---------|--------------|
+| `OrderAdminService` | 15 | `wpdmpp_add_refund`, `wpdmpp_update_order_status`, `wpdmpp_update_payment_method`, `wpdmpp_update_payment_status`, `wpdmpp_add_order_note`, `wpdmpp_order_confirmation_email`, `wpdmpp_change_transection_id`, `wpdmpp_updateOrderExpiryDate`, `delete_renew_entry`, `wpdmpp_updateOrderRenews`, `wpdmpp_edit_order`, `wpdmpp_admin_save_custom_order`, `wpdmpp_download_hostory`, `wpdmpp_acr_activity_log`, `wpdmpp_admin_cart_html`, `wpdmpp_empty_cart`, `wpdmpp_after_addtocart` |
+| `PayoutAdminService` | 2 | `wpdmpp_change_payout_status`, `wpdmpp_payout_settings` |
+| `CustomerAdminService` | 1 | `wpdmpp_recalculateCustomerValue` |
+| `LogAdminService` (new) | 3 | `wpdmpp_clear_logs`, `wpdmpp_view_log`, `wpdmpp_download_log` |
+| `Payment.php` | 1 | `wpdmpp_payment_intent` (payNow) |
+| `cart-functions.php` | 1 | `wpdmpp_load_buynow_button` + `nopriv` |
+
+**Key change:** The `wpdmpp_async_request` dynamic dispatcher was removed. Previously, some admin AJAX calls used `action=wpdmpp_async_request&execute=methodName`, which routed through a whitelist. Four operations (`updateOS`, `updatePM`, `updatePS`, `orderConfirmationEmail`) were broken because they weren't in the whitelist. All operations now use direct `wp_ajax_*` hooks.
+
+**Template updates for the migration:**
+- `src/Admin/Order/views/view-order.php` — 5 JS AJAX calls updated from `wpdmpp_async_request` to direct action hooks
+- `src/Admin/Order/views/order-notes.php` — Form action changed to `wpdmpp_add_order_note`
+- `templates/partials/order-notes.php` — Form action changed to `wpdmpp_add_order_note`
+
+All services are registered in `Plugin.php::initAdminServices()` via `register()` pattern with `$registered` flag to prevent double-registration.
 
 ---
 

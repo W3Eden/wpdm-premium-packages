@@ -92,7 +92,10 @@ class MiniCartService {
 
         $this->registered = true;
 
-        // Skip if not enabled
+        // Register admin REST routes for settings
+        add_action('rest_api_init', [$this, 'registerSettingsRoutes']);
+
+        // Skip frontend hooks if not enabled
         if (!$this->isEnabled()) {
             return;
         }
@@ -108,6 +111,60 @@ class MiniCartService {
 
         // Register shortcode
         add_shortcode('wpdmpp_mini_cart', [$this, 'shortcode']);
+    }
+
+    /**
+     * Register REST API routes for mini cart settings (admin)
+     */
+    public function registerSettingsRoutes(): void {
+        $namespace = 'wpdmpp/v1';
+
+        register_rest_route($namespace, '/mini-cart/settings', [
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => [$this, 'restGetSettings'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
+        register_rest_route($namespace, '/mini-cart/settings', [
+            'methods' => \WP_REST_Server::EDITABLE,
+            'callback' => [$this, 'restUpdateSettings'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+    }
+
+    /**
+     * REST: Get mini cart settings
+     *
+     * @return \WP_REST_Response
+     */
+    public function restGetSettings(): \WP_REST_Response {
+        return new \WP_REST_Response([
+            'success' => true,
+            'data' => $this->getSettings(),
+        ], 200);
+    }
+
+    /**
+     * REST: Update mini cart settings
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function restUpdateSettings(\WP_REST_Request $request): \WP_REST_Response {
+        $settings = $request->get_json_params();
+        $result = $this->saveSettings($settings);
+
+        return new \WP_REST_Response([
+            'success' => $result,
+            'message' => $result
+                ? __('Settings saved.', 'wpdm-premium-packages')
+                : __('Failed to save settings.', 'wpdm-premium-packages'),
+            'data' => $this->getSettings(),
+        ], $result ? 200 : 500);
     }
 
     /**

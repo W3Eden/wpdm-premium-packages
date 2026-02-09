@@ -1010,14 +1010,17 @@ function wpdmpp_pay_now($post_data){
     $order = new \WPDMPP\Libs\Order();
     $corder = $order->GetOrder($post_data['order_id']);
     $payment = new \WPDMPP\Libs\Payment();
-    if(!isset($post_data['payment_method']) || $post_data['payment_method']=='')  $post_data['payment_method'] = $corder->payment_method;
-    $post_data['payment_method'] = $post_data['payment_method']?$post_data['payment_method']:'PayPal';
-    $payment->InitiateProcessor($post_data['payment_method']);
-    $payment->Processor->OrderTitle = 'WPMP Order# '.$corder->order_id;
-    $payment->Processor->InvoiceNo = $corder->order_id;
-    $payment->Processor->Custom = $corder->order_id;
-    $payment->Processor->Amount = number_format($corder->total,2,".","");
-    echo $payment->Processor->ShowPaymentForm(1);
+    $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->payment_method ?: 'Paypal');
+
+    $result = $payment->processCheckout($method, [
+        'order_id'    => $corder->order_id,
+        'order_title' => 'WPMP Order# ' . $corder->order_id,
+        'amount'      => number_format($corder->total, 2, ".", ""),
+    ]);
+
+    if (!empty($result['redirect'])) {
+        wpdmpp_js_redirect($result['redirect']);
+    }
 }
 
 function wpdmpp_process_order(){
@@ -1355,3 +1358,21 @@ function wpdmpp_array_diff($a, $b){
         return true;
     }
 }
+
+/**
+ * Render buy-now button via AJAX
+ *
+ * Migrated from CustomActions::buyNowButton()
+ * Registered for both logged-in and non-logged-in users.
+ */
+function wpdmpp_buy_now_button() {
+    $product_id = wpdm_query_var('pid', 'int');
+    $license = wpdm_query_var('license', 'txt');
+    $product = new \WPDMPP\Libs\Product($product_id);
+    $price = $product->getLicensePrice($license);
+    $params = array('title' => __('Buy Now', WPDMPP_TEXT_DOMAIN));
+    include wpdm_tpl_path("add-to-cart/buy-now.php", WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
+    wp_die();
+}
+add_action('wp_ajax_wpdmpp_load_buynow_button', 'wpdmpp_buy_now_button');
+add_action('wp_ajax_nopriv_wpdmpp_load_buynow_button', 'wpdmpp_buy_now_button');

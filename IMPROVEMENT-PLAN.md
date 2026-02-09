@@ -2,8 +2,8 @@
 
 **Version:** 6.2.0 → 7.0.0
 **Created:** 2026-01-15
-**Last Updated:** 2026-01-18
-**Status:** Phase 4 In Progress (Admin modules + GatewayFormBuilder complete)
+**Last Updated:** 2026-02-09
+**Status:** Phase 4 In Progress (Admin modules + GatewayFormBuilder + Legacy cleanup ~85% complete)
 
 ---
 
@@ -364,7 +364,7 @@ function getProductSalesData($pid, $uid = 0) {
 **Timeline:** 3-4 weeks
 **Priority:** MEDIUM
 **Release:** v7.0.0
-**Status:** 🔄 In Progress (Core + Admin modules + GatewayFormBuilder complete)
+**Status:** 🔄 In Progress (Core + Admin modules + GatewayFormBuilder + Legacy cleanup ~85%)
 
 ### 4.1 New Directory Structure ✅ IMPLEMENTED
 
@@ -443,12 +443,23 @@ function getProductSalesData($pid, $uid = 0) {
 │   │   └── Repository/
 │   │       └── DatabaseRepository.php  # Database storage
 │   │
-│   ├── Admin/                    # ✅ FULLY IMPLEMENTED (Jan 2026)
+│   ├── Admin/                    # ✅ FULLY IMPLEMENTED (Jan-Feb 2026)
 │   │   ├── Dashboard/           # Dashboard widgets (standalone, no legacy bridge needed)
 │   │   │   ├── WidgetInterface.php      # Widget contract
 │   │   │   ├── AbstractWidget.php       # Base widget class
 │   │   │   ├── DashboardService.php     # Widget orchestration
 │   │   │   └── Widgets/                 # Individual widgets
+│   │   ├── Order/               # Order admin AJAX handlers ✅ (Feb 2026)
+│   │   │   ├── OrderAdminService.php    # 15 AJAX handlers (order CRUD, status, notes, refunds)
+│   │   │   └── views/                   # Order admin templates
+│   │   ├── Payout/              # Payout admin AJAX handlers ✅ (Feb 2026)
+│   │   │   ├── PayoutAdminService.php   # 2 AJAX handlers (payout status, settings)
+│   │   │   └── views/                   # Payout admin templates
+│   │   ├── Customer/            # Customer admin AJAX handlers ✅ (Feb 2026)
+│   │   │   ├── CustomerAdminService.php # 1 AJAX handler (recalculate value)
+│   │   │   └── views/                   # Customer admin templates
+│   │   ├── Log/                 # Log admin AJAX handlers ✅ (Feb 2026) — NEW
+│   │   │   └── LogAdminService.php      # 3 AJAX handlers (clear, view, download)
 │   │   ├── Metabox/             # Package edit metaboxes
 │   │   │   └── MetaboxService.php       # Metabox orchestration
 │   │   └── Settings/            # Settings management
@@ -456,8 +467,16 @@ function getProductSalesData($pid, $uid = 0) {
 │   │
 │   └── Frontend/                 # 📋 Planned
 │
-├── includes/                     # Legacy code (optional for backwards compat)
-│   └── libs/                    # Existing classes (bridge pattern, now optional)
+├── includes/                     # Legacy bridge classes delegate to new services
+│   └── libs/                    # Bridge classes (Payment.php, Order.php, etc.)
+│
+├── trash/                        # Archived replaced files (Feb 2026)
+│   ├── CheckoutAPI.php          # Replaced by Plugin::init()
+│   ├── MiniCartAPI.php          # Routes migrated to MiniCartService
+│   ├── SellerDashboard.php      # Replaced by ShortcodeService
+│   ├── CustomActions.php        # Replaced by domain admin services (Feb 2026)
+│   ├── payout-methods/          # Replaced by PayoutService
+│   └── payment-methods-*/       # Replaced by PaymentService gateways
 │
 ├── templates/
 │   └── checkout-modern/         # Modern checkout templates ✅
@@ -703,6 +722,54 @@ class RestApi {
     }
 }
 ```
+
+### 4.5 Legacy Code Cleanup ✅ MOSTLY COMPLETE (Feb 2026)
+
+**Dead code removed:**
+- [x] `includes/menus/templates/note-templates.php` - deleted (hooks were commented out, Vue.js replacement exists)
+- [x] Removed dead methods `templatesMenu()` and `noteTemplates()` from `CustomActions.php`
+- [x] Removed commented-out hook registrations from `CustomActions.php`
+- [x] Deleted 5 dead methods from `CustomActions.php`: `verifyLicense()`, `saveCart()`, `getLicenseDetails()`, `dieJson()`, `getOrder()`
+- [x] Removed `wpdmpp_async_request()` dispatcher and `wpdmpp_ajax_payfront()` from main plugin file
+
+**Files moved to `trash/` folder:**
+- [x] `CheckoutAPI.php` - `init()` did nothing, fallback never reached
+- [x] `MiniCartAPI.php` - REST settings routes migrated to `MiniCartService`
+- [x] `SellerDashboard.php` - Empty bridge, not instantiated anywhere
+- [x] `payout-methods/PayPal.php` - Fully replaced by `PayoutService`
+- [x] `payout-methods/Payoneer.php` - Fully replaced by `PayoutService`
+- [x] `CustomActions.php` - All 30 methods distributed to domain admin services (Feb 2026)
+
+**Hook/include updates:**
+- [x] `hooks.php` - Updated to use `MiniCartService::getInstance()->getSettings()` instead of `MiniCartAPI::getDefaultSettings()`
+- [x] `wpdm-premium-packages.php` - Commented out includes for trashed files
+- [x] `wpdm-premium-packages.php` - Removed `wpdmpp_async_request` AJAX hook and dispatcher method
+- [x] `wpdm-premium-packages.php` - Removed `wpdmpp_ajax_payfront()` dead method
+- [x] `Withdraws.php` - Removed payout method file includes
+
+**Directories cleaned up:**
+- [x] `includes/menus/templates/` - Removed (empty after note-templates.php deleted)
+- [x] `includes/libs/payout-methods/` - Removed (empty after files moved to trash)
+
+**Legacy payment methods - COMPLETED (February 2026):**
+- [x] `payment-methods/Cash/Cash.php` - Moved to trash, replaced by `CashGateway`
+- [x] `payment-methods/Cheque/Cheque.php` - Moved to trash, replaced by `ChequeGateway`
+- [x] `payment-methods/TestPay/TestPay.php` - Moved to trash, replaced by `TestPayGateway`
+- [x] `payment-methods/Paypal/Paypal.php` - Moved to trash, replaced by `PayPalGateway`
+- [x] `includes/libs/payment-methods/` directory removed
+- All checkout callsites migrated to use `Payment::processCheckout()`, `getCheckoutButton()`, `needsBillingForm()`, `getGatewayCheckoutForm()` which delegate to `PaymentService`.
+
+**CustomActions.php migration - COMPLETED (February 2026):**
+- [x] `OrderAdminService` — 15 AJAX handlers (order CRUD, status, notes, refunds, cart HTML)
+- [x] `PayoutAdminService` — 2 AJAX handlers (change payout status, save payout settings)
+- [x] `CustomerAdminService` — 1 AJAX handler (recalculate customer value)
+- [x] `LogAdminService` — 3 AJAX handlers (clear logs, view log, download log) — **new service**
+- [x] `Payment.php` — `payNow()` moved here, uses `processCheckout()` / `getCheckoutButton()` bridge methods
+- [x] `cart-functions.php` — `buyNowButton()` as standalone function with `wp_ajax_nopriv_` hook
+- [x] Fixed 4 broken admin AJAX operations that were routed through whitelist-limited `wpdmpp_async_request` dispatcher
+- [x] Updated `view-order.php` — 5 JS AJAX calls changed from `wpdmpp_async_request` to direct action hooks
+- [x] Updated `order-notes.php` (admin + frontend) — form action changed to `wpdmpp_add_order_note`
+- [x] All new services registered in `Plugin.php::initAdminServices()` via `register()` pattern
 
 ---
 

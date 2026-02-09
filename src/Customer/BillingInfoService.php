@@ -591,9 +591,7 @@ class BillingInfoService {
      * @param int $userId User ID
      */
     private function removeCustomerRole(int $userId): void {
-        if (class_exists('\WPDMPP\Libs\User')) {
-            \WPDMPP\Libs\User::removeCustomer($userId);
-        } elseif (class_exists('\WPDMPP\Customer\CustomerService')) {
+        if (class_exists('\WPDMPP\Customer\CustomerService')) {
             CustomerService::getInstance()->removeCustomer($userId);
         }
     }

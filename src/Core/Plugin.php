@@ -24,6 +24,10 @@ use WPDMPP\Payment\PaymentService;
 use WPDMPP\Admin\Dashboard\DashboardService;
 use WPDMPP\Admin\Metabox\MetaboxService;
 use WPDMPP\Admin\Settings\SettingsService;
+use WPDMPP\Admin\Order\OrderAdminService;
+use WPDMPP\Admin\Payout\PayoutAdminService;
+use WPDMPP\Admin\Customer\CustomerAdminService;
+use WPDMPP\Admin\Log\LogAdminService;
 use WPDMPP\Core\CurrencyService;
 use WPDMPP\Core\Jobs\CronJobService;
 use WPDMPP\Frontend\ShortcodeService;
@@ -205,6 +209,11 @@ class Plugin {
             $this->container->singleton(SettingsService::class, function ($c) {
                 return SettingsService::getInstance();
             });
+
+            // Log Admin Service
+            $this->container->singleton(LogAdminService::class, function ($c) {
+                return LogAdminService::getInstance();
+            });
         }
 
         // Allow extensions to register services
@@ -247,6 +256,22 @@ class Plugin {
         // Register settings hooks
         $settingsService = $this->container->get(SettingsService::class);
         $settingsService->register();
+
+        // Register order admin AJAX handlers
+        $orderAdmin = OrderAdminService::getInstance();
+        $orderAdmin->register();
+
+        // Register payout admin AJAX handlers
+        $payoutAdmin = PayoutAdminService::getInstance();
+        $payoutAdmin->register();
+
+        // Register customer admin AJAX handlers
+        $customerAdmin = CustomerAdminService::getInstance();
+        $customerAdmin->register();
+
+        // Register log admin AJAX handlers
+        $logAdmin = $this->container->get(LogAdminService::class);
+        $logAdmin->register();
 
         // Handle cache clearing via URL parameter
         add_action('admin_init', [$this, 'handleCacheClear']);

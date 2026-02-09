@@ -53,7 +53,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
     </div>
     <form method="post" id="post-order-note">
 	    <?php wp_nonce_field(WPDM_PUB_NONCE, 'wpdmppasyncrequest'); ?>
-        <input type="hidden" name="execute" value="AddNote"/>
+        <input type="hidden" name="action" value="wpdmpp_add_order_note"/>
         <input type="hidden" name="order_id" value="<?php echo $order->order_id; ?>"/>
         <div class="card card-default dashboard-panel mt-3">
             <textarea required id="order-note" name="note" class="form-control"
@@ -226,7 +226,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
             $('#post-order-note').submit(function () {
                 $('#add-note-button').html('<i class="fa fa-spinner fa-spin"></i> <?php _e('Adding...', 'wpdm-premium-packages'); ?>');
                 $(this).ajaxSubmit({
-                    url: '<?php echo admin_url('/admin-ajax.php?action=wpdmpp_async_request'); ?>',
+                    url: '<?php echo admin_url('/admin-ajax.php'); ?>',
                     success: function (res) {
                         $('#add-note-button').html('<i class="fa fa-plus-circle"></i> <?php _e('Add Note', 'wpdm-premium-packages'); ?>');
                         $('#filelist').html("");

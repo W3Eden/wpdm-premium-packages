@@ -36,10 +36,6 @@ class Withdraws
      */
     function __construct()
     {
-        // Include legacy payout methods for backward compatibility
-        include_once WPDMPP_BASE_DIR . 'includes/libs/payout-methods/PayPal.php';
-        include_once WPDMPP_BASE_DIR . 'includes/libs/payout-methods/Payoneer.php';
-
         // Register the new service
         self::service()->register();
     }

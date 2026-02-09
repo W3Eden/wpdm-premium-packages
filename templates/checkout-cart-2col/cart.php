@@ -19,6 +19,12 @@ $guest_checkout         = ( isset($settings['guest_checkout']) && $settings['gue
 $login_required         = ! is_user_logged_in() && $guest_checkout == 0 ? true : false;
 $wpdm_template          = new \WPDM\__\Template();
 
+// Cart totals and coupon data for cart templates
+$cart_coupon            = wpdmpp_get_cart_coupon();
+$cart_coupon_discount   = is_array($cart_coupon) && isset($cart_coupon['discount']) ? (float) $cart_coupon['discount'] : 0;
+$cart_tax               = wpdmpp_get_cart_tax();
+$cart_total_with_tax    = wpdmpp_get_cart_total();
+
 if ( is_array( $cart_data ) && count( $cart_data ) > 0 ) { ?>
 
     <div class="w3eden">
