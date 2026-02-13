@@ -61,7 +61,8 @@ class CouponAdminService
                 break;
 
             case 'edit_coupon':
-                $coupon = \WPDMPP\Libs\CouponCodes::get(wpdm_query_var('ID', 'int'));
+                $couponEntity = \WPDMPP\Coupon\CouponService::getInstance()->findById(wpdm_query_var('ID', 'int'));
+                $coupon = $couponEntity ? (object) $couponEntity->toDatabase() : null;
                 $this->includeView('new-coupon', compact('coupon'));
                 break;
 

@@ -293,10 +293,9 @@ class OrderService {
             }
         } else {
             // Add user as customer
-            if (class_exists('\WPDMPP\Libs\User')) {
-                \WPDMPP\Libs\User::addCustomer($order->getUserId());
-                \WPDMPP\Libs\User::processActiveRoles($order->getUserId());
-            }
+            $customerService = \WPDMPP\Customer\CustomerService::getInstance();
+            $customerService->addCustomer($order->getUserId());
+            $customerService->processActiveRoles($order->getUserId());
         }
 
         // Check if this is a renewal
@@ -335,11 +334,8 @@ class OrderService {
         $couponCode = $order->getCouponCode();
         $couponDiscount = $order->getCouponDiscount();
 
-        if ($couponDiscount > 0 && !empty($couponCode) && class_exists('\WPDMPP\Libs\CouponCodes')) {
-            \WPDMPP\Libs\CouponCodes::increase_coupon_usage_count([
-                'coupon_code' => $couponCode,
-                'coupon_discount' => $couponDiscount,
-            ]);
+        if ($couponDiscount > 0 && !empty($couponCode)) {
+            \WPDMPP\Coupon\CouponService::getInstance()->incrementUsage($couponCode);
         }
 
         // Send emails

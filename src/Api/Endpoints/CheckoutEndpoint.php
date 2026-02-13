@@ -18,7 +18,6 @@ namespace WPDMPP\Api\Endpoints;
 
 use WPDMPP\Api\RestApi;
 use WPDMPP\Libs\Order;
-use WPDMPP\Libs\Payment;
 use WPDMPP\Libs\Logger;
 use WPDMPP\Payment\PaymentService;
 use WPDMPP\Payment\Gateways\PayPalGateway;
@@ -369,17 +368,8 @@ class CheckoutEndpoint {
         $order_total = \wpdmpp_get_cart_total();
 
         try {
-            // Try new gateway system first
-            if (class_exists(PayPalGateway::class)) {
-                $paypal = new PayPalGateway();
-                $paypal_order = $paypal->createOrder((int) $order_id, (float) $order_total);
-            } elseif (class_exists('WPDMPP\Libs\PaymentMethods\Paypal')) {
-                // Fallback to legacy gateway
-                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
-                $paypal_order = $paypal->createPayPalOrder($order_id, $order_total);
-            } else {
-                return RestApi::error(__('PayPal is not available.', 'wpdm-premium-packages'), 500);
-            }
+            $paypal = new PayPalGateway();
+            $paypal_order = $paypal->createOrder((int) $order_id, (float) $order_total);
 
             if (isset($paypal_order['id'])) {
                 // Store PayPal order ID in local order meta
@@ -423,17 +413,8 @@ class CheckoutEndpoint {
         }
 
         try {
-            // Try new gateway system first
-            if (class_exists(PayPalGateway::class)) {
-                $paypal = new PayPalGateway();
-                $capture_result = $paypal->captureOrder($paypal_order_id);
-            } elseif (class_exists('WPDMPP\Libs\PaymentMethods\Paypal')) {
-                // Fallback to legacy gateway
-                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
-                $capture_result = $paypal->capturePayPalOrder($paypal_order_id);
-            } else {
-                return RestApi::error(__('PayPal is not available.', 'wpdm-premium-packages'), 500);
-            }
+            $paypal = new PayPalGateway();
+            $capture_result = $paypal->captureOrder($paypal_order_id);
 
             if (isset($capture_result['status']) && $capture_result['status'] === 'COMPLETED') {
                 // Get capture ID
@@ -508,35 +489,22 @@ class CheckoutEndpoint {
      * @return array
      */
     private function formatPaymentMethods(): array {
-        $payment = new \WPDMPP\Libs\Payment();
-        $methods = $payment->getPaymentMethods(true);
-        $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
+        $service = PaymentService::instance();
+        $gateways = $service->getGateways(true);
         $formatted = [];
 
-        foreach ($methods as $method_id) {
-            $method_class = 'WPDMPP\\Libs\\PaymentMethods\\' . $method_id;
-
-            if (!class_exists($method_class)) {
-                continue;
-            }
-
-            $instance = new $method_class();
-            $method_title = isset($settings[$method_id]['title']) && $settings[$method_id]['title']
-                ? $settings[$method_id]['title']
-                : $instance->GatewayName;
-
+        foreach ($gateways as $gateway) {
+            $settingsKey = $gateway->getSettingsKey();
             $method_data = [
-                'id' => $method_id,
-                'name' => $method_title,
-                'description' => $instance->GatewayDescription ?? '',
-                'logo' => $payment->getLogo($method_id),
+                'id' => $settingsKey,
+                'name' => get_wpdmpp_option($settingsKey . '/title', '') ?: $gateway->getTitle(),
+                'description' => $gateway->getDescription(),
+                'logo' => $gateway->getIcon(),
             ];
 
-            // Add PayPal-specific data
-            if ($method_id === 'Paypal' && class_exists('WPDMPP\\Libs\\PaymentMethods\\Paypal')) {
-                $paypal = new \WPDMPP\Libs\PaymentMethods\Paypal();
-                $method_data['client_id'] = $paypal->ClientID ?? '';
-                $method_data['mode'] = $paypal->PayPalMode ?? 'sandbox';
+            if ($gateway->getId() === 'paypal') {
+                $method_data['client_id'] = method_exists($gateway, 'getClientId') ? $gateway->getClientId() : '';
+                $method_data['mode'] = method_exists($gateway, 'getMode') ? $gateway->getMode() : 'sandbox';
                 $method_data['currency'] = \wpdmpp_currency_code();
             }
 

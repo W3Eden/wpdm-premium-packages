@@ -1,329 +1,348 @@
 <?php
+/**
+ * Legacy Payment Class
+ *
+ * Provides backward compatibility bridge to new PaymentService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Payment\PaymentService instead
+ */
+
 namespace WPDMPP\Libs;
 
-// Exit if accessed directly
-use WPDM\AssetManager\AssetManager;
 use WPDMPP\Payment\PaymentService;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
-use WPDMPP\Libs\Logger;
-
-class Payment{
-
-    public $Processor;
-	public $methodID;
-
-	public $GatewayName = '';
-
+class Payment
+{
     /**
-     * New payment service instance
+     * Current payment processor
      *
-     * @var PaymentService|null
+     * @var object|null
      */
-    private ?PaymentService $paymentService = null;
-
-    function __construct(){
-        // Initialize new payment service if available
-        if (class_exists(PaymentService::class)) {
-            $this->paymentService = PaymentService::instance();
-        }
-    }
-
-	function actions() {
-		add_action("init", [$this, 'webHookListener']);
-		add_action("wp_ajax_wpdmpp_create_pmwebhook", [$this, 'createWebHook']);
-	}
-
-	function webHookListener(){
-		if(isset($_REQUEST['pmwebhook'])) {
-			$gateway = wpdm_query_var('pmwebhook', 'username');
-			$payload = file_get_contents('php://input');
-			$payload = json_decode($payload, true);
-
-			Logger::payment( $gateway, 'Incoming webhook request', [
-				'has_payload' => ! empty( $payload ),
-			] );
-
-			// Try new gateway system first
-			if ($this->paymentService) {
-				$newGateway = $this->paymentService->getGateway(strtolower($gateway));
-				if ($newGateway && $newGateway->supports('webhooks')) {
-					$result = $this->paymentService->handleWebhook(strtolower($gateway));
-					if ($result['success']) {
-						wp_send_json($result);
-						return;
-					}
-				}
-			}
-
-			// Fallback to legacy gateway
-			$class = "\\WPDMPP\\Libs\\PaymentMethods\\".$gateway;
-			if(class_exists($class) && method_exists($class, "handleWebHook")) {
-				(new $class())->handleWebHook($payload);
-			} else {
-				Logger::error( 'Payment webhook handler not found', [
-					'gateway' => $gateway,
-					'class'   => $class,
-				] );
-			}
-		}
-	}
-
-	function createWebHook(){
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( __( 'Permission denied', 'wpdm-premium-packages' ) );
-		}
-		if(isset($_REQUEST['pm'])) {
-			$class = "\\WPDMPP\\Libs\\PaymentMethods\\".wpdm_query_var('pm', 'username');
-			if(class_exists($class) && method_exists($class, "createWebHook")) {
-				$response = (new $class())->createWebHook();
-				if($response['success'] ) {
-					wp_die( '<i class="fa fa-check-double"></i> ' . esc_html__( 'WebHook Created Successfully', 'wpdm-premium-packages' ) );
-				}
-			}
-		}
-	}
-
-    function initiateProcessor($methodID){
-        //$MethodClass = $MethodID;
-	    $this->methodID = $methodID;
-        $MethodClass = 'WPDMPP\Libs\PaymentMethods\\'.$methodID;
-        if(!class_exists($MethodClass)) wp_die( '<span class="label label-danger">' . esc_html__( 'Payment method is not active!', 'wpdm-premium-packages' ) . '</span>' );
-        $this->Processor = new $MethodClass();
-    }
-
-	function getMethod($className)
-	{
-		$MethodClass = '\WPDMPP\Libs\PaymentMethods\\'.$className;
-		$this->GatewayName = str_replace("WPDM_", "", $className) . ' [disabled]';
-		if(!class_exists($MethodClass)) return $this;
-		return new $MethodClass();
-	}
-
-    function processPayment(){
-
-    }
-
-    function getPaymentMethods($activeOnly = false) {
-	    global $payment_methods;
-	    $settings           = maybe_unserialize(get_option('_wpdmpp_settings'));
-	    $payment_methods    = apply_filters('payment_method', $payment_methods);
-	    $payment_methods    = isset($settings['pmorders']) && count($settings['pmorders']) == count($payment_methods) ? $settings['pmorders'] : $payment_methods;
-		if($activeOnly) {
-			$active_pms = [];
-			foreach($payment_methods as $pm) {
-				$enabled = wpdm_valueof($settings, "{$pm}/enabled", 0, "int");
-				if($enabled) $active_pms[] = $pm;
-			}
-			$payment_methods = $active_pms;
-		}
-		return $payment_methods;
-    }
-
-	function isPaymentMethodActive( $name ) {
-		$activeMethods = $this->getPaymentMethods(true);
-		$name = str_replace("WPDMPP\\Libs\\PaymentMethods\\", "", $name);
-		return in_array($name, $activeMethods);
-	}
-
-    function countMethods(){
-         return count($this->getPaymentMethods());
-    }
-
-    function PaymentMethodDropDown(){
-        $methods = $this->getPaymentMethods();
-        $html = "";
-        if(count($methods) > 1){
-            foreach($methods as $method){
-                $html .= "<option value='{$method['class_name']}'>{$method['title']}</option>\r\n";
-            }
-        }
-        return $html;
-    }
+    public $Processor;
 
     /**
-     * Return credit card type if number is valid
-     * @return string
-     * @param $number string
-     **/
-    public static function cardType($number)
-    {
-        $number=preg_replace('/[^\d]/','',$number);
-        if (preg_match('/^3[47][0-9]{13}$/',$number))
-        {
-            return 'AMEX';
-        }
-        elseif (preg_match('/^3(?:0[0-5]|[68][0-9])[0-9]{11}$/',$number))
-        {
-            return 'DINERS';
-        }
-        elseif (preg_match('/^6(?:011|5[0-9][0-9])[0-9]{12}$/',$number))
-        {
-            return 'DISCOVER';
-        }
-        elseif (preg_match('/^(?:2131|1800|35\d{3})\d{11}$/',$number))
-        {
-            return 'JCB';
-        }
-        elseif (preg_match('/^5[1-5][0-9]{14}$/',$number))
-        {
-            return 'MASTERCARD';
-        }
-        elseif (preg_match('/^4[0-9]{12}(?:[0-9]{3})?$/',$number))
-        {
-            return 'VISA';
-        }
-        else
-        {
-            return 'Unknown';
-        }
-    }
-
-
-    static function GateWaySettings($gateway){
-        if(!is_object($gateway)) $gateway = new $gateway();
-        $options  = $gateway->ConfigOptions();
-
-        // Retrieve Payment Gateway classname withount namespace
-        $gateway_class = new \ReflectionClass($gateway);
-        $class_shortname = $gateway_class->getShortName();
-
-        $enabled['Enable'] = array(
-            'name'          =>      '_wpdmpp_settings['.$class_shortname.'][enabled]',
-            'id'            =>      'enable_'.$class_shortname,
-			'class'         =>      'pm-status-select',
-            'label'         =>      __("Status","wpdm-premium-packages"),
-            'type'          =>      'select',
-            'options'         =>      ['Disabled', 'Enabled', 'Enabled For Admin Only'],
-            'selected'       =>      get_wpdmpp_option($class_shortname.'/enabled',0)
-        );
-
-        $enabled['GatewayTitle'] = array(
-            'name'          =>      '_wpdmpp_settings['.$class_shortname.'][title]',
-            'id'            =>      'title_'.$class_shortname,
-            'label'         =>      __("Title","wpdm-premium-packages"),
-            'type'          =>      'text',
-            'value'         =>      get_wpdmpp_option($class_shortname.'/title', $gateway->GatewayName)
-        );
-
-
-        $options = array_merge($enabled, $options);
-        foreach($options as $id => $option){
-            if(!isset($option['id']))
-                $option['name'] = '_wpdmpp_settings['.$class_shortname.']['.$id.']';
-            if(!isset($option['id']))
-                $option['id'] = $id;
-            $options[$id] = $option;
-        }
-
-        $connection_tester = method_exists($gateway, 'testConnection') ? $gateway->testConnection() : '';
-
-        return wpdm_option_page($options).$connection_tester;
-    }
-
-	function getLogo( $name ) {
-		$name = str_replace(["wpdmpp_", "wpdm_"], "", strtolower($name));
-		if(file_exists(WPDMPP_BASE_DIR.'assets/images/'.$name.'.png')) {
-			return WPDMPP_BASE_URL.'assets/images/'.$name.'.png';
-		} else
-			return WPDMPP_BASE_URL.'assets/images/payment.png';
-	}
-
-    function getMonthOptions(){
-        return
-            '<option value="01">January</option>\r\n'.
-            '<option value="02">February</option>\r\n'.
-            '<option value="03">March</option>\r\n'.
-            '<option value="04">April</option>\r\n'.
-            '<option value="05">May</option>\r\n'.
-            '<option value="06">June</option>\r\n'.
-            '<option value="07">July</option>\r\n'.
-            '<option value="08">August</option>\r\n'.
-            '<option value="09">September</option>\r\n'.
-            '<option value="10">October</option>\r\n'.
-            '<option value="11">November</option>\r\n'.
-            '<option value="12">December</option>\r\n';
-    }
-
-    function getYearOptions(){
-        $start = wp_date("Y");
-        $fin = $start + 25;
-        $options = "";
-        for($i=$start; $i<$fin; $i++){
-            $options .='<option value="'.$i.'>'.$i.'</option>\r\n';
-        }
-        return $options;
-    }
+     * Gateway name (for fallback when method class not found)
+     *
+     * @var string
+     */
+    public $GatewayName = '';
 
     /**
-     * Get the new payment service instance
+     * Get the new PaymentService instance
      *
      * @return PaymentService|null
      */
-    public function getPaymentService(): ?PaymentService {
-        return $this->paymentService;
-    }
-
-    /**
-     * Get a gateway from the new system
-     *
-     * @param string $gatewayId Gateway ID
-     * @return \WPDMPP\Payment\PaymentGatewayInterface|null
-     */
-    public function getNewGateway(string $gatewayId) {
-        if (!$this->paymentService) {
-            return null;
+    public static function service(): ?PaymentService
+    {
+        if (class_exists(PaymentService::class)) {
+            return PaymentService::instance();
         }
-        return $this->paymentService->getGateway($gatewayId);
+        return null;
     }
 
     /**
-     * Process payment using new gateway system
-     *
-     * @param string $gatewayId Gateway ID
-     * @param array $orderData Order data
-     * @return array Result
+     * Register payment actions
      */
-    public function processWithNewGateway(string $gatewayId, array $orderData): array {
-        if (!$this->paymentService) {
-            return [
-                'success' => false,
-                'message' => __('Payment service not available.', 'wpdm-premium-packages'),
-            ];
-        }
-        return $this->paymentService->processPayment($gatewayId, $orderData);
+    public function actions(): void
+    {
+        add_action('init', [$this, 'webHookListener']);
+        add_action('wp_ajax_wpdmpp_payment_intent', [$this, 'payNow']);
     }
 
     /**
-     * Get available gateways from new system for checkout
+     * Handle webhook requests
+     */
+    public function webHookListener(): void
+    {
+        $paymentMethod = wpdm_query_var('wpdmpp_payment', 'txt');
+        if (!$paymentMethod) {
+            return;
+        }
+
+        $service = self::service();
+        if ($service) {
+            $gateway = $service->getGateway($paymentMethod);
+            if ($gateway && method_exists($gateway, 'handleWebhook')) {
+                $gateway->handleWebhook();
+                return;
+            }
+        }
+
+        // Fallback to legacy gateway
+        $this->initiateProcessor($paymentMethod);
+        if ($this->Processor && method_exists($this->Processor, 'Validate')) {
+            $this->Processor->Validate();
+        }
+    }
+
+    /**
+     * Get available payment methods
      *
+     * @param bool $enabledOnly
      * @return array
      */
-    public function getCheckoutGateways(): array {
-        if (!$this->paymentService) {
-            return [];
+    public function getPaymentMethods($enabledOnly = false): array
+    {
+        $methods = ['Paypal', 'Cash', 'Cheque', 'TestPay'];
+        $methods = apply_filters('wpdmpp_payment_methods', $methods);
+
+        if (!$enabledOnly) {
+            return $methods;
         }
-        return $this->paymentService->getCheckoutOptions();
+
+        $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
+        $enabled = [];
+
+        foreach ($methods as $method) {
+            $status = $settings[$method]['enabled'] ?? 0;
+            if ($status == 1 || ($status == 2 && current_user_can('manage_options'))) {
+                $enabled[] = $method;
+            }
+        }
+
+        return $enabled;
     }
-}
 
+    /**
+     * Initialize payment processor
+     *
+     * @param string $method
+     */
+    public function initiateProcessor($method): void
+    {
+        $class = 'WPDMPP\\Libs\\PaymentMethods\\' . $method;
+        if (class_exists($class)) {
+            $this->Processor = new $class();
+        }
+    }
 
-class CommonVars{
-    var $Currency = 'USD';
-    var $OrderTitle;
-    var $Amount;
-    var $InvoiceNo;
-    var $OrderID;
-    var $Settings;
-    var $VerificationError;
-	var $GatewayName;
-	var $URL;
+    /**
+     * Get payment method instance
+     *
+     * @param string $className Payment method class name
+     * @return object Payment method instance or $this with fallback GatewayName
+     */
+    public function getMethod($className)
+    {
+        // Try new PaymentService first
+        $service = self::service();
+        if ($service) {
+            $gateway = $service->getGateway(strtolower($className));
+            if ($gateway) {
+                // Create a simple object with GatewayName for template compatibility
+                $obj = new \stdClass();
+                $obj->GatewayName = $gateway->getTitle();
+                return $obj;
+            }
+        }
 
-	function getName()
-	{
-		return $this->GatewayName;
-	}
+        // Try legacy payment method class
+        $methodClass = '\\WPDMPP\\Libs\\PaymentMethods\\' . $className;
+        $this->GatewayName = str_replace("WPDM_", "", $className) . ' [disabled]';
+
+        if (!class_exists($methodClass)) {
+            return $this;
+        }
+
+        return new $methodClass();
+    }
+
+    /**
+     * Get gateway logo URL
+     *
+     * @param string $method
+     * @return string
+     */
+    public function getLogo($method): string
+    {
+        $service = self::service();
+        if ($service) {
+            $gateway = $service->getGateway($method);
+            if ($gateway && method_exists($gateway, 'getLogo')) {
+                return $gateway->getLogo();
+            }
+        }
+
+        $logos = [
+            'Paypal' => WPDMPP_BASE_URL . 'assets/images/paypal-logo.svg',
+            'Cash' => WPDMPP_BASE_URL . 'assets/images/cash-logo.svg',
+            'Cheque' => WPDMPP_BASE_URL . 'assets/images/cheque-logo.svg',
+            'TestPay' => WPDMPP_BASE_URL . 'assets/images/test-logo.svg',
+        ];
+
+        return $logos[$method] ?? '';
+    }
+
+    /**
+     * Process payment
+     *
+     * @param string $method
+     * @param array  $orderData
+     * @return array
+     */
+    public function processPayment($method, $orderData): array
+    {
+        $service = self::service();
+        if ($service) {
+            return $service->processPayment($method, $orderData);
+        }
+
+        $this->initiateProcessor($method);
+        if (!$this->Processor) {
+            return ['success' => false, 'message' => 'Payment method not available'];
+        }
+
+        if (method_exists($this->Processor, 'processPayment')) {
+            return $this->Processor->processPayment($orderData);
+        }
+
+        return ['success' => false, 'message' => 'Payment processing not supported'];
+    }
+
+    /**
+     * Process checkout for an order via new PaymentService
+     *
+     * @param string $method Payment method name (e.g. 'Paypal', 'Cash')
+     * @param array $orderData Order data with keys: order_id, order_title, amount, billing, is_renewal
+     * @return array ['success'=>bool, 'redirect'=>string, 'message'=>string]
+     */
+    public function processCheckout(string $method, array $orderData): array
+    {
+        $service = self::service();
+        if ($service) {
+            return $service->processPayment(strtolower($method), $orderData);
+        }
+
+        return ['success' => false, 'message' => __('Payment method not available.', 'wpdm-premium-packages')];
+    }
+
+    /**
+     * Get checkout button HTML (Smart Buttons for PayPal, checkout fields for others)
+     *
+     * @param string $method Payment method name
+     * @param string $orderId Optional order ID (for pay-now context)
+     * @return string HTML for checkout button, empty string for default button
+     */
+    public function getCheckoutButton(string $method, string $orderId = ''): string
+    {
+        $service = self::service();
+        if (!$service) {
+            return '';
+        }
+
+        $gateway = $service->getGateway(strtolower($method));
+        if (!$gateway) {
+            return '';
+        }
+
+        // PayPal uses Smart Buttons via renderCheckoutButton()
+        if (strtolower($method) === 'paypal' && method_exists($gateway, 'renderCheckoutButton')) {
+            $amount = 0;
+            if ($orderId) {
+                $order = new Order($orderId);
+                $amount = (float) $order->total;
+            }
+            $result = $gateway->renderCheckoutButton($orderId, $amount);
+            if ($result !== '') {
+                return $result;
+            }
+        }
+
+        // Other gateways: return checkout fields if any
+        return $gateway->getCheckoutFields();
+    }
+
+    /**
+     * Check if billing form is required for a gateway
+     *
+     * @param string $method Payment method name
+     * @return bool
+     */
+    public function needsBillingForm(string $method): bool
+    {
+        return get_wpdmpp_option('billing_address') == 1 || wpdmpp_tax_active();
+    }
+
+    /**
+     * Get custom checkout form HTML for a gateway
+     *
+     * @param string $method Payment method name
+     * @return string HTML for checkout form, empty if none
+     */
+    public function getGatewayCheckoutForm(string $method): string
+    {
+        $service = self::service();
+        if ($service) {
+            $gateway = $service->getGateway(strtolower($method));
+            if ($gateway) {
+                return $gateway->getCheckoutFields();
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Handle pay-now AJAX request for existing orders
+     *
+     * Migrated from CustomActions::payNow()
+     *
+     * @param array $post_data
+     */
+    public function payNow($post_data = array()): void
+    {
+        global $current_user;
+        $current_user = wp_get_current_user();
+        if (!$post_data || count($post_data) == 0) $post_data = wpdm_sanitize_array($_POST);
+        $order = new Order();
+        $corder = $order->getOrder(sanitize_text_field($post_data['order_id']));
+
+        wpdmpp_empty_cart();
+
+        \WPDM\__\Session::set('renew_orderid', $corder->order_id);
+
+        $total = $corder->total;
+        $method = sanitize_text_field($post_data['payment_method'] ?? $corder->payment_method);
+
+        ob_start();
+        $billing_required = $this->needsBillingForm($method);
+        $billing = [];
+        if (is_user_logged_in()) {
+            $billing = maybe_unserialize(get_user_meta(get_current_user_id(), 'user_billing_shipping', true));
+            $billing = is_array($billing) && isset($billing['billing']) ? $billing['billing'] : $billing;
+            if (!is_array($billing)) $billing = [];
+            $billing['email'] = isset($billing['email']) ? $billing['email'] : $current_user->user_email;
+        }
+
+        $checkout_page = get_wpdmpp_option('checkout_page_style', '-2col', 'username');
+        if ($billing_required) {
+            include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-billing-info.php", dirname(__FILE__) . '/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK);
+        } else {
+            include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-name-email.php", dirname(__FILE__) . '/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK);
+        }
+        $billing_form = ob_get_clean();
+
+        $cb = $this->getCheckoutButton($method, $corder->order_id);
+        if ($cb !== '') {
+            echo $cb;
+            wp_die();
+        }
+
+        $result = $this->processCheckout($method, [
+            'order_id'    => $corder->order_id,
+            'order_title' => "Order# " . $corder->order_id,
+            'amount'      => number_format($total, 2, ".", ""),
+        ]);
+
+        if (!empty($result['redirect'])) {
+            wpdmpp_js_redirect($result['redirect']);
+        }
+
+        wp_die();
+    }
 }

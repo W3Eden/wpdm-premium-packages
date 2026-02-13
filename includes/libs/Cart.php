@@ -396,7 +396,7 @@ class Cart
         if ($service) {
             $cart = $service->getCart();
             if ($cart && method_exists($cart, 'isRecurring')) {
-                return $cart->isRecurring();
+                return (bool) $cart->isRecurring();
             }
         }
 

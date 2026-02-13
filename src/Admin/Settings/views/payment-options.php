@@ -739,7 +739,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 <div class="wpdmpp-currency-preview__label"><?php _e("Preview", "wpdm-premium-packages"); ?></div>
                 <div class="wpdmpp-currency-preview__value" id="currency-preview">
                     <?php
-                    $symbol = isset($settings['currency']) ? \WPDMPP\Libs\Currencies::getCurrency($settings['currency'])['symbol'] : '$';
+                    $symbol = isset($settings['currency']) ? \WPDMPP\Core\CurrencyService::getInstance()->getCurrency($settings['currency'])['symbol'] : '$';
                     $thousand = isset($settings['thousand_separator']) ? $settings['thousand_separator'] : ',';
                     $decimal = isset($settings['decimal_separator']) ? $settings['decimal_separator'] : '.';
                     $decimals = isset($settings['decimal_points']) ? $settings['decimal_points'] : '2';
@@ -756,7 +756,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                     <?php _e('Currency', 'wpdm-premium-packages'); ?>
                 </div>
                 <div class="panel-body">
-                    <?php \WPDMPP\Libs\Currencies::CurrencyListHTML(array('name'=>'_wpdmpp_settings[currency]', 'selected'=> (isset($settings['currency'])?$settings['currency']:''), 'class' => 'wpdmpp-currecy-dropdown')); ?>
+                    <?php \WPDMPP\Core\CurrencyService::getInstance()->getCurrencyDropdown(array('name'=>'_wpdmpp_settings[currency]', 'selected'=> (isset($settings['currency'])?$settings['currency']:''), 'class' => 'wpdmpp-currecy-dropdown')); ?>
                 </div>
             </div>
             <!-- Currency Fields Grid -->

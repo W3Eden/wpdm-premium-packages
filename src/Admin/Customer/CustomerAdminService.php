@@ -12,7 +12,7 @@ namespace WPDMPP\Admin\Customer;
 
 use WPDM\__\__;
 use WPDMPP\Admin\HasViews;
-use WPDMPP\Libs\User;
+use WPDMPP\Customer\CustomerService;
 
 defined('ABSPATH') || exit;
 
@@ -80,7 +80,7 @@ class CustomerAdminService
 
         $customers = $wpdb->get_results($wpdb->prepare("SELECT uid, COUNT(order_id) AS total_orders, SUM(total) AS total_purchases FROM {$wpdb->prefix}ahm_orders WHERE order_status = 'Completed' AND uid > 0 GROUP BY uid ORDER BY total_purchases DESC LIMIT %d, %d", $start, $items_per_page));
         foreach ($customers as $customer) {
-            User::calculateSpent($customer->uid);
+            CustomerService::getInstance()->calculateTotalSpent($customer->uid);
             $user = get_user_by('id', $customer->uid);
             $user->add_role('wpdmpp_customer');
         }

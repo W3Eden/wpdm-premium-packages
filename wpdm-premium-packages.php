@@ -20,14 +20,9 @@ use WPDM\__\Crypt;
 use WPDM\__\FileSystem;
 use WPDM\__\Session;
 use WPDM\Package\FileList;
-use WPDMPP\Libs\BillingInfo;
 use WPDMPP\Libs\Cart;
-use WPDMPP\Libs\CouponCodes;
 use WPDMPP\Libs\Order;
-use WPDMPP\Libs\Payment;
-use WPDMPP\Libs\ShortCodes;
-use WPDMPP\Libs\User;
-use WPDMPP\Libs\Withdraws;
+use WPDMPP\Payment\PaymentService;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -81,24 +76,14 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		public $order;
 
-		/**
-		 * @var Withdraws
-		 */
 		public $withdraws;
 
 		/**
-		 * @var Payment
+		 * @var PaymentService
 		 */
 		public $payment;
 
-		/**
-		 * @var CouponCodes
-		 */
 		public $couponCodes;
-
-		/**
-		 * @var ShortCodes
-		 */
 		public $shortCodes;
 
 		function __construct() {
@@ -141,8 +126,17 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 
 			add_action( 'init', function () {
-				$this->dbTables();
+				// Load textdomain first — must happen before any __() calls
 				$this->wpdmpp_languages();
+
+				// Register services that use __() in their register() methods
+				$this->payment->register();
+				\WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->register();
+				if ( class_exists( '\WPDMPP\Core\Plugin' ) ) {
+					\WPDMPP\Core\Plugin::instance()->init();
+				}
+
+				$this->dbTables();
 				$this->clone_order();
 				$this->invoice();
 				$this->wpdmpp_process_guest_order();
@@ -300,37 +294,49 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			include_once( dirname( __FILE__ ) . "/includes/libs/functions.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/Logger.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/Installer.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/User.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/LicenseManager.php" );
+			// User.php removed — now handled by CustomerService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/User.php" );
+			// LicenseManager.php removed — now handled by LicenseService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/LicenseManager.php" );
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/Product.php" );
+			// Product.php removed — now handled by ProductService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/Product.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/Cart.php" );
 			$this->cart = new Cart();
 
 			include_once( dirname( __FILE__ ) . "/includes/libs/Order.php" );
 			$this->order = new Order();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/Payment.php" );
-			$this->payment = new Payment();
-            $this->payment->actions();
+			// Payment.php removed — now handled by PaymentService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/Payment.php" );
+			$this->payment = PaymentService::instance();
 
 			// CustomActions.php removed — AJAX handlers migrated to domain admin services
-			include_once( dirname( __FILE__ ) . "/includes/libs/CustomColumns.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/Currencies.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/BillingInfo.php" );
+			// CustomColumns.php removed — now handled by PackageColumnsService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/CustomColumns.php" );
+			// Currencies.php removed — now handled by CurrencyService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/Currencies.php" );
+			// BillingInfo.php removed — now handled by BillingInfoService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/BillingInfo.php" );
 			//include_once( dirname( __FILE__ ) . "/includes/libs/DashboardWidgets.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/OrderNoteTemplates.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/Withdraws.php" );
-			$this->withdraws = new Withdraws();
+			// OrderNoteTemplates.php removed — now handled by OrderNoteTemplateService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/OrderNoteTemplates.php" );
+			// Withdraws.php removed — now handled by PayoutService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/Withdraws.php" );
+			//$this->withdraws = new Withdraws();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/CouponCodes.php" );
-			$this->couponCodes = new CouponCodes();
+			// CouponCodes.php removed — AJAX handlers migrated to cart-functions.php, service is CouponService in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/CouponCodes.php" );
+			//$this->couponCodes = new CouponCodes();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/ShortCodes.php" );
-			$this->shortCodes = new ShortCodes();
+			// ShortCodes.php removed — now handled by ShortcodeService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/ShortCodes.php" );
+			//$this->shortCodes = new ShortCodes();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/CronJobs.php" );
-			include_once( dirname( __FILE__ ) . "/includes/libs/AbandonedOrderRecovery.php" );
+			// CronJobs.php removed — now handled by CronJobService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/CronJobs.php" );
+			// AbandonedOrderRecovery.php removed — now handled by AbandonedOrderService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/AbandonedOrderRecovery.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/cart-functions.php" );
 			include_once( dirname( __FILE__ ) . "/includes/libs/hooks.php" );
 
@@ -338,16 +344,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			// Cart Widget
 			include_once( dirname( __FILE__ ) . "/includes/widgets/widget-cart.php" );
-
-			// Mini Cart (Modern)
-			//include_once( dirname( __FILE__ ) . "/includes/libs/MiniCartAPI.php" ); // Moved to trash - routes migrated to MiniCartService
-			include_once( dirname( __FILE__ ) . "/includes/libs/MiniCart.php" );
-			\WPDMPP\Libs\MiniCart::init();
-
-			// Checkout REST API (Modern) - Using new architecture
-			if ( class_exists( '\WPDMPP\Core\Plugin' ) ) {
-				\WPDMPP\Core\Plugin::instance()->init();
-			}
 
 			// Legacy payment method files removed - now handled by PaymentService gateways
 			// See: src/Payment/Gateways/{PayPalGateway,CashGateway,ChequeGateway,TestPayGateway}.php
@@ -370,8 +366,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			if ( Session::get( 'orderid' ) ) {
 				WPDMPP()->order->reCalculate( Session::get( 'orderid' ) );
 				if ( wpdm_query_var( 'payment_method', 'txt' ) ) {
-					$payment = new Payment();
-					$customPayButton = $payment->getCheckoutButton( wpdm_query_var( 'payment_method', 'txt' ) );
+					$customPayButton = PaymentService::instance()->getCheckoutButton( wpdm_query_var( 'payment_method', 'txt' ) );
 				}
 			}
 
@@ -406,7 +401,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		function payment_options() {
 			global $post;
 			include \WPDM\__\Template::locate( 'checkout-cart/checkout.php', dirname( __FILE__ ) . '/templates' );
-			wp_die();
+			die();
 		}
 
 		// =========================================================================
@@ -441,7 +436,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				$oid = sanitize_file_name( $_GET['id'] );
 				echo $data;
-				wp_die();
+				die();
 			}
 		}
 
@@ -799,15 +794,15 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			$method = wpdm_query_var( 'method', 'txt' );
 			if ( $method != '' ) {
 				Session::set( 'payment_method', $method );
-				$payment = new Payment();
+				$paymentService = PaymentService::instance();
 
 				ob_start();
-				$billing_required = $payment->needsBillingForm( $method );
+				$billing_required = $paymentService->needsBillingForm( $method );
 				$billing          = array();
 				if ( is_user_logged_in() ) {
-					$billing = BillingInfo::get( get_current_user_id() );
+					$billing = \WPDMPP\Customer\BillingInfoService::getInstance()->get( get_current_user_id() );
 				}
-				$customForm = $payment->getGatewayCheckoutForm( $method );
+				$customForm = $paymentService->getGatewayCheckoutForm( $method );
 				if ( $customForm !== '' ) {
 					echo $customForm;
 				} else {
@@ -821,7 +816,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				}
 				$billing_form = ob_get_clean();
 
-				$cb = $payment->getCheckoutButton( $method );
+				$cb = $paymentService->getCheckoutButton( $method );
 				if ( $cb !== '' ) {
 					wp_send_json( array( 'button' => 'custom', 'html' => $cb, 'billing_form' => $billing_form ) );
 				}
@@ -893,8 +888,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			// If order total is not 0 then go to payment gateway
 			if ( $order_total > 0 ) {
 
-				$payment = new Payment();
-				$result = $payment->processCheckout( wpdm_query_var( 'payment_method', 'txt' ), [
+				$result = PaymentService::instance()->processPayment( strtolower( wpdm_query_var( 'payment_method', 'txt' ) ), [
 					'order_id'    => $order_id,
 					'order_title' => $order_title,
 					'amount'      => number_format( $order_total, 2, ".", "" ),
@@ -946,17 +940,13 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		function payment_notification() {
 			if ( isset( $_REQUEST['action'] ) && $_REQUEST['action'] == "wpdmpp-payment-notification" ) {
-
-				$payment_gateway_class = 'WPDMPP\Libs\PaymentMethods\\' . sanitize_text_field( $_REQUEST['class'] );
-				$payment_method        = new $payment_gateway_class();
-
-				//$payment_method = new $_REQUEST['class']();
-
-				if ( $payment_method->verifyNotification() ) {
-					do_action( "wpdmpp_payment_completed", $payment_method->InvoiceNo );
-					Order::complete_order( $payment_method->InvoiceNo, true, $payment_method );
-					do_action( "wpdm_after_checkout", $payment_method->InvoiceNo );
-					wp_die( 'OK' );
+				$className = sanitize_text_field( $_REQUEST['class'] );
+				$gateway = PaymentService::instance()->getGateway( strtolower( $className ) );
+				if ( $gateway && method_exists( $gateway, 'handleWebhook' ) ) {
+					$result = $gateway->handleWebhook();
+					if ( ! empty( $result['success'] ) ) {
+						wp_die( 'OK' );
+					}
 				}
 				wp_die( 'FAILED' );
 			}
@@ -967,10 +957,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		function comeplete_buynow_action() {
 			if ( wpdm_query_var( 'action', 'txt' ) === "wpdmpp-complete-buynow" ) {
-
-				$payment_gateway_class = 'WPDMPP\Libs\PaymentMethods\\' . sanitize_text_field( $_REQUEST['class'] );
-				$payment_method        = new $payment_gateway_class();
-				$payment_method->completeBuyNow();
+				$className = sanitize_text_field( $_REQUEST['class'] );
+				$gateway = PaymentService::instance()->getGateway( strtolower( $className ) );
+				if ( $gateway && method_exists( $gateway, 'completeBuyNow' ) ) {
+					$gateway->completeBuyNow();
+				}
 			}
 		}
 
@@ -1481,7 +1472,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$orderdata = $order->getOrder( sanitize_text_field( $_POST['invoice'] ) );
 				if ( $orderdata && intval( $orderdata->uid ) == 0 ) {
 					Order::Update( array( 'uid' => $user_id ), sanitize_text_field( $_POST['invoice'] ) );
-					User::addCustomer( $user_id );
+					\WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $user_id );
 					do_action("wpdm_associate_invoice", $user_id, $orderdata);
 				}
 			}
@@ -1505,7 +1496,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				}
 			}
 			Order::Update( array( 'uid' => $current_user->ID ), $data->order_id );
-			User::addCustomer();
+			\WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $current_user->ID );
 			wp_send_json_success( array( 'message' => __( 'Order linked successfully!', 'wpdm-premium-packages' ) ) );
 		}
 
@@ -1541,15 +1532,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$order->set( 'auto_renew', $renew );
 				$order->save();
 				$dt = array( 'renew' => $renew );
-				$pm = "\WPDMPP\Libs\PaymentMethods\\" . $order->payment_method;
-				if ( class_exists( $pm ) && $renew == 0 ) {
-					$pm                   = new $pm();
+				if ( $renew == 0 ) {
 					$dt['payment_method'] = $order->payment_method;
-					if ( method_exists( $pm, 'cancelSubscription' ) ) {
-						$pm->cancelSubscription( $order->order_id );
+					if ( PaymentService::instance()->cancelSubscription( $order->order_id ) ) {
 						$dt['canceled'] = 1;
 					}
-
 				}
 				wp_send_json( $dt );
 			} else {
@@ -1576,15 +1563,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$order->set( 'auto_renew', $renew );
 				$order->save();
 				$dt = array( 'renew' => $renew );
-				$pm = "\WPDMPP\Libs\PaymentMethods\\" . $order->payment_method;
-				if ( class_exists( $pm ) ) {
-					$pm                   = new $pm();
-					$dt['payment_method'] = $order->payment_method;
-					if ( method_exists( $pm, 'cancelSubscription' ) ) {
-						$pm->cancelSubscription( $order->order_id );
-						$dt['canceled'] = 1;
-					}
-
+				$dt['payment_method'] = $order->payment_method;
+				if ( PaymentService::instance()->cancelSubscription( $order->order_id ) ) {
+					$dt['canceled'] = 1;
 				}
 				$message = "Subscription Canceled For Order# {$order->oid}<br/><a style='background-color:#19B999;border:none;border-radius:3px;color:#ffffff !important;display:inline-block;font-size:14px;font-weight:bold;outline:none!important;padding:5px 15px;margin:10px auto;text-decoration:none;' href='" . admin_url( "/edit.php?post_type=wpdmpro&page=orders&task=vieworder&id={$order->oid}" ) . "'>View Order</a>";
 				$params  = array(

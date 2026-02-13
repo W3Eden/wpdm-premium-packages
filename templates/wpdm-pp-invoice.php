@@ -28,7 +28,13 @@ if ( ! is_user_logged_in() && ! \WPDM\__\Session::get('guest_order') ) {
     $oid = sanitize_text_field($_GET['id']);
     $order              = new \WPDMPP\Libs\Order();
     $oid                = is_user_logged_in() ? $oid : \WPDM\__\Session::get('guest_order');
-    $order              = $order->GetOrder($oid);
+    $order              = $order->getOrder($oid);
+
+    if (!is_object($order)) {
+        ?><div class="w3eden"><div class="alert alert-danger" style="margin: 40px auto; max-width: 500px; text-align: center;"><?php _e('Order not found.', 'wpdm-premium-packages'); ?></div></div><?php
+        wp_die();
+    }
+
     $order->currency    = maybe_unserialize($order->currency);
     $csign              = is_array($order->currency) && isset($order->currency['sign']) ? $order->currency['sign'] : '$';
     $csign_before       = wpdmpp_currency_sign_position() == 'before' ? $csign : '';

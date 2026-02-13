@@ -317,22 +317,25 @@ class CartService {
     public function applyCoupon(string $code): array {
         $cart = $this->getCart();
 
-        // First, validate the coupon
-        if (!class_exists('\WPDMPP\Libs\CouponCodes')) {
+        // Validate the coupon using CouponService
+        $couponService = \WPDMPP\Coupon\CouponService::getInstance();
+        $coupon = $couponService->findByCode($code);
+
+        if (!$coupon) {
             return [
                 'success' => false,
-                'message' => __('Coupon system not available', 'wpdm-premium-packages'),
+                'message' => __('Coupon not found', 'wpdm-premium-packages'),
                 'discount' => 0,
             ];
         }
 
-        $coupon = \WPDMPP\Libs\CouponCodes::find($code);
-        $discount = \WPDMPP\Libs\CouponCodes::validate_coupon($code);
+        $result = $couponService->validateCoupon($code, (float) $cart->getSubtotal());
+        $discount = $result['discount'] ?? 0;
 
-        if (!$discount || $discount <= 0) {
+        if (!$result['valid'] || $discount <= 0) {
             return [
                 'success' => false,
-                'message' => __('Invalid or expired coupon code', 'wpdm-premium-packages'),
+                'message' => $result['message'] ?? __('Invalid or expired coupon code', 'wpdm-premium-packages'),
                 'discount' => 0,
             ];
         }
@@ -341,19 +344,19 @@ class CartService {
         $cart->removeCoupon();
 
         // Apply the new coupon
-        $discountFormatted = $coupon->type === 'percent'
-            ? $coupon->discount . '%'
-            : wpdmpp_price_format($coupon->discount);
+        $discountFormatted = $coupon->getType() === 'percent'
+            ? $coupon->getDiscount() . '%'
+            : wpdmpp_price_format($coupon->getDiscount());
 
-        $note = $coupon->product > 0
+        $note = $coupon->getProductId() > 0
             ? sprintf(
                 __('This is a product specific coupon code. %s coupon discount has been applied on %s', 'wpdm-premium-packages'),
                 $discountFormatted,
-                get_the_title($coupon->product)
+                get_the_title($coupon->getProductId())
             )
             : '';
 
-        $cart->applyCoupon($code, $discount, $coupon->product ?? 0, $coupon->description ?? $note);
+        $cart->applyCoupon($code, $discount, $coupon->getProductId(), $coupon->getDescription() ?: $note);
         $this->saveCart($cart);
 
         do_action('wpdmpp_coupon_applied', $code, $discount, $cart);
@@ -676,10 +679,11 @@ class CartService {
         $roleDiscount = 0;
 
         // Use Product class if available
-        if (class_exists('\WPDMPP\Product')) {
-            $product = new \WPDMPP\Product($productId);
+        if (class_exists('\WPDMPP\Product\Product')) {
+            $product = new \WPDMPP\Product\Product($productId);
 
-            $licenseId = $data['license'] ?? '';
+            $licenseRaw = $data['license'] ?? '';
+            $licenseId = is_array($licenseRaw) ? ($licenseRaw['id'] ?? '') : (string) $licenseRaw;
             $basePrice = $product->getLicensePrice($licenseId);
             $license = $product->getLicenseInfo($licenseId);
 
@@ -700,18 +704,28 @@ class CartService {
             // Process selected files
             if (!empty($data['files'])) {
                 $selectedFiles = is_array($data['files']) ? $data['files'] : explode(',', $data['files']);
-                $filePrices = $product->getFilePrices($selectedFiles, $licenseId);
-                $filesPrice = array_sum($filePrices);
                 $files = $selectedFiles;
 
-                // If file prices are lower than base price, use file prices
-                if ($filesPrice > 0 && $filesPrice < $basePrice) {
-                    $basePrice = $filesPrice;
+                // Calculate file prices from meta
+                $allFiles = get_post_meta($productId, '__wpdm_files', true);
+                $filePricesMeta = get_post_meta($productId, '__wpdm_fileprices', true);
+                if (is_array($filePricesMeta) && is_array($allFiles)) {
+                    $filesPrice = 0;
+                    foreach ($selectedFiles as $sf) {
+                        $fileIndex = array_search($sf, $allFiles);
+                        if ($fileIndex !== false && isset($filePricesMeta[$fileIndex])) {
+                            $filesPrice += (float) $filePricesMeta[$fileIndex];
+                        }
+                    }
+                    // If file prices are lower than base price, use file prices
+                    if ($filesPrice > 0 && $filesPrice < $basePrice) {
+                        $basePrice = $filesPrice;
+                    }
                 }
             }
 
             // Calculate role discount
-            if (!$product->payAsYouWant()) {
+            if (!$product->isPayAsYouWant()) {
                 $gigsCost = array_sum(array_column($gigs, 'option_price'));
                 $packagePrice = $basePrice + $gigsCost;
                 $roleDiscountPercent = $product->getRoleDiscount();

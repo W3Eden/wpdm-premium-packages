@@ -87,6 +87,8 @@ class PaymentService {
      * @return PaymentGatewayInterface|null
      */
     public function getGateway(string $id): ?PaymentGatewayInterface {
+        $id = strtolower($id); // Normalize to lowercase
+
         // Return cached instance
         if (isset($this->gateways[$id])) {
             return $this->gateways[$id];
@@ -278,5 +280,215 @@ class PaymentService {
         }
 
         return $gatewayId ? $this->getGateway($gatewayId) : null;
+    }
+
+    /**
+     * Register webhook listener and payNow AJAX handler
+     */
+    public function register(): void {
+        add_action('init', [$this, 'webHookListener']);
+        add_action('wp_ajax_wpdmpp_payment_intent', [$this, 'payNow']);
+    }
+
+    /**
+     * Handle incoming webhook requests
+     */
+    public function webHookListener(): void {
+        $paymentMethod = wpdm_query_var('wpdmpp_payment', 'txt');
+        if (!$paymentMethod) {
+            return;
+        }
+
+        $gateway = $this->getGateway(strtolower($paymentMethod));
+        if ($gateway && method_exists($gateway, 'handleWebhook')) {
+            $gateway->handleWebhook();
+        }
+    }
+
+    /**
+     * Get payment method names (capitalized settings keys)
+     *
+     * @param bool $enabledOnly Only return enabled gateways
+     * @return array
+     */
+    public function getPaymentMethodNames(bool $enabledOnly = false): array {
+        $gateways = $this->getGateways($enabledOnly);
+        $names = [];
+        foreach ($gateways as $gateway) {
+            $names[] = $gateway->getSettingsKey();
+        }
+        return apply_filters('wpdmpp_payment_methods', $names);
+    }
+
+    /**
+     * Get gateway logo URL
+     *
+     * @param string $method Payment method name (capitalized or lowercase)
+     * @return string Logo URL
+     */
+    public function getLogo(string $method): string {
+        $gateway = $this->getGateway(strtolower($method));
+        if ($gateway) {
+            return $gateway->getIcon();
+        }
+        return '';
+    }
+
+    /**
+     * Get gateway display title
+     *
+     * @param string $method Payment method name
+     * @return string Gateway title
+     */
+    public function getGatewayTitle(string $method): string {
+        $gateway = $this->getGateway(strtolower($method));
+        if ($gateway) {
+            $customTitle = get_wpdmpp_option($gateway->getSettingsKey() . '/title', '');
+            return $customTitle ?: $gateway->getTitle();
+        }
+        return $method;
+    }
+
+    /**
+     * Check if billing form is required
+     *
+     * @param string $method Payment method name
+     * @return bool
+     */
+    public function needsBillingForm(string $method = ''): bool {
+        return get_wpdmpp_option('billing_address') == 1 || wpdmpp_tax_active();
+    }
+
+    /**
+     * Get checkout button HTML (Smart Buttons for PayPal, checkout fields for others)
+     *
+     * @param string $method Payment method name
+     * @param string $orderId Optional order ID
+     * @return string HTML or empty string for default button
+     */
+    public function getCheckoutButton(string $method, string $orderId = ''): string {
+        $gateway = $this->getGateway(strtolower($method));
+        if (!$gateway) {
+            return '';
+        }
+
+        // PayPal uses Smart Buttons via renderCheckoutButton()
+        if (strtolower($method) === 'paypal' && method_exists($gateway, 'renderCheckoutButton')) {
+            $amount = 0;
+            if ($orderId) {
+                $order = new \WPDMPP\Libs\Order($orderId);
+                $amount = (float) $order->total;
+            }
+            $result = $gateway->renderCheckoutButton($orderId, $amount);
+            if ($result !== '') {
+                return $result;
+            }
+        }
+
+        // Other gateways: return checkout fields if any
+        return $gateway->getCheckoutFields();
+    }
+
+    /**
+     * Get custom checkout form HTML for a gateway
+     *
+     * @param string $method Payment method name
+     * @return string HTML or empty string
+     */
+    public function getGatewayCheckoutForm(string $method): string {
+        $gateway = $this->getGateway(strtolower($method));
+        return $gateway ? $gateway->getCheckoutFields() : '';
+    }
+
+    /**
+     * Get payment method instance (backward compat for templates)
+     *
+     * Returns an object with GatewayName property for template compatibility.
+     *
+     * @param string $method Payment method name
+     * @return object Object with GatewayName property
+     */
+    public function getMethod(string $method) {
+        $gateway = $this->getGateway(strtolower($method));
+        if ($gateway) {
+            $obj = new \stdClass();
+            $obj->GatewayName = $this->getGatewayTitle($method);
+            return $obj;
+        }
+
+        // Fallback: return object with method name
+        $obj = new \stdClass();
+        $obj->GatewayName = str_replace("WPDM_", "", $method) . ' [disabled]';
+        return $obj;
+    }
+
+    /**
+     * Cancel subscription for an order
+     *
+     * @param string $orderId Order ID
+     * @return bool
+     */
+    public function cancelSubscription(string $orderId): bool {
+        $gateway = $this->getGatewayByOrder($orderId);
+        if ($gateway && method_exists($gateway, 'cancelSubscription')) {
+            return (bool) $gateway->cancelSubscription($orderId);
+        }
+        return false;
+    }
+
+    /**
+     * Handle pay-now AJAX request for existing orders
+     *
+     * @param array $post_data
+     */
+    public function payNow($post_data = []): void {
+        global $current_user;
+        $current_user = wp_get_current_user();
+        if (!$post_data || count($post_data) == 0) $post_data = wpdm_sanitize_array($_POST);
+        $order = new \WPDMPP\Libs\Order();
+        $corder = $order->getOrder(sanitize_text_field($post_data['order_id']));
+
+        wpdmpp_empty_cart();
+
+        \WPDM\__\Session::set('renew_orderid', $corder->order_id);
+
+        $total = $corder->total;
+        $method = sanitize_text_field($post_data['payment_method'] ?? $corder->payment_method);
+
+        ob_start();
+        $billing_required = $this->needsBillingForm($method);
+        $billing = [];
+        if (is_user_logged_in()) {
+            $billing = maybe_unserialize(get_user_meta(get_current_user_id(), 'user_billing_shipping', true));
+            $billing = is_array($billing) && isset($billing['billing']) ? $billing['billing'] : $billing;
+            if (!is_array($billing)) $billing = [];
+            $billing['email'] = isset($billing['email']) ? $billing['email'] : $current_user->user_email;
+        }
+
+        $checkout_page = get_wpdmpp_option('checkout_page_style', '-2col', 'username');
+        if ($billing_required) {
+            include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-billing-info.php", WPDMPP_BASE_DIR . 'includes/libs/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK);
+        } else {
+            include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-name-email.php", WPDMPP_BASE_DIR . 'includes/libs/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK);
+        }
+        $billing_form = ob_get_clean();
+
+        $cb = $this->getCheckoutButton($method, $corder->order_id);
+        if ($cb !== '') {
+            echo $cb;
+            wp_die();
+        }
+
+        $result = $this->processPayment(strtolower($method), [
+            'order_id'    => $corder->order_id,
+            'order_title' => "Order# " . $corder->order_id,
+            'amount'      => number_format($total, 2, ".", ""),
+        ]);
+
+        if (!empty($result['redirect'])) {
+            wpdmpp_js_redirect($result['redirect']);
+        }
+
+        wp_die();
     }
 }

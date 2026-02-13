@@ -121,7 +121,7 @@ if(!empty($search)) {
                             <td><strong><?php echo is_object($_customer) ? esc_html($_customer->display_name) : esc_html__( 'User Deleted / Not Found', 'wpdm-premium-packages' ); ?></strong></td>
                             <td><?php echo is_object($_customer) ? esc_html($_customer->user_email) : '&mdash;'; ?></td>
                             <td><?php echo is_object($_customer) ? esc_html(wp_date(get_option('date_format')." ".get_option('time_format'), strtotime($_customer->user_registered))): '&mdash;'; ?></td>
-                            <td><?php echo esc_html(wpdmpp_price_format(\WPDMPP\Libs\User::totalSpent($uid))); ?></td>
+                            <td><?php echo esc_html(wpdmpp_price_format(\WPDMPP\Customer\CustomerService::getInstance()->getTotalSpent($uid))); ?></td>
                             <td>
                                 <?php if(is_object($_customer)){ ?>
                                 <a href="user-edit.php?user_id=<?php echo (int)$_customer->ID; ?>" class="btn btn-sm btn-info"><i class="fas fa-pencil-alt"></i> <?php esc_html_e('Edit','wpdm-premium-packages'); ?></a>

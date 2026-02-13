@@ -503,10 +503,10 @@ function wpdmpp_mini_cart_settings_panel() {
                 <h5 style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #1e40af;"><?php _e('Display Mini Cart', 'wpdm-premium-packages'); ?></h5>
 <pre style="background: #dbeafe; padding: 12px; border-radius: 6px; font-size: 12px; color: #1e40af; font-family: monospace; margin: 0 0 16px; overflow-x: auto; white-space: pre-wrap;">
 // Basic usage (uses settings from admin)
-echo \WPDMPP\Libs\MiniCart::render();
+echo \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->render();
 
 // With custom options
-echo \WPDMPP\Libs\MiniCart::render([
+echo \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->render([
     'display_style' => 'floating',  // dropdown, slide_panel, floating
     'position' => 'bottom-right',   // top-right, top-left, bottom-right, bottom-left
     'show_count' => 'yes',          // yes or no
@@ -518,14 +518,14 @@ echo \WPDMPP\Libs\MiniCart::render([
 
                 <h5 style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #1e40af;"><?php _e('Check if Mini Cart is Enabled', 'wpdm-premium-packages'); ?></h5>
 <pre style="background: #dbeafe; padding: 12px; border-radius: 6px; font-size: 12px; color: #1e40af; font-family: monospace; margin: 0 0 16px; overflow-x: auto; white-space: pre-wrap;">
-if (\WPDMPP\Libs\MiniCart::isEnabled()) {
+if (\WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->isEnabled()) {
     // Mini cart is enabled
 }
 </pre>
 
                 <h5 style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #1e40af;"><?php _e('Get Mini Cart Settings', 'wpdm-premium-packages'); ?></h5>
 <pre style="background: #dbeafe; padding: 12px; border-radius: 6px; font-size: 12px; color: #1e40af; font-family: monospace; margin: 0; overflow-x: auto; white-space: pre-wrap;">
-$settings = \WPDMPP\Libs\MiniCart::getSettings();
+$settings = \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->getSettings();
 </pre>
             </div>
 

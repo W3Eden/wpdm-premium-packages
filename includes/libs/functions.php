@@ -1389,7 +1389,7 @@ function wpdmpp_order_id() {
 function wpdmpp_currency_sign() {
     $settings = get_option( '_wpdmpp_settings' );
     $currency = isset( $settings['currency'] ) ? $settings['currency'] : 'USD';
-    $cdata    = \WPDMPP\Libs\Currencies::GetCurrency( $currency );
+    $cdata    = \WPDMPP\Core\CurrencyService::getInstance()->getCurrency( $currency );
     $sign     = is_array( $cdata ) ? $cdata['symbol'] : '$';
     $sign     = apply_filters( "wpdmpp_currency_sign", $sign );
 
@@ -1479,7 +1479,7 @@ function wpdmpp_assign_user_2order() {
                     'order_url_admin' => admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . $oid ),
                     'img_logo'        => $logo
             );
-            \WPDMPP\Libs\User::addCustomer( $u );
+            \WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $u );
             \WPDM\__\Email::send( "purchase-confirmation", $params );
             wp_die( '<div class="color-green" style="padding: 7px 15px;margin: 0;border-radius: 2px">' . sprintf( esc_html__( 'Order Is Linked to %s', 'wpdm-premium-packages' ), esc_html( $_REQUEST['assignuser'] ) ) . '</div>' );
         } else {

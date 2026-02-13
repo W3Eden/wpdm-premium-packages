@@ -16,7 +16,7 @@ $purchased_items = \WPDMPP\Libs\Order::getPurchasedItems(wpdm_query_var('id', 'i
         <div class="col-md-3">
             <div class="panel panel-default card-plain">
                 <div class="panel-heading"><?=esc_attr__( 'Total Spent', 'download-manager' );?></div>
-                <div class="panel-body"><h3 style="color: var(--color-success-active);margin: 0;font-size: 16pt"><?= wpdmpp_price_format(\WPDMPP\Libs\User::totalSpent($uid)); ?></h3></div>
+                <div class="panel-body"><h3 style="color: var(--color-success-active);margin: 0;font-size: 16pt"><?= wpdmpp_price_format(\WPDMPP\Customer\CustomerService::getInstance()->getTotalSpent($uid)); ?></h3></div>
             </div>
         </div>
         <div class="col-md-3">

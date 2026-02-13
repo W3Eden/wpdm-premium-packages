@@ -10,7 +10,7 @@ use WPDM\__\Session;
 use WPDM\__\Template;
 use WPDM\__\TempStorage;
 use WPDM\__\UI;
-use WPDMPP\Libs\CouponCodes;
+use WPDMPP\Coupon\CouponService;
 
 /**
  * @usage Shows a requested cart. Hooked to 'wp_loaded'
@@ -67,7 +67,8 @@ function wpdmpp_load_payment_methods(){
  * @return int
  */
 function wpdmpp_check_coupon($pid, $coupon, $items = null){
-    return CouponCodes::validate_coupon($coupon, $pid, $items);
+    $result = CouponService::getInstance()->validateCoupon($coupon, 0, $items ?? [], null, $pid > 0 ? (int) $pid : null);
+    return $result['valid'] ? ($result['discount'] ?? 0) : 0;
 }
 
 /**
@@ -675,7 +676,7 @@ function wpdmpp_calculate_discount(){
             //if(isset($item['coupon']) && trim($item['coupon'])!='') $valid_coupon = wpdmpp_check_coupon($pid,$item['coupon']);
             //else $valid_coupon = false;
 
-            $coupon_discount = (isset($item['coupon']) && trim($item['coupon'])!='' && $pid > 0) ? CouponCodes::validate_coupon(trim($item['coupon']), $pid) : 0;
+            $coupon_discount = (isset($item['coupon']) && trim($item['coupon'])!='' && $pid > 0) ? wpdmpp_check_coupon($pid, trim($item['coupon'])) : 0;
             $role_discount = wpdmpp_role_discount($pid); //isset($discount[$role]) && $discount[$role] > 0?$discount[$role]:0;
 
             $cart_items[$pid]['prices'] = $prices;
@@ -1009,10 +1010,9 @@ function wpdmpp_update_ps(){
 function wpdmpp_pay_now($post_data){
     $order = new \WPDMPP\Libs\Order();
     $corder = $order->GetOrder($post_data['order_id']);
-    $payment = new \WPDMPP\Libs\Payment();
     $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->payment_method ?: 'Paypal');
 
-    $result = $payment->processCheckout($method, [
+    $result = \WPDMPP\Payment\PaymentService::instance()->processPayment(strtolower($method), [
         'order_id'    => $corder->order_id,
         'order_title' => 'WPMP Order# ' . $corder->order_id,
         'amount'      => number_format($corder->total, 2, ".", ""),
@@ -1282,7 +1282,7 @@ function wpdmpp_add_to_cart_html( $product_id , $template = ''){
     $price = ob_get_clean();
     $html = $price.$form;
 
-    return $html . WPDMPP()->shortCodes->buyNowHTML(['id' => $product_id, 'title' => __('Buy Now', WPDMPP_TEXT_DOMAIN)]);
+    return $html . \WPDMPP\Frontend\ShortcodeService::getInstance()->buyNow(['id' => $product_id]);
 
 
 }
@@ -1368,11 +1368,51 @@ function wpdmpp_array_diff($a, $b){
 function wpdmpp_buy_now_button() {
     $product_id = wpdm_query_var('pid', 'int');
     $license = wpdm_query_var('license', 'txt');
-    $product = new \WPDMPP\Libs\Product($product_id);
-    $price = $product->getLicensePrice($license);
+    $product = \WPDMPP\Product\ProductService::getInstance()->getProduct($product_id);
+    $price = $product ? $product->getLicensePrice($license) : 0;
     $params = array('title' => __('Buy Now', WPDMPP_TEXT_DOMAIN));
     include wpdm_tpl_path("add-to-cart/buy-now.php", WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
     wp_die();
 }
 add_action('wp_ajax_wpdmpp_load_buynow_button', 'wpdmpp_buy_now_button');
 add_action('wp_ajax_nopriv_wpdmpp_load_buynow_button', 'wpdmpp_buy_now_button');
+
+/**
+ * Apply coupon AJAX handler
+ * Migrated from CouponCodes::applyCouponAjax()
+ */
+function wpdmpp_apply_coupon_ajax() {
+    $code = wpdm_query_var('code', 'txt');
+    $cartTotal = (float) wpdmpp_get_cart_subtotal();
+    $cartItems = wpdmpp_get_cart_data();
+
+    $couponService = CouponService::getInstance();
+    $result = $couponService->validateCoupon($code, $cartTotal, $cartItems);
+
+    if ($result['valid']) {
+        $couponService->applyCoupon($code, $cartTotal, $cartItems);
+        wp_send_json_success([
+            'message' => __('Coupon applied successfully!', 'wpdm-premium-packages'),
+            'discount' => $result['discount'] ?? 0,
+        ]);
+    } else {
+        wp_send_json_error([
+            'message' => $result['message'] ?? __('Invalid coupon code', 'wpdm-premium-packages'),
+        ]);
+    }
+}
+add_action('wp_ajax_wpdmpp_apply_coupon', 'wpdmpp_apply_coupon_ajax');
+add_action('wp_ajax_nopriv_wpdmpp_apply_coupon', 'wpdmpp_apply_coupon_ajax');
+
+/**
+ * Remove coupon AJAX handler
+ * Migrated from CouponCodes::removeCouponAjax()
+ */
+function wpdmpp_remove_coupon_ajax() {
+    CouponService::getInstance()->removeCoupon();
+    wp_send_json_success([
+        'message' => __('Coupon removed', 'wpdm-premium-packages'),
+    ]);
+}
+add_action('wp_ajax_wpdmpp_remove_coupon', 'wpdmpp_remove_coupon_ajax');
+add_action('wp_ajax_nopriv_wpdmpp_remove_coupon', 'wpdmpp_remove_coupon_ajax');

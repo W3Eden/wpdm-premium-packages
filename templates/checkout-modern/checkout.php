@@ -52,8 +52,8 @@ if ($is_logged_in) {
 }
 
 // Get payment methods
-$payment = new \WPDMPP\Libs\Payment();
-$payment_methods = $payment->getPaymentMethods(true);
+$paymentService = \WPDMPP\Payment\PaymentService::instance();
+$payment_methods = $paymentService->getPaymentMethodNames(true);
 $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
 
 // Check for PayPal
@@ -191,14 +191,13 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                     <?php else: ?>
                         <div class="wpdmpp-checkout__payment-methods">
                             <?php foreach ($payment_methods as $index => $method_id):
-                                $method_class = 'WPDMPP\\Libs\\PaymentMethods\\' . $method_id;
-                                if (!class_exists($method_class)) continue;
+                                $gateway = $paymentService->getGateway(strtolower($method_id));
+                                if (!$gateway) continue;
 
-                                $method = new $method_class();
                                 $method_title = isset($settings[$method_id]['title']) && $settings[$method_id]['title']
                                     ? $settings[$method_id]['title']
-                                    : $method->GatewayName;
-                                $method_logo = $payment->getLogo($method_id);
+                                    : $gateway->getTitle();
+                                $method_logo = $gateway->getIcon();
                                 $is_paypal = $method_id === 'Paypal';
                             ?>
                             <label class="wpdmpp-checkout__payment-method <?php echo $index === 0 ? 'wpdmpp-checkout__payment-method--selected' : ''; ?>" data-method="<?php echo esc_attr($method_id); ?>">
@@ -303,8 +302,20 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                             <?php if ($quantity > 1): ?>
                             <span class="wpdmpp-checkout__item-qty"><?php printf(__('Qty: %d', 'wpdm-premium-packages'), $quantity); ?></span>
                             <?php endif; ?>
-                            <?php if (!empty($item['license'])): ?>
-                            <span class="wpdmpp-checkout__item-license"><?php echo esc_html($item['license']); ?></span>
+                            <?php
+                            $license_label = '';
+                            if (!empty($item['license'])) {
+                                $license = maybe_unserialize($item['license']);
+                                if (is_array($license) && isset($license['info']['name'])) {
+                                    $license_label = $license['info']['name'];
+                                } elseif (is_array($license) && isset($license['id'])) {
+                                    $license_label = ucfirst($license['id']);
+                                } elseif (is_string($license) && !is_serialized($license)) {
+                                    $license_label = ucfirst($license);
+                                }
+                            }
+                            if ($license_label): ?>
+                            <span class="wpdmpp-checkout__item-license"><?php echo esc_html($license_label); ?></span>
                             <?php endif; ?>
                         </div>
                         <span class="wpdmpp-checkout__item-price"><?php echo esc_html($currency . number_format($line_total, 2)); ?></span>

@@ -361,13 +361,23 @@ class ShortcodeService {
             return $this->getLoginForm();
         }
 
-        // Delegate to legacy Withdraws class for now
-        if (class_exists('\WPDMPP\Libs\Withdraws')) {
-            $withdraws = new \WPDMPP\Libs\Withdraws();
-            return $withdraws->requests($atts);
+        $payoutService = \WPDMPP\Payout\PayoutService::getInstance();
+        $withdrawals = $payoutService->getWithdrawals(['uid' => get_current_user_id()]);
+        $requests = [];
+        foreach ($withdrawals as $withdrawal) {
+            $obj = (object) $withdrawal->toArray();
+            $obj->user = $withdrawal->getUser();
+            $requests[] = $obj;
         }
+        $methods = $payoutService->getMethodsArray();
+        $accounts = get_user_meta(get_current_user_id(), '__wpdmpp_payment_account', true);
 
-        return '';
+        ob_start();
+        $template = \WPDM\__\Template::locate('dashboard/withdraws.php', WPDMPP_TPL_DIR);
+        if ($template && file_exists($template)) {
+            include $template;
+        }
+        return ob_get_clean();
     }
 
     /**
@@ -392,17 +402,7 @@ class ShortcodeService {
             $atts['display_style'] = $atts['style'];
         }
 
-        // Use the new MiniCartService (preferred)
-        if (class_exists('\WPDMPP\Cart\MiniCart\MiniCartService')) {
-            return \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->shortcode($atts);
-        }
-
-        // Fallback to legacy MiniCart class
-        if (class_exists('\WPDMPP\Libs\MiniCart')) {
-            return \WPDMPP\Libs\MiniCart::renderShortcode($atts);
-        }
-
-        return '';
+        return \WPDMPP\Cart\MiniCart\MiniCartService::getInstance()->shortcode($atts);
     }
 
     /**

@@ -1,407 +1,233 @@
 <?php
+/**
+ * Legacy Coupon Codes Class
+ *
+ * Provides backward compatibility bridge to new CouponService.
+ *
+ * @package WPDMPP\Libs
+ * @deprecated 7.0.0 Use \WPDMPP\Coupon\CouponService instead
+ */
 
 namespace WPDMPP\Libs;
 
-// Exit if accessed directly
-use WPDM\__\__;
-use WPDM\__\TempStorage;
 use WPDMPP\Coupon\CouponService;
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
+if (!defined('ABSPATH')) {
+    exit;
 }
 
-if ( ! class_exists( 'CouponCodes' ) ):
+class CouponCodes
+{
+    /**
+     * Constructor - registers hooks
+     */
+    public function __construct()
+    {
+        add_action('wp_ajax_wpdmpp_apply_coupon', [$this, 'applyCouponAjax']);
+        add_action('wp_ajax_nopriv_wpdmpp_apply_coupon', [$this, 'applyCouponAjax']);
+        add_action('wp_ajax_wpdmpp_remove_coupon', [$this, 'removeCouponAjax']);
+        add_action('wp_ajax_nopriv_wpdmpp_remove_coupon', [$this, 'removeCouponAjax']);
+    }
 
-	class CouponCodes {
+    /**
+     * Get the new CouponService instance
+     *
+     * @return CouponService|null
+     */
+    public static function service(): ?CouponService
+    {
+        if (class_exists(CouponService::class)) {
+            return CouponService::getInstance();
+        }
+        return null;
+    }
 
-		function __construct() {
-			add_action( 'init', array( $this, 'add_coupon' ) );
-			add_action( 'init', array( $this, 'update_coupon' ) );
-			add_action( 'wp_ajax_wpdmpp_delete_coupon', array( $this, 'delete_coupon' ) );
-			add_action( 'wp_ajax_wpdmpp_get_couponed_orders', array( $this, 'view_orders' ) );
-		}
+    /**
+     * Validate coupon
+     *
+     * @param string $code
+     * @param float  $cartTotal
+     * @param array  $cartItems
+     * @param string $email
+     * @return array
+     */
+    public static function validateCoupon($code, $cartTotal = 0, $cartItems = [], $email = ''): array
+    {
+        $service = self::service();
+        if ($service) {
+            return $service->validateCoupon($code, $cartTotal, $cartItems, $email);
+        }
 
-		// =====================================================================
-		// BRIDGE TO NEW COUPON SERVICE
-		// =====================================================================
+        global $wpdb;
 
-		/**
-		 * Get the new CouponService instance
-		 *
-		 * @return CouponService|null
-		 */
-		private static function getService(): ?CouponService {
-			if (class_exists('\WPDMPP\Coupon\CouponService')) {
-				return CouponService::getInstance();
-			}
-			return null;
-		}
+        $coupon = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}ahm_coupons WHERE code = %s",
+            $code
+        ));
 
-		/**
-		 * Get CouponService for external access
-		 *
-		 * @return CouponService|null
-		 */
-		public function service(): ?CouponService {
-			return self::getService();
-		}
+        if (!$coupon) {
+            return ['valid' => false, 'error' => 'Coupon not found'];
+        }
 
-		/**
-		 * Validate coupon using new service (with fallback to legacy)
-		 *
-		 * @param string $code      Coupon code
-		 * @param float  $cartTotal Cart total
-		 * @param array  $cartItems Cart items
-		 * @param string $email     Customer email
-		 * @return array
-		 */
-		public static function validateCouponNew(string $code, float $cartTotal, array $cartItems = [], string $email = ''): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->validateCoupon($code, $cartTotal, $cartItems, $email ?: null);
-			}
-			// Fallback to legacy validation
-			$discount = self::validate_coupon($code, 0, $cartItems);
-			return [
-				'valid' => $discount !== false,
-				'coupon' => $discount !== false ? self::find($code) : null,
-				'error' => $discount === false ? 'invalid' : null,
-				'message' => $discount === false ? __('Invalid coupon', 'wpdm-premium-packages') : null,
-				'discount' => $discount ?: 0,
-			];
-		}
+        // Check expiration
+        if ($coupon->expire_date > 0 && $coupon->expire_date < time()) {
+            return ['valid' => false, 'error' => 'Coupon has expired'];
+        }
 
-		/**
-		 * Apply coupon using new service
-		 *
-		 * @param string $code Coupon code
-		 * @return array
-		 */
-		public static function applyCouponNew(string $code): array {
-			$service = self::getService();
-			if ($service) {
-				$cartTotal = wpdmpp_get_cart_subtotal();
-				$cartItems = WPDMPP()->cart->getItems();
-				$email = is_user_logged_in() ? wp_get_current_user()->user_email : null;
-				return $service->applyCoupon($code, $cartTotal, $cartItems, $email);
-			}
-			// Fallback to legacy
-			$discount = self::validate_coupon($code);
-			if ($discount !== false) {
-				$_SESSION['wpdmpp_coupon_code'] = strtoupper($code);
-				return ['success' => true, 'discount' => $discount, 'message' => __('Coupon applied', 'wpdm-premium-packages')];
-			}
-			return ['success' => false, 'discount' => 0, 'message' => __('Invalid coupon', 'wpdm-premium-packages')];
-		}
+        // Check usage limit
+        if ($coupon->usage_limit > 0 && $coupon->used >= $coupon->usage_limit) {
+            return ['valid' => false, 'error' => 'Coupon usage limit reached'];
+        }
 
-		/**
-		 * Remove applied coupon using new service
-		 *
-		 * @return array
-		 */
-		public static function removeCouponNew(): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->removeCoupon();
-			}
-			// Fallback to legacy
-			unset($_SESSION['wpdmpp_coupon_code']);
-			return ['success' => true, 'message' => __('Coupon removed', 'wpdm-premium-packages')];
-		}
+        // Calculate discount
+        $discount = 0;
+        if ($coupon->type === 'percent') {
+            $discount = $cartTotal * ($coupon->discount / 100);
+        } else {
+            $discount = (float) $coupon->discount;
+        }
 
-		/**
-		 * Get applied coupon using new service
-		 *
-		 * @return \WPDMPP\Coupon\Coupon|object|null
-		 */
-		public static function getAppliedCouponNew() {
-			$service = self::getService();
-			if ($service) {
-				return $service->getAppliedCoupon();
-			}
-			// Fallback to legacy
-			if (isset($_SESSION['wpdmpp_coupon_code'])) {
-				return self::find($_SESSION['wpdmpp_coupon_code']);
-			}
-			return null;
-		}
+        return [
+            'valid' => true,
+            'coupon' => $coupon,
+            'discount' => $discount,
+        ];
+    }
 
-		/**
-		 * Find best auto-apply coupon using new service
-		 *
-		 * @param float $cartTotal Cart total
-		 * @return \WPDMPP\Coupon\Coupon|null
-		 */
-		public static function findBestAutoApplyCouponNew(float $cartTotal) {
-			$service = self::getService();
-			if ($service) {
-				return $service->findBestAutoApplyCoupon($cartTotal);
-			}
-			return null;
-		}
+    /**
+     * Apply coupon AJAX handler
+     */
+    public function applyCouponAjax(): void
+    {
+        $code = wpdm_query_var('code', 'txt');
+        $cartTotal = wpdmpp_get_cart_subtotal();
+        $cartItems = wpdmpp_get_cart_data();
 
-		/**
-		 * Create coupon using new service (admin)
-		 *
-		 * @param array $data Coupon data
-		 * @return array
-		 */
-		public static function createCouponNew(array $data): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->createCoupon($data);
-			}
-			return ['success' => false, 'errors' => ['general' => __('Coupon service not available', 'wpdm-premium-packages')]];
-		}
+        $result = self::validateCoupon($code, $cartTotal, $cartItems);
 
-		/**
-		 * Update coupon using new service (admin)
-		 *
-		 * @param int   $id   Coupon ID
-		 * @param array $data Coupon data
-		 * @return array
-		 */
-		public static function updateCouponNew(int $id, array $data): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->updateCoupon($id, $data);
-			}
-			return ['success' => false, 'errors' => ['general' => __('Coupon service not available', 'wpdm-premium-packages')]];
-		}
+        if ($result['valid']) {
+            $this->storeCoupon($code, $result['discount']);
+            wp_send_json_success([
+                'message' => __('Coupon applied successfully!', 'wpdm-premium-packages'),
+                'discount' => $result['discount'],
+            ]);
+        } else {
+            wp_send_json_error([
+                'message' => $result['error'] ?? __('Invalid coupon code', 'wpdm-premium-packages'),
+            ]);
+        }
+    }
 
-		/**
-		 * Delete coupon using new service (admin)
-		 *
-		 * @param int $id Coupon ID
-		 * @return array
-		 */
-		public static function deleteCouponNew(int $id): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->deleteCoupon($id);
-			}
-			return ['success' => false, 'message' => __('Coupon service not available', 'wpdm-premium-packages')];
-		}
+    /**
+     * Remove coupon AJAX handler
+     */
+    public function removeCouponAjax(): void
+    {
+        $this->removeCoupon();
+        wp_send_json_success([
+            'message' => __('Coupon removed', 'wpdm-premium-packages'),
+        ]);
+    }
 
-		/**
-		 * Get coupon statistics using new service
-		 *
-		 * @param string $code Coupon code
-		 * @return array
-		 */
-		public static function getCouponStatsNew(string $code): array {
-			$service = self::getService();
-			if ($service) {
-				return $service->getCouponStats($code);
-			}
-			return [];
-		}
+    /**
+     * Store applied coupon
+     *
+     * @param string $code
+     * @param float  $discount
+     */
+    public function storeCoupon($code, $discount): void
+    {
+        $service = self::service();
+        if ($service) {
+            $service->applyCoupon($code, wpdmpp_get_cart_subtotal(), wpdmpp_get_cart_data());
+            return;
+        }
 
-		/**
-		 * Generate unique code using new service
-		 *
-		 * @param int    $length Code length
-		 * @param string $prefix Code prefix
-		 * @return string
-		 */
-		public static function generateCodeNew(int $length = 8, string $prefix = ''): string {
-			$service = self::getService();
-			if ($service) {
-				return $service->generateCode($length, $prefix);
-			}
-			// Fallback to simple generation
-			$characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-			$code = $prefix;
-			for ($i = 0; $i < $length; $i++) {
-				$code .= $characters[random_int(0, strlen($characters) - 1)];
-			}
-			return $code;
-		}
+        $cartId = $this->getCartId();
+        update_option('__wpdmpp_cart_coupon_' . $cartId, [
+            'code' => $code,
+            'discount' => $discount,
+        ], false);
+    }
 
-		// =====================================================================
-		// LEGACY METHODS (maintained for backward compatibility)
-		// =====================================================================
+    /**
+     * Remove applied coupon
+     */
+    public function removeCoupon(): void
+    {
+        $service = self::service();
+        if ($service) {
+            $service->removeCoupon();
+            return;
+        }
 
-		static function find( $coupon_code ) {
-			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}ahm_coupons WHERE code = %s", $coupon_code ) );
+        $cartId = $this->getCartId();
+        delete_option('__wpdmpp_cart_coupon_' . $cartId);
+    }
 
-			return $row;
-		}
+    /**
+     * Get applied coupon
+     *
+     * @return array|null
+     */
+    public static function getAppliedCoupon(): ?array
+    {
+        $service = self::service();
+        if ($service) {
+            $coupon = $service->getAppliedCoupon();
+            return $coupon ? $coupon->toArray() : null;
+        }
 
-		static function get( $ID ) {
-			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}ahm_coupons WHERE ID = %d", absint( $ID ) ) );
+        $cartId = self::getCartIdStatic();
+        $coupon = get_option('__wpdmpp_cart_coupon_' . $cartId, null);
+        return is_array($coupon) ? $coupon : null;
+    }
 
-			return $row;
-		}
+    /**
+     * Get cart ID
+     *
+     * @return string
+     */
+    private function getCartId(): string
+    {
+        return self::getCartIdStatic();
+    }
 
-		function add_coupon() {
-			if ( isset( $_REQUEST['do'] ) && $_REQUEST['do'] == 'addcoupon' && current_user_can( WPDMPP_ADMIN_CAP ) && isset( $_POST['__anc'] ) && wp_verify_nonce( $_POST['__anc'], NONCE_KEY ) ) {
-				global $wpdb;
-				$coupon = wpdm_sanitize_array( $_REQUEST['coupon'] );
+    /**
+     * Get cart ID (static)
+     *
+     * @return string
+     */
+    private static function getCartIdStatic(): string
+    {
+        if (is_user_logged_in()) {
+            return 'user_' . get_current_user_id();
+        }
 
-				if ( $coupon['expire_date'] != '' ) {
-					$coupon['expire_date'] = strtotime( $coupon['expire_date'] );
-				} else {
-					$coupon['expire_date'] = 0;
-				}
+        if (!isset($_COOKIE['__wpdm_client'])) {
+            return 'guest_' . md5($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        }
 
-				$wpdb->insert( "{$wpdb->prefix}ahm_coupons", $coupon );
-				//$wpdb->show_errors();
-				//$wpdb->print_error();
-				wp_safe_redirect( admin_url( 'edit.php?post_type=wpdmpro&page=pp-coupon-codes' ) );
-				exit;
-			}
-		}
+        return 'guest_' . sanitize_text_field($_COOKIE['__wpdm_client']);
+    }
 
-		function update_coupon() {
-			if ( isset( $_REQUEST['do'] ) && $_REQUEST['do'] == 'updatecoupon' && current_user_can( WPDMPP_ADMIN_CAP ) && isset( $_POST['__ucc'] ) && wp_verify_nonce( $_POST['__ucc'], NONCE_KEY ) ) {
-				global $wpdb;
-				$coupon = wpdm_sanitize_array( $_REQUEST['coupon'] );
+    /**
+     * Increment coupon usage
+     *
+     * @param string $code
+     */
+    public static function incrementUsage($code): void
+    {
+        $service = self::service();
+        if ($service) {
+            $service->incrementUsage($code);
+            return;
+        }
 
-				if ( $coupon['expire_date'] != '' ) {
-					$coupon['expire_date'] = strtotime( $coupon['expire_date'] );
-				} else {
-					$coupon['expire_date'] = 0;
-				}
-				$coupon = __::sanitize_array( $coupon, 'kses' );
-				$wpdb->update( "{$wpdb->prefix}ahm_coupons", $coupon, array( 'ID' => absint( $_REQUEST['ID'] ) ) );
-				wp_safe_redirect( admin_url( 'edit.php?post_type=wpdmpro&page=pp-coupon-codes' ) );
-				exit;
-			}
-		}
-
-		static function increase_coupon_usage_count( $coupon ) {
-			global $wpdb;
-			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}ahm_coupons SET used = used + 1 WHERE code = %s", $coupon['coupon_code'] ) );
-		}
-
-		static function validate_coupon( $code, $product = 0, $items = null ) {
-
-			$coupon   = self::find( $code );
-			$car_data = $items ?: WPDMPP()->cart->getItems();
-
-			if ( ! $coupon || ! $car_data ) {
-				return false;
-			}
-
-			$amount = wpdmpp_get_cart_subtotal();
-			if ( $coupon->expire_date > 0 && $coupon->expire_date < time() ) {
-				return false;
-			}
-
-			if ( $coupon->usage_limit > 0 && $coupon->usage_limit <= $coupon->used ) {
-				return false;
-			}
-			if ( $coupon->min_order_amount > 0 && $coupon->min_order_amount > $amount ) {
-				return false;
-			}
-			if ( $coupon->max_order_amount > 0 && $coupon->max_order_amount < $amount ) {
-				return false;
-			}
-
-			if ( $product === 0 && wpdm_valueof( $car_data, "{$coupon->product}/coupon" ) === $coupon ) {
-				return false;
-			}
-
-			if ( $coupon->product && ! in_array( $coupon->product, array_keys( $car_data ) ) ) {
-				return false;
-			}
-
-			$product = $coupon->product;
-
-			$total_amount = $product == 0 ? $amount : $car_data[ $product ]['price'] * $car_data[ $product ]['quantity'];
-
-			$discount = 0;
-			if ( $product == 0 && $coupon->type == 'fixed' ) {
-				$discount = $coupon->discount;
-			} else if ( $product > 0 && $coupon->type == 'fixed' ) {
-				$discount = $coupon->discount * $car_data[ $product ]['quantity'];
-			} else {
-				$discount = number_format( $total_amount * $coupon->discount / 100, 2, ".", "" );
-				if ( $discount > $total_amount ) {
-					$discount = $total_amount;
-				}
-			}
-
-			return floatval( $discount );
-		}
-
-		function delete_coupon() {
-			__::isAuthentic( 'dcpnonce', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP );
-			if ( current_user_can( WPDMPP_ADMIN_CAP ) ) {
-				global $wpdb;
-				$wpdb->delete( "{$wpdb->prefix}ahm_coupons", array( 'ID' => absint( $_REQUEST['ID'] ) ) );
-				wp_die( 'OK' );
-			}
-			wp_die( 'ERROR' );
-		}
-
-		function auto_coupon( $total = 0 ) {
-			global $wpdb;
-			$total           = (double) $total;
-			$discount_amount = 0;
-			$code            = '';
-			$now             = time();
-
-			$coupons = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}ahm_coupons WHERE auto_apply = 1 AND min_order_amount <= %f AND (expire_date = 0 OR expire_date > %d)", $total, $now ) );
-
-			foreach ( $coupons as $_coupon ) {
-				$_discount_amount = self::validate_coupon( $_coupon->code );
-				if ( $_discount_amount > $discount_amount ) {
-					$discount_amount = $_discount_amount;
-					$code            = $_coupon->code;
-				}
-			}
-			if ( $code && $discount_amount > 0 ) {
-				$coupon_info = WPDMPP()->cart->applyCoupon( $code );
-
-				return $coupon_info;
-			}
-
-			return false;
-		}
-
-		function get_orders( $coupon_code ) {
-			global $wpdb;
-			$orders = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}ahm_orders WHERE coupon_code = %s", $coupon_code ) );
-
-			return $orders;
-		}
-
-		function view_orders() {
-			__::isAuthentic( 'cononce', WPDM_PRI_NONCE, WPDMPP_ADMIN_CAP );
-			$code = wpdm_query_var( 'coupon_code', 'txt' );
-			if ( ! $code ) {
-				wp_die( esc_html__( 'Coupon code missing!', 'wpdm-premium-packages' ) );
-			}
-			$orders = $this->get_orders( $code );
-			foreach ( $orders as $order ) {
-				?>
-				<div
-					onclick="window.open('<?php echo esc_url( admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . urlencode($order->order_id) ) ); ?>')"
-					class="panel panel-default c-pointer">
-					<div class="panel-body">
-						<div class="media">
-							<div class="pull-right">
-								<h3 class="text-success"><?php echo esc_html( wpdmpp_price_format( $order->total ) ); ?></h3>
-							</div>
-							<div class="media-body">
-								<strong><?php echo esc_html( $order->order_id ); ?></strong><br/>
-								<small><?php echo esc_html( wp_date( get_option( 'date_format' ), $order->date ) ); ?></small>
-							</div>
-						</div>
-					</div>
-				</div>
-				<?php
-			}
-			wp_die();
-		}
-
-
-	}
-
-
-endif;
+        global $wpdb;
+        $wpdb->query($wpdb->prepare(
+            "UPDATE {$wpdb->prefix}ahm_coupons SET used = used + 1 WHERE code = %s",
+            $code
+        ));
+    }
+}

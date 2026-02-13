@@ -28,6 +28,8 @@ use WPDMPP\Admin\Order\OrderAdminService;
 use WPDMPP\Admin\Payout\PayoutAdminService;
 use WPDMPP\Admin\Customer\CustomerAdminService;
 use WPDMPP\Admin\Log\LogAdminService;
+use WPDMPP\Admin\Package\PackageColumnsService;
+use WPDMPP\Admin\Order\OrderNoteTemplateService;
 use WPDMPP\Core\CurrencyService;
 use WPDMPP\Core\Jobs\CronJobService;
 use WPDMPP\Frontend\ShortcodeService;
@@ -214,6 +216,16 @@ class Plugin {
             $this->container->singleton(LogAdminService::class, function ($c) {
                 return LogAdminService::getInstance();
             });
+
+            // Package Columns Service
+            $this->container->singleton(PackageColumnsService::class, function ($c) {
+                return PackageColumnsService::getInstance();
+            });
+
+            // Order Note Template Service
+            $this->container->singleton(OrderNoteTemplateService::class, function ($c) {
+                return OrderNoteTemplateService::getInstance();
+            });
         }
 
         // Allow extensions to register services
@@ -235,6 +247,14 @@ class Plugin {
         // Register shortcodes
         $shortcodeService = $this->container->get(ShortcodeService::class);
         $shortcodeService->register();
+
+        // Register cron job handlers (runs on both frontend and admin)
+        $cronJobService = $this->container->get(CronJobService::class);
+        $cronJobService->register();
+
+        // Register abandoned order recovery handler (runs on both frontend and admin)
+        $abandonedOrderService = $this->container->get(AbandonedOrderService::class);
+        $abandonedOrderService->register();
     }
 
     /**
@@ -272,6 +292,14 @@ class Plugin {
         // Register log admin AJAX handlers
         $logAdmin = $this->container->get(LogAdminService::class);
         $logAdmin->register();
+
+        // Register package columns service
+        $packageColumns = $this->container->get(PackageColumnsService::class);
+        $packageColumns->register();
+
+        // Register order note template AJAX handlers
+        $noteTemplates = $this->container->get(OrderNoteTemplateService::class);
+        $noteTemplates->register();
 
         // Handle cache clearing via URL parameter
         add_action('admin_init', [$this, 'handleCacheClear']);

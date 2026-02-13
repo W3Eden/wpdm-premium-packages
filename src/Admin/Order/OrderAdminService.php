@@ -13,7 +13,7 @@ namespace WPDMPP\Admin\Order;
 use WPDM\__\__;
 use WPDMPP\Admin\HasViews;
 use WPDMPP\Libs\Order;
-use WPDMPP\Libs\User;
+
 
 defined('ABSPATH') || exit;
 

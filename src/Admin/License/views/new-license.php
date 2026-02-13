@@ -22,7 +22,7 @@ global $wpdb;
                     <?php wp_nonce_field(NONCE_KEY, '__suc'); ?>
                     <div class="form-group">
                         <label><?php _e('License No:','wpdm-premium-packages'); ?></label>
-                        <input id="title" class="form-control input-lg" type="text"  name="license[licenseno]" value="<?php echo \WPDMPP\Libs\LicenseManager::generate_licensekey(); ?>">
+                        <input id="title" class="form-control input-lg" type="text"  name="license[licenseno]" value="<?php echo \WPDMPP\License\LicenseService::getInstance()->generateLicenseKey(); ?>">
                     </div>
                     <div class="row">
                         <div class="col-md-4"> <div class="form-group">

@@ -450,7 +450,7 @@ class Premium_Packages_Setup_Wizard {
             <hr />
 
             <label><?php esc_html_e('Currency', 'wpdm-premium-packages'); ?></label>
-            <?php \WPDMPP\Libs\Currencies::CurrencyListHTML(array('name'=>'_wpdmpp_settings[currency]', 'selected'=> (isset($settings['currency'])?$settings['currency']:''))); ?>
+            <?php \WPDMPP\Core\CurrencyService::getInstance()->getCurrencyDropdown(array('name'=>'_wpdmpp_settings[currency]', 'selected'=> (isset($settings['currency'])?$settings['currency']:''))); ?>
             <hr />
 
             <label><?php esc_html_e('Currency Sign Position', 'wpdm-premium-packages');

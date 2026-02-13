@@ -578,11 +578,7 @@ class BillingInfoService {
      * @param int $userId User ID
      */
     private function addCustomerRole(int $userId): void {
-        if (class_exists('\WPDMPP\Libs\User')) {
-            \WPDMPP\Libs\User::addCustomer($userId);
-        } elseif (class_exists('\WPDMPP\Customer\CustomerService')) {
-            CustomerService::getInstance()->addCustomer($userId);
-        }
+        CustomerService::getInstance()->addCustomer($userId);
     }
 
     /**

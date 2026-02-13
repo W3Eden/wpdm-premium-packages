@@ -74,6 +74,43 @@ class CronJobService
         add_action('wpdmpp_notify_to_renew', [$this, 'runRenewalNotifications']);
         add_action('wpdmpp_delete_incomplete_order', [$this, 'runIncompleteOrderCleanup']);
         add_action('wpdmpp_daily_sales_summary', [$this, 'runDailySalesSummary']);
+
+        // Legacy WP cron interval and scheduling
+        add_filter('cron_schedules', [$this, 'addCronInterval']);
+        add_action('init', [$this, 'legacySchedule']);
+    }
+
+    /**
+     * Add six_hourly cron interval for legacy WP cron support
+     *
+     * @param array $schedules Existing schedules
+     * @return array Modified schedules
+     */
+    public function addCronInterval(array $schedules): array
+    {
+        if (!isset($schedules['six_hourly'])) {
+            $schedules['six_hourly'] = [
+                'interval' => 21600,
+                'display' => esc_html__('Every 6 hours'),
+            ];
+        }
+        return $schedules;
+    }
+
+    /**
+     * Schedule legacy WP cron events for backward compatibility
+     */
+    public function legacySchedule(): void
+    {
+        if (!wp_next_scheduled('wpdmpp_notify_to_renew')) {
+            wp_schedule_event(time() + 1800, 'six_hourly', 'wpdmpp_notify_to_renew');
+        }
+        if (!wp_next_scheduled('wpdmpp_delete_incomplete_order')) {
+            wp_schedule_event(time() + 3600, 'six_hourly', 'wpdmpp_delete_incomplete_order');
+        }
+        if (!wp_next_scheduled('wpdmpp_daily_sales_summary')) {
+            wp_schedule_event(time() + 3600, 'six_hourly', 'wpdmpp_daily_sales_summary');
+        }
     }
 
     /**

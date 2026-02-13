@@ -374,7 +374,7 @@ SPEC;
         <div class="col-md-4">
             <div class="card">
                 <div class="card-header bg-light"><?php _e('Payment Method', 'wpdm-premium-packages'); ?></div>
-                <div class="card-body"><?php echo WPDMPP()->payment->getMethod($order->payment_method)->GatewayName; ?></div>
+                <div class="card-body"><?php echo esc_html(WPDMPP()->payment->getGatewayTitle($order->payment_method)); ?></div>
             </div>
         </div>
         <?php if(isset($wpdmpp_settings['auto_renew']) && $wpdmpp_settings['auto_renew'] == 1) { ?>
