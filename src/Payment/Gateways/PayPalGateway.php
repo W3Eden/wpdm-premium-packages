@@ -231,8 +231,8 @@ class PayPalGateway extends AbstractGateway {
     private function getWebhookPanelContent(): string {
         $webhook = json_decode(get_option('wpdmpp_paypal_webhook', '{}'));
         $webhookStatus = $webhook && isset($webhook->id)
-            ? sprintf('<i class="fa fa-check-double"></i> WebHook is active (ID: %s)', esc_html($webhook->id))
-            : '<i class="fa fa-long-arrow-left"></i> Save PayPal API info, then click the button to create webhook';
+            ? sprintf('%s WebHook is active (ID: %s)', \WPDMPP\UI\Icons::get('check-double', 14), esc_html($webhook->id))
+            : \WPDMPP\UI\Icons::get('arrow-left', 14) . ' Save PayPal API info, then click the button to create webhook';
 
         return sprintf(
             '<div class="media">
@@ -712,7 +712,7 @@ class PayPalGateway extends AbstractGateway {
                     },
                     onApprove: function(data, actions) {
                         var formData = jQuery('#payment_form').serialize();
-                        $('#paymentform').append('<div class="alert alert-success"><i class="fas fa-sync fa-spin"></i> <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
+                        $('#paymentform').append('<div class="alert alert-success">' + (typeof wpdmppIcons !== "undefined" ? wpdmppIcons.spinner : "") + ' <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
                         return fetch(<?php echo wp_json_encode($captureUrl); ?>, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
@@ -738,7 +738,7 @@ class PayPalGateway extends AbstractGateway {
                     onApprove: function(data, actions) {
                         var datax = jQuery('#payment_form').serialize();
                         $('#selected-payment-gateway-action').addClass('blockui');
-                        $('#paymentform').append('<div class="alert alert-success"><i class="fas fa-sync fa-spin"></i> <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
+                        $('#paymentform').append('<div class="alert alert-success">' + (typeof wpdmppIcons !== "undefined" ? wpdmppIcons.spinner : "") + ' <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
                         $.post('<?php echo esc_js(home_url('?action=wpdmpp-payment-notification&class=Paypal')); ?>&__jsvalidate=1&' + datax, data, function(res) {
                             if (res.success === true) location.href = res.redirect;
                             else { alert('Something is wrong!'); $('#selected-payment-gateway-action').removeClass('blockui'); }

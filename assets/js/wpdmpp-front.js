@@ -197,7 +197,7 @@ jQuery(function ($) {
                     btnaddtocart.addClass('btn-wc');
                     btnaddtocart.html(btnlbl).removeAttr('disabled');
                     if (cnotif) cnotif.remove();
-                    cnotif = WPDM.notify('<span class="w3eden">' + res.message + '</span>', 'info', 'top-center');
+                    cnotif = WPDM.toast(res.message, 'success', 'top-center');
                     $('.ttip').tooltip({html: true});
                     window.postMessage("cart_updated", window.location.protocol + "//" + window.location.hostname);
                 } else {
@@ -297,7 +297,7 @@ jQuery(function ($) {
         $.post(location.href, {action: 'wpdmpp_anync_exec', execute: 'saveCart'}, function (cart) {
             $('#carturl').val(cart.url);
             $('#cartid').val(cart.id);
-            $('#save-cart').html('<i class="fas fa-check-square"></i> Saved');
+            $('#save-cart').html((typeof wpdmppIcons !== 'undefined' ? wpdmppIcons['check-square'] : '') + ' Saved');
             $('#wpdm-save-cart').removeClass('hide').removeClass('d-none');
         });
     });
@@ -310,16 +310,14 @@ jQuery(function ($) {
             return;
         }
 
-        $('#fae').removeClass('fa-envelope').addClass(wpdm_js.spinner);
-        $('#email-cart').attr('disabled', 'disabled').html('Sending...');
+        $('#email-cart').attr('disabled', 'disabled').html((typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.spinner : '') + ' Sending...');
         $.post(location.href, {
             action: 'wpdmpp_anync_exec',
             execute: 'EmailCart',
             email: $('#cmail').val(),
             cartid: $('#cartid').val()
         }, function (res) {
-            $('#fae').removeClass(wpdm_js.spinner).addClass('fa-envelope');
-            $('#email-cart').html('Sent');
+            $('#email-cart').html((typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.mail : '') + ' Sent');
         });
     });
 
@@ -543,7 +541,7 @@ function getkey(file, order_id, btn_id) {
             'class': 'btn btn-secondary',
             id: 'btn-copy-key',
             onclick: "WPDM.copy('lkcont')"
-        }, WPDM.el("i", {'class': 'fas fa-copy'}) + ' Copy')));
+        }, (typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.copy : '') + ' Copy')));
         jQuery(btn_id).html(oldico);
 
         if (_res.domains.length > 0) {
@@ -562,7 +560,7 @@ function getkey(file, order_id, btn_id) {
 
 var wpdmpp = {
     reset_pay_btn: function () {
-        jQuery('#pay_btn').removeAttr('disabled').html('<i class="fas fa-check-square"></i> &nbsp; ' + wpdmpp_txt.pay_now);
+        jQuery('#pay_btn').removeAttr('disabled').html((typeof wpdmppIcons !== 'undefined' ? wpdmppIcons['check-square'] : '') + ' &nbsp; ' + wpdmpp_txt.pay_now);
     }
 }
 

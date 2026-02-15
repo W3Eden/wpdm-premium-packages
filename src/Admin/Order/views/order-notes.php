@@ -1,5 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+use WPDMPP\UI\Icons;
 ?>
 <div id="all-notes">
 <?php
@@ -24,12 +25,12 @@ if(isset($order_notes['messages'])){
             <?php if(isset($order_note['file']) && is_array($order_note['file'])){ ?>
                 <div class="panel-footer text-right">
                     <?php foreach($order_note['file'] as $id => $file){ $aid = \WPDM\__\Crypt::Encrypt($order->order_id."|||".$time."|||".$file); ?>
-                        <a href="<?php echo home_url("/?oid=".$order->order_id."&_atcdl=".$aid); ?>" style="margin-left: 10px"><i class="fa fa-paperclip"></i> <?php echo $file; ?></a> &nbsp;
+                        <a href="<?php echo home_url("/?oid=".$order->order_id."&_atcdl=".$aid); ?>" style="margin-left: 10px"><?php echo Icons::get('paperclip', 14); ?> <?php echo $file; ?></a> &nbsp;
                     <?php } ?>
                 </div>
             <?php } ?>
             <div class="panel-footer text-right">
-                <small><em><i class="fas fa-pencil-alt"></i> <?php echo $order_note['by']; ?> &nbsp; <i class="fa fa-clock-o"></i> <?php echo wp_date(get_option('date_format') . " h:i", $time); ?></em></small>
+                <small><em><?php echo Icons::get('pencil', 12); ?> <?php echo $order_note['by']; ?> &nbsp; <?php echo Icons::get('clock', 12); ?> <?php echo wp_date(get_option('date_format') . " h:i", $time); ?></em></small>
                 <div class="pull-left"><small><em><?php if($copy!='') echo "Copy sent to ".$copy; ?></em></small></div>
             </div>
         </div>
@@ -49,7 +50,7 @@ if(isset($order_notes['messages'])){
             <div id="filelist" class="pull-right"></div>
             <div id="wpdm-drag-drop-area">
 
-                <button id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px" type="button" class="btn btn-xs btn-info"><i class="fas fa-file-upload"></i> <?php _e("Select File", "download-manager");  ?></button>
+                <button id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px" type="button" class="btn btn-xs btn-info"><?php echo Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager");  ?></button>
                 <div class="progress" id="wmprogressbar" style="width: 111px;height: 20px !important;border-radius: 2px !important;margin: 0;position: relative;background: #0d406799;display: none;box-shadow: none">
                     <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%;line-height: 20px;background-color: #007bff"></div>
                     <div class="fetfont" style="font-size:8px;position: absolute;line-height: 20px;height: 20px;width: 100%;z-index: 999;text-align: center;color: #ffffff;letter-spacing: 1px">UPLOADING... <span id="wmloaded">0</span>%</div>
@@ -159,7 +160,7 @@ if(isset($order_notes['messages'])){
                             var d = new Date();
                             var ID = d.getTime();
                             var filename = data[1];
-                            var fileinfo = "<span id='file_"+ID+"' class='atcf' ><a href='#' rel='#file_"+ID+"' class='del-file text-danger'><i class='fa fa-times'></i></a> &nbsp; <input type='hidden' name='file[]' value='"+filename+"' />"+filename+"</span>";
+                            var fileinfo = "<span id='file_"+ID+"' class='atcf' ><a href='#' rel='#file_"+ID+"' class='del-file text-danger'><?php echo Icons::get('close', 12); ?></a> &nbsp; <input type='hidden' name='file[]' value='"+filename+"' />"+filename+"</span>";
                             jQuery('#filelist').prepend(fileinfo);
 
 
@@ -177,12 +178,12 @@ if(isset($order_notes['messages'])){
             </div>
         </div>
         <div class="panel-footer text-right">
-            <button type='button' id="sgc" class='btn btn-sm btn-secondary ttip' title="<?php _e('Spell and Grammar Check', WPDMPP_TEXT_DOMAIN); ?>"><i class="fa-solid fa-spell-check"></i></button>
-            <button type='button' id="air" class='btn btn-sm btn-secondary ttip' title="<?php _e('Reply with AI', WPDMPP_TEXT_DOMAIN); ?>"><i class="fa-solid fa-robot"></i></button>
-            <button type='button' id="art" class='btn btn-sm btn-secondary ttip' title="<?php _e('Re-articulate', WPDMPP_TEXT_DOMAIN); ?>"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+            <button type='button' id="sgc" class='btn btn-sm btn-secondary ttip' title="<?php _e('Spell and Grammar Check', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('check-double', 14); ?></button>
+            <button type='button' id="air" class='btn btn-sm btn-secondary ttip' title="<?php _e('Reply with AI', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('settings', 14); ?></button>
+            <button type='button' id="art" class='btn btn-sm btn-secondary ttip' title="<?php _e('Re-articulate', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('edit', 14); ?></button>
 
             <button data-toggle='modal' data-target='#ontmodal' type='button' class='btn btn-sm btn-info'><?php _e('Templates', WPDMPP_TEXT_DOMAIN); ?></button>
-            <button class="btn btn-primary btn-sm" id="add-note-button" type="submit"><i class="fa fa-plus-circle"></i> <?php _e('Add Note','wpdm-premium-packages'); ?></button>
+            <button class="btn btn-primary btn-sm" id="add-note-button" type="submit"><?php echo Icons::get('plus-circle', 14); ?> <?php _e('Add Note','wpdm-premium-packages'); ?></button>
             <div class="pull-left">
                 <label><?php _e('Also mail to:','wpdm-premium-packages'); ?></label>
                 &nbsp; <label><input type="checkbox" name="admin" value="1"> <?php _e('Site Admin','wpdm-premium-packages'); ?></label>
@@ -200,7 +201,7 @@ if(isset($order_notes['messages'])){
             <div class="modal-header">
                 <strong><?php _e( "Order note templates", "wpdm-premium-packages" ); ?></strong>
                 <div>
-                    <a href="#" data-toggle="modal" data-target="#nontmodal" class="btn btn-success btn-xs"><i class="fa fa-plus-circle"></i> <?php _e( "Add New", "download-manager" ); ?></a>
+                    <a href="#" data-toggle="modal" data-target="#nontmodal" class="btn btn-success btn-xs"><?php echo Icons::get('plus-circle', 12); ?> <?php _e( "Add New", "download-manager" ); ?></a>
                     <button type="button" data-dismiss="modal" class="btn btn-secondary btn-xs">Close</button>
                 </div>
             </div>
@@ -238,8 +239,8 @@ if(isset($order_notes['messages'])){
                         <div class="panel-heading" style="display: flex;justify-content: space-between;">
 			                <div>{{ template.name }}</div>
                             <div  style="display: flex;gap: 4px">
-                                <button type="button" class="btn btn-xs btn-info ont-edit" :data-ont="id" :data-row="'#row_'+id"><i class="fa fa-pencil m-0"></i></button>
-                                <button type="button" class="btn btn-xs btn-danger ont-delete" :data-ont="id" :data-row="'#row_'+id"><i class="fa fa-trash m-0"></i></button>
+                                <button type="button" class="btn btn-xs btn-info ont-edit" :data-ont="id" :data-row="'#row_'+id"><?php echo Icons::get('pencil', 12); ?></button>
+                                <button type="button" class="btn btn-xs btn-danger ont-delete" :data-ont="id" :data-row="'#row_'+id"><?php echo Icons::get('trash', 12); ?></button>
                                 <button type="button" class="btn btn-xs btn-primary insert-ont" :data-ont="'#ont_'+id"><?php _e('Insert', WPDMPP_TEXT_DOMAIN); ?></button>
                             </div>
                         </div>
@@ -337,7 +338,7 @@ if(isset($order_notes['messages'])){
         $('#newontform').submit(function (e) {
             e.preventDefault();
             var obtnlbl = $('#newontformsubmit').html();
-            $('#newontformsubmit').html("<i class='fa fa-sun fa-spin'></i>").attr('disabled', 'disabled');
+            $('#newontformsubmit').html("<?php echo Icons::spinner(14); ?>").attr('disabled', 'disabled');
             $(this).ajaxSubmit({
                 url: ajaxurl,
                 resetForm: true,
@@ -377,11 +378,11 @@ if(isset($order_notes['messages'])){
 <script>
     jQuery(function($){
         $('#post-order-note').submit(function(){
-            $('#add-note-button').html('<i class="fa fa-spinner fa-spin"></i> <?php _e('Adding...','wpdm-premium-packages'); ?>');
+            $('#add-note-button').html('<?php echo Icons::spinner(14); ?> <?php _e('Adding...','wpdm-premium-packages'); ?>');
             $(this).ajaxSubmit({
                 url: '<?php echo admin_url('/admin-ajax.php'); ?>',
                 success: function(res){
-                    $('#add-note-button').html('<i class="fa fa-plus-circle"></i> <?php _e('Add Note','wpdm-premium-packages'); ?>');
+                    $('#add-note-button').html('<?php echo Icons::get('plus-circle', 14); ?> <?php _e('Add Note','wpdm-premium-packages'); ?>');
                     if(res!='error'){
                         $('#all-notes').append(res);
                         $("#order-note").val("");

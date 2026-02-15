@@ -143,7 +143,7 @@ if(!defined("ABSPATH")) die();
                 </div>
             </td>
             <td colspan="2" class="text-right  " align="right">
-	            <?php  if(wpdm_valueof($cart_coupon, 'note')) { ?><i title="<?= wpdm_valueof($cart_coupon, 'note') ?>" class="fa fa-circle-info color-info ttip"></i><?php } ?>
+	            <?php  if(wpdm_valueof($cart_coupon, 'note')) { ?><span title="<?= wpdm_valueof($cart_coupon, 'note') ?>" class="color-info ttip"><?php echo \WPDMPP\UI\Icons::get('info-circle', 16); ?></span><?php } ?>
                 <?php echo __("Coupon Discount", "wpdm-premium-packages"); ?>:
             </td>
             <td class="amt">
@@ -179,18 +179,18 @@ if(!defined("ABSPATH")) die();
         <tr>
             <td colspan="<?php echo $colspan-2 ?>">
                 <a class="btn btn-info" href="<?= wpdmpp_continue_shopping_url(); ?>">
-                    <i class="fa fa-white fa-cart-plus"></i>&nbsp;<?php echo apply_filters( "wpdmpp_cart_continue_shopping_button_label", __( "Continue Shopping", "wpdm-premium-packages" ) ); ?>
+                    <?php echo \WPDMPP\UI\Icons::get('cart-plus', 16); ?>&nbsp;<?php echo apply_filters( "wpdmpp_cart_continue_shopping_button_label", __( "Continue Shopping", "wpdm-premium-packages" ) ); ?>
                 </a>
                 <button id="save-cart" type="button" class="btn btn-link ml-2">
-                    <i class="fas fa-hdd"></i>&nbsp;<?php echo apply_filters( "wpdmpp_save_cart_button_label", __( "Save Cart", "wpdm-premium-packages" ) ); ?>
+                    <?php echo \WPDMPP\UI\Icons::get('save', 16); ?>&nbsp;<?php echo apply_filters( "wpdmpp_save_cart_button_label", __( "Save Cart", "wpdm-premium-packages" ) ); ?>
                 </button>
                 <button id="empty-cart"  onclick='return wpdmpp_remove_cart_item("all")' type="button" class="btn btn-link">
-                    <i class="fas fa-trash"></i>&nbsp;<?php echo apply_filters( "wpdmpp_empty_cart_button_label", __( "Empty Cart", "wpdm-premium-packages" ) ); ?>
+                    <?php echo \WPDMPP\UI\Icons::get('trash', 16); ?>&nbsp;<?php echo apply_filters( "wpdmpp_empty_cart_button_label", __( "Empty Cart", "wpdm-premium-packages" ) ); ?>
                 </button>
             </td>
             <td colspan="3" class="text-right" align="right">
-                <button class="btn btn-primary btn-icon-left" type="submit" onclick="jQuery(this).find('.fa').addClass('fa-spin');">
-                    <i class="fa fa-white fa-sync"></i> <?php echo apply_filters( "wpdmpp_update_cart_button_label", __( "Update Cart", "wpdm-premium-packages" ) ); ?>
+                <button class="btn btn-primary btn-icon-left" type="submit" onclick="jQuery(this).find('svg').classList && jQuery(this).find('svg').classList.add('wpdmpp-spin');">
+                    <?php echo \WPDMPP\UI\Icons::get('sync', 16); ?> <?php echo apply_filters( "wpdmpp_update_cart_button_label", __( "Update Cart", "wpdm-premium-packages" ) ); ?>
                 </button>
             </td>
         </tr>

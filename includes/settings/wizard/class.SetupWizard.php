@@ -66,7 +66,6 @@ class Premium_Packages_Setup_Wizard {
         $this->step = isset( $_GET['step'] ) ? sanitize_key( $_GET['step'] ) : current( array_keys( $this->steps ) );
 
         wp_enqueue_style('wpdm-bootstrap', WPDM_BASE_URL.'assets/bootstrap/css/bootstrap.css' );
-        wp_enqueue_style('font-awesome', WPDM_BASE_URL . 'assets/font-awesome/css/font-awesome.min.css');
         wp_enqueue_style('chosen-css', WPDM_BASE_URL.'assets/css/chosen.css' );
         wp_enqueue_style( 'wpdmpp-wizard', WPDMPP_BASE_URL . 'includes/settings/wizard/wizard.css' );
 
@@ -557,7 +556,7 @@ class Premium_Packages_Setup_Wizard {
                         <div class="media">
                             <div class="media-body">
                                 <h3 class="cta-heading"><?php esc_html_e( 'Verse', 'wpdm-premium-packages' ); ?></h3>
-                                <p><i class="fa fa-gift"></i> <?php esc_html_e( "A Free Digital Shop WordPress Theme for Premium Package.", 'wpdm-premium-packages' ); ?></p>
+                                <p><?php echo \WPDMPP\UI\Icons::get('gift', 16); ?> <?php esc_html_e( "A Free Digital Shop WordPress Theme for Premium Package.", 'wpdm-premium-packages' ); ?></p>
                                 <a href="<?php echo esc_url( "https://www.wpdownloadmanager.com/download/verse-wordpress-theme-for-digital-shop/" ); ?>" class="btn btn-success btn-block">
                                     <?php esc_html_e( 'Get it now!', 'wpdm-premium-packages' ); ?>
                                 </a>

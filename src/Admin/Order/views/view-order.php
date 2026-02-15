@@ -3,6 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPDMPP\UI\Icons;
+
 global $wpdb;
 
 $order = $orderObj->getOrder( $order_id );
@@ -123,7 +125,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
             <tr>
                 <td>
                     <div style="display: flex;">
-                        <div  style="margin-right: 8px"><a href="#" class="text-muted ttip pprmo_item" data-pid="<?php echo (int)$item['pid']; ?>" title="<?php esc_attr_e('Remove item', WPDMPP_TEXT_DOMAIN); ?>"><i class="fas fa-trash"></i></a> </div>
+                        <div  style="margin-right: 8px"><a href="#" class="text-muted ttip pprmo_item" data-pid="<?php echo (int)$item['pid']; ?>" title="<?php esc_attr_e('Remove item', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('trash', 14); ?></a> </div>
                         <div>
                             <strong><?php WPDMPP()->cart->itemLink( $item ); ?></strong>
                             <div>
@@ -132,8 +134,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                                                                                     id="<?php echo "lic_{$item['pid']}_{$order->order_id}_btn"; ?>"
                                                                                     onclick="return getkey('<?php echo $item['pid']; ?>','<?php echo $order->order_id; ?>', '#'+this.id);"
                                                                                     data-placement="top" data-toggle="popover"
-                                                                                    href="#"><i
-                                                    class="fa fa-key color-success"></i></a> ]
+                                                                                    href="#"><?php echo Icons::get('key', 14, 'color-success'); ?></a> ]
                                     </div>
 		                        <?php } ?>
 		                        <?php WPDMPP()->cart->itemInfo( $item ); ?>
@@ -184,8 +185,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
         <div class="view-order">
 
-            <span id="lng" class="color-red" style="margin-left: 20px;display: none"><i
-                        class="fas fa-sun fa-spin"></i> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></span>
+            <span id="lng" class="color-red" style="margin-left: 20px;display: none"><?php echo Icons::spinner(16); ?> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></span>
 
             <div class="well" id="orderbar" style="background-image: none">
 
@@ -359,13 +359,12 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                             <div class="pull-right" style="font-size: 15pt;margin-top: -2px;">
                                 <?php if(get_wpdmpp_option('disable_manual_renew', 0, 'int')) { ?>
                                 <a href="#" class="<?= (int)\WPDMPP\Libs\Order::getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>">
-                                    <i class="fa-solid fa-circle-dot"></i>
+                                    <?php echo Icons::get('circle-dot', 16); ?>
                                 </a>
                                 <?php } ?>
                                 <a href="#" class="auto-renew-order ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Activate/Deactivate auto-renewal', WPDMPP_TEXT_DOMAIN)?>">
                                     <span class="rns renew-<?php echo $order->auto_renew == 0 ? 'cancelled' : 'active'; ?>">
-                                        <!--<i class="fa fa-circle-thin fa-stack-2x"></i>-->
-                                        <i class="fa <?php echo $order->auto_renew == 1 ? 'fa-circle-check' : 'fa-circle-xmark'; ?>"></i>
+                                        <?php echo Icons::get($order->auto_renew == 1 ? 'check-circle' : 'times-circle', 16); ?>
                                     </span>
                                 </a>
                             </div>
@@ -385,7 +384,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                             <div><?php _e( "Order Total", "wpdm-premium-packages" ); ?></div>
                             <div class="wpdm-pm-dropdown">
                                 <button type="button" class="wpdm-pm-dropdown__trigger ttip" id="paymentMethodBtn" title="<?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>">
-                                    <i class="fa fa-credit-card-alt"></i>
+                                    <?php echo Icons::get('credit-card', 16); ?>
                                 </button>
                                 <div class="wpdm-pm-dropdown__menu" id="paymentMethodMenu">
                                     <div class="wpdm-pm-dropdown__header">
@@ -457,7 +456,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                                     <td><?php _e( "Customer Name:", "wpdm-premium-packages" ); ?></td>
                                     <td>
                                         <a href='edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo (int) $user->ID; ?>'><?php echo esc_html( $user->display_name ); ?></a>
-                                        <a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo (int) $user->ID; ?>&focus=<?php echo esc_attr( $order->order_id ); ?>"><i class="fas fa-search"></i></a><br/>
+                                        <a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo (int) $user->ID; ?>&focus=<?php echo esc_attr( $order->order_id ); ?>"><?php echo Icons::get('search', 14); ?></a><br/>
                                     </td>
                                 </tr>
                                 <tr>
@@ -568,7 +567,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 <div class="col-md-12">
                     <div class="panel panel-default">
                         <div class="panel-heading">
-                            <div class="pull-right"><button type="button" class="btn btn-info btn-xs" data-toggle="modal" data-target="#addproduct"><i class="fa fa-plus mr-3"></i> <?php _e('Add Item', WPDMPP_TEXT_DOMAIN); ?></button></div>
+                            <div class="pull-right"><button type="button" class="btn btn-info btn-xs" data-toggle="modal" data-target="#addproduct"><?php echo Icons::get('plus', 14); ?> <?php _e('Add Item', WPDMPP_TEXT_DOMAIN); ?></button></div>
 							<?php _e( "Ordered Items", "wpdm-premium-packages" ); ?>
                         </div>
 						<?php echo $content; ?>
@@ -606,7 +605,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                     <input type="hidden" name="order_id" value="<?php echo wpdm_query_var( 'id' ); ?>"/>
                     <div class="modal-header" style="display: flex; justify-content: space-between">
                         <strong><?php _e( "Refund", "wpdm-premium-packages" ); ?></strong>
-                        <button type="button" class="close" data-dismiss="modal" aria-hidden="true"><i class="fa fa-times"></i></button>
+                        <button type="button" class="close" data-dismiss="modal" aria-hidden="true"><?php echo Icons::get('close', 14); ?></button>
                     </div>
                     <div class="modal-header text-center" style="background: #fafafa">
                         <h4 style="padding: 0;margin: 0;"><?php _e( "Order Total", "wpdm-premium-packages" ); ?>: <span
@@ -718,7 +717,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                     $('#refundrow').show();
                     $('#refundamount').html(response.amount)
                     $('.order_total').html(response.total)
-                    WPDM.notify("<i class='fa fa-check-double'></i> " + response.msg, 'success', 'top-center', 7000);
+                    WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + response.msg, 'success', 'top-center', 7000);
                     WPDM.unblockUI('#refundform');
                     $('#refundform').trigger('reset');
                     $('#refundmodal').modal('hide');
@@ -734,7 +733,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 url: ajaxurl,
                 success: function (response) {
                     $('#xdate').html(response.date)
-                    WPDM.notify("<i class='fa fa-check-double'></i> " + response.msg, 'success', 'top-center', 7000);
+                    WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + response.msg, 'success', 'top-center', 7000);
                     WPDM.unblockUI('#changeexpireform');
                     $('#changeexpire').modal('hide');
                 }
@@ -756,7 +755,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 order_id: '<?php echo $oid; ?>',
                 status: $('#osv').val()
             }, function (res) {
-                WPDM.notify("<i class='fa fa-check-double'></i> " + res, 'success', 'top-center', 7000);
+                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res, 'success', 'top-center', 7000);
                 WPDM.unblockUI('#orderbar');
 
             });
@@ -772,7 +771,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                     class: 'btn btn-success',
                     callback: function () {
                         let $mod = $(this);
-                        $mod.find('.modal-body').html("<i class='fas fa-sun fa-spin'></i> Processing...");
+                        $mod.find('.modal-body').html("<?php echo Icons::spinner(14); ?> Processing...");
 
                         $.post(ajaxurl, {
                             action: 'wpdmpp_order_confirmation_email',
@@ -781,9 +780,9 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                         }, function (res) {
                             $('#pmname').html(res.pmname);
                             if(res.success === false)
-                                WPDM.notify("<i class='fa fa-times-circle'></i> " + res.message, 'danger', 'top-center', 4000);
+                                WPDM.notify("<?php echo Icons::get('times-circle', 14); ?> " + res.message, 'danger', 'top-center', 4000);
                             else
-                                WPDM.notify("<i class='fa fa-check-double'></i> " + res.msg, 'success', 'top-center', 4000);
+                                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res.msg, 'success', 'top-center', 4000);
                             $mod.modal('hide');
                         });
                     }
@@ -815,7 +814,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 pm: $(this).data('pm')
             }, function (res) {
                 $('#pmname').html(res.pmname);
-                WPDM.notify("<i class='fa fa-check-double'></i> " + res.msg, 'success', 'top-center', 4000);
+                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res.msg, 'success', 'top-center', 4000);
                 WPDM.unblockUI('#orderbar');
                 // Remove loading state
                 $trigger.removeClass('loading').prop('disabled', false);
@@ -832,7 +831,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 order_id: '<?php echo $oid; ?>',
                 status: $('#psv').val()
             }, function (res) {
-                WPDM.notify("<i class='fa fa-check-double'></i> " + res, 'success', 'top-center', 4000);
+                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res, 'success', 'top-center', 4000);
                 WPDM.unblockUI('#orderbar');
             });
         });
@@ -875,7 +874,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
         });
         $body.on('click', '#ausra', function () {
             var ausr = $('#ausr').val();
-            $('#ausre').html("<div class='alert alert-primary' style='padding:7px 15px;border-radius:2px;margin:0'><i class='fa fa-spin fa-refresh'></i> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></div>");
+            $('#ausre').html("<div class='alert alert-primary' style='padding:7px 15px;border-radius:2px;margin:0'><?php echo Icons::spinner(14); ?> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></div>");
             $.post(ajaxurl, {
                 action: 'assign_user_2order',
                 order: '<?php echo $oid; ?>',
@@ -888,7 +887,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
 
         $('#dlh').on('click', function () {
-            __bootModal("Download History", "<div id='dlhh'><i class='far fa-sun fa-spin'></i> Loading...</div>", 400);
+            __bootModal("Download History", "<div id='dlhh'><?php echo Icons::spinner(14); ?> Loading...</div>", 400);
             $('#dlhh').load(ajaxurl, {
                 action: 'wpdmpp_download_hostory',
                 oid: '<?php echo wpdm_query_var( 'id', 'txt' ); ?>',
@@ -907,11 +906,11 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 $(res.packages).each(function( i, package ) {
                     var licenses = package.licenses;
                     if(!licenses) {
-                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + "</div>");
+                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + "</div>");
                     }
                     else {
                         $.each(licenses, function(licid, license) {
-                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
+                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
                         });
                     }
                 });
@@ -926,7 +925,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
             e.preventDefault();
             e.stopImmediatePropagation();
 
-            $(this).find('.fa').removeClass('fa-plus-circle').addClass('fa-sun fa-spin');
+            $(this).html("<?php echo Icons::spinner(16); ?>");
 
             //wpdmpp_admin_cart.push($(this).data('pid')."|".$(this).data('license'));
 
@@ -934,7 +933,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
             var $this = $(this);
             $.get(ajaxurl, {order: '<?php echo esc_js($order->order_id); ?>',product: $(this).data('pid'), license: $(this).data('license'), action: 'wpdmpp_edit_order', task: 'add_product', __eononce: '<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'}, function (res) {
-                $this.find('.fa').removeClass('fa-sun fa-spin').addClass('fa-check-circle');
+                $this.html("<?php echo Icons::get('check-circle', 16, 'color-green'); ?>");
                 _reload = 1;
             });
 
@@ -948,7 +947,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
         $body.on('click', '.pprmo_item', function () {
             if(!confirm('<?php echo esc_js(__('Are you sure?', WPDMPP_TEXT_DOMAIN)); ?>')) return false;
-            $(this).find('.fa').removeClass('fa-trash').addClass('fa-sun fa-spin');
+            $(this).html("<?php echo Icons::spinner(14); ?>");
             $.get(ajaxurl, {order: '<?php echo esc_js($order->order_id); ?>',product: $(this).data('pid'), action: 'wpdmpp_edit_order', task: 'remove_product', __eononce: '<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'}, function (res) {
                 window.location.reload();
             });
@@ -1326,7 +1325,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
     ?>
     <div class="text-center">
         <div class="alert alert-danger lead" style="border-radius: 3px;display: inline-block;">
-            <i class="fa fa-exclamation-triangle mr-2"></i>
+            <?php echo Icons::get('times-circle', 16); ?>
             <?php
             echo esc_attr__('Error: No matching order found!', WPDMPP_TEXT_DOMAIN);
             ?>

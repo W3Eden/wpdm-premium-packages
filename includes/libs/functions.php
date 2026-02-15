@@ -1006,7 +1006,7 @@ function wpdmpp_order_completed_mail() {
 
 function wpdmpp_head() {
     $wpdmpp_txt = array(
-            'cart_button_label'     => get_wpdmpp_option( 'a2cbtn_label', '<i class="fas fa-shopping-basket mr-2"></i>' . __( 'Add To Cart', 'wpdm-premium-packages' ) ),
+            'cart_button_label'     => get_wpdmpp_option( 'a2cbtn_label', \WPDMPP\UI\Icons::get('basket', 16) . ' ' . __( 'Add To Cart', 'wpdm-premium-packages' ) ),
             'pay_now'               => get_wpdmpp_option( 'cobtn_label', __( 'Complete Purchase', 'wpdm-premium-packages' ) ),
             'checkout_button_label' => get_wpdmpp_option( 'cobtn_label', __( 'Complete Purchase', 'wpdm-premium-packages' ) ),
     );
@@ -1129,7 +1129,7 @@ function wpdmpp_admin_footer() {
                                                    id="plink"/>
                                             <div class="input-group-btn">
                                                 <button onclick="WPDM.copy('plink');" type="button"
-                                                        class="btn btn-info"><i class="fa fa-copy"></i></button>
+                                                        class="btn btn-info"><?php echo \WPDMPP\UI\Icons::get('copy', 16); ?></button>
                                             </div>
                                         </div>
                                     </div>
@@ -1150,8 +1150,7 @@ function wpdmpp_admin_footer() {
                                                    placeholder="<?= esc_attr__( 'Email(s)', WPDMPP_TEXT_DOMAIN ) ?>"
                                                    class="form-control" id="plink"/>
                                             <div class="input-group-btn">
-                                                <button type="submit" class="btn btn-info" id="send-plink"><i
-                                                            class="fa fa-paper-plane"></i> <?= __( 'Send', WPDMPP_TEXT_DOMAIN ); ?>
+                                                <button type="submit" class="btn btn-info" id="send-plink"><?php echo \WPDMPP\UI\Icons::get('mail', 14); ?> <?= __( 'Send', WPDMPP_TEXT_DOMAIN ); ?>
                                                 </button>
                                             </div>
                                         </div>

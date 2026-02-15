@@ -35,7 +35,7 @@ if (!defined('ABSPATH')) {
         </div>
         <div class="card-footer text-right">
             <button class="btn btn-primary btn-sm" id="goproceed">
-                <?php _e('Proceed','wpdm-premium-packages'); ?> &nbsp; <i class="fa fa-chevron-right"></i>
+                <?php _e('Proceed','wpdm-premium-packages'); ?> &nbsp; <?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>
             </button>
         </div>
     </div>
@@ -50,7 +50,7 @@ if (!defined('ABSPATH')) {
 
         $('#goform').submit(function(){
             var gop = $('#goproceed').html();
-            $('#goproceed').html("<i class='fa fa-spinner fa-spin'></i>");
+            $('#goproceed').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?>");
             $(this).ajaxSubmit({
                 success: function(res){
                     if(res.match(/nosess/))  $('#gonotice').html('<div class="alert alert-danger">' + goerrors['nosess'] + '</div>');
@@ -59,9 +59,9 @@ if (!defined('ABSPATH')) {
                     else if(res.match(/^ratelimit:/)) {
                         var seconds = parseInt(res.split(':')[1]) || 60;
                         var minutes = Math.ceil(seconds / 60);
-                        $('#gonotice').html('<div class="alert alert-warning"><i class="fas fa-clock"></i> ' + goerrors['ratelimit'].replace('{minutes}', minutes) + '</div>');
+                        $('#gonotice').html('<div class="alert alert-warning"><?php echo \WPDMPP\UI\Icons::get('clock', 16); ?> ' + goerrors['ratelimit'].replace('{minutes}', minutes) + '</div>');
                     }
-                    else if(res.match(/success/)) { location.href = '<?php echo esc_url( wpdmpp_guest_order_page() ); ?>'; gop = "<i class='fas fa-sync fa-spin'></i>"; }
+                    else if(res.match(/success/)) { location.href = '<?php echo esc_url( wpdmpp_guest_order_page() ); ?>'; gop = "<?php echo \WPDMPP\UI\Icons::spinner(16); ?>"; }
                     $('#goproceed').html(gop);
                 }
             });

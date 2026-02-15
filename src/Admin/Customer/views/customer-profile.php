@@ -27,7 +27,7 @@ $customer = get_user_by('id', $uid);
                                 <?= is_object($customer) ? get_avatar($customer->user_email, 512):''; ?>
                             </div>
                         </div>
-                        <h2><?php echo is_object($customer) ? esc_html($customer->display_name) . "<a href='user-edit.php?user_id=" . (int)$customer->ID . "' class='pull-right text-muted'><i class='fa fa-edit'></i></a>" : esc_html__( 'User Delete / Not Found', 'wpdm-premium-packages' ) ; ?></h2>
+                        <h2><?php echo is_object($customer) ? esc_html($customer->display_name) . "<a href='user-edit.php?user_id=" . (int)$customer->ID . "' class='pull-right text-muted'>" . \WPDMPP\UI\Icons::get('edit', 16) . "</a>" : esc_html__( 'User Delete / Not Found', 'wpdm-premium-packages' ) ; ?></h2>
                         <div class="list-group">
                             <?php foreach ($tabs as $view => $_tab){ ?>
                                 <a href="edit.php?post_type=wpdmpro&page=customers&view=<?php echo esc_attr($view); ?>&id=<?php echo (int)$uid; ?>" class="list-group-item <?php echo $tab === $view ? 'active' : ''; ?>"><?php echo esc_html($_tab['name']); ?></a>

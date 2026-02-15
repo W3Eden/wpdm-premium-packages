@@ -32,19 +32,19 @@ $download_button_label = esc_attr__( 'Download', 'download-manager' );
         <div class="card-header">
             <?php if ( $order->order_status == 'Completed' ) { //Show invoice button ?>
                 <span class="pull-right btn-group">
-                    <button id="od-fullwidth-view" class="btn btn-xs btn-primary ttip hidden-xs" title="Toggle Full-Width"><i class="fa fa-arrows-alt-h"></i></button>
+                    <button id="od-fullwidth-view" class="btn btn-xs btn-primary ttip hidden-xs" title="Toggle Full-Width"><?php echo \WPDMPP\UI\Icons::get('expand', 16); ?></button>
                     <button type="button" class="btn btn-info btn-xs white btn-invoice" onclick="WPDM.popupWindow('<?=  home_url("/?id={$order->order_id}&wpdminvoice=1") ?>', 'Invoice', 800, 810)">
-                        <i class="fa-solid fa-file-invoice"></i> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
+                        <?php echo \WPDMPP\UI\Icons::get('file-text', 16); ?> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
                     </button>
                     <?php echo $extbtns; ?>
                 </span>
-                <a href="<?php echo $link; ?>" style="display:inline;with:auto;"><?php _e("All Orders","wpdm-premium-packages"); ?></a> &nbsp;<i class="fa fa-angle-double-right"></i>&nbsp;<?php echo $order->title; ?>
+                <a href="<?php echo $link; ?>" style="display:inline;with:auto;"><?php _e("All Orders","wpdm-premium-packages"); ?></a> &nbsp;<?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>&nbsp;<?php echo $order->title; ?>
             <?php } else { ?>
                 <span class="pull-right btn-group">
-                    <button id="od-fullwidth-view" class="btn btn-xs btn-primary ttip hidden-xs" title="Toggle Full-Width"><i class="fa fa-arrows-alt-h"></i></button>
+                    <button id="od-fullwidth-view" class="btn btn-xs btn-primary ttip hidden-xs" title="Toggle Full-Width"><?php echo \WPDMPP\UI\Icons::get('expand', 16); ?></button>
                     <?php echo $extbtns; ?>
                 </span>
-                <a href="<?php echo $link; ?>"><?php _e("All Orders","wpdm-premium-packages"); ?></a>&nbsp;<i class="fa fa-angle-double-right"></i>&nbsp;<?php echo $order->title; ?>
+                <a href="<?php echo $link; ?>"><?php _e("All Orders","wpdm-premium-packages"); ?></a>&nbsp;<?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>&nbsp;<?php echo $order->title; ?>
             <?php } ?>
         </div>
         <div class="card-body1">
@@ -95,8 +95,9 @@ $download_button_label = esc_attr__( 'Download', 'download-manager' );
 
 
                         if (get_post_meta($item['pid'], '__wpdm_enable_license_key', true) == 1 && $order->order_status == 'Completed') {
+                            $key_icon = \WPDMPP\UI\Icons::get('key', 16);
                             $licenseg = <<<LIC
-<a id="lic_{$item['pid']}_{$order->order_id}_btn" onclick="return getkey('{$item['pid']}','{$order->order_id}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#"><i class="fa fa-key white"></i></a>
+<a id="lic_{$item['pid']}_{$order->order_id}_btn" onclick="return getkey('{$item['pid']}','{$order->order_id}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#">{$key_icon}</a>
 LIC;
                         } else
                             $licenseg = "&mdash;";
@@ -203,7 +204,7 @@ SPEC;
                         <td class='text-right hidden-xs'>
                             <div class="btn-group">
                                 <?php if ($show_download_button){ ?>
-                                <a href="<?php echo esc_url($download_link); ?>" class="btn btn-xs btn-success btn-group-item"><i class="fa fa-arrow-alt-circle-down white"></i> <?php echo esc_html($download_button_label); ?></a>
+                                <a href="<?php echo esc_url($download_link); ?>" class="btn btn-xs btn-success btn-group-item"><?php echo \WPDMPP\UI\Icons::get('download', 16); ?> <?php echo esc_html($download_button_label); ?></a>
                                 <?php } ?>
                                 <?php echo $spec; ?>
                             </div>
@@ -213,7 +214,7 @@ SPEC;
                             <td class='text-center' colspan="3">
 
                                     <?php if ($show_download_button){ ?>
-                                        <a href="<?php echo esc_url($download_link); ?>" class="btn btn-xs btn-success btn-group-item"><i class="fa fa-arrow-alt-circle-down white"></i> <?php echo esc_html($download_button_label); ?></a>
+                                        <a href="<?php echo esc_url($download_link); ?>" class="btn btn-xs btn-success btn-group-item"><?php echo \WPDMPP\UI\Icons::get('download', 16); ?> <?php echo esc_html($download_button_label); ?></a>
                                     <?php } ?>
                                     <?php echo $spec; ?>
 
@@ -455,7 +456,7 @@ SPEC;
             $('#btn-cansub').on('click', function () {
                 var $this = $(this);
                 $('#btn-ka, #btn-acs').attr('disabled','disabled');
-                $this.attr('disabled','disabled').html('<i class="fa fa-spin fa-refresh"></i>');
+                $this.attr('disabled','disabled').html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?>');
                 $.post(wpdm_url.ajax, {action: 'wpdmpp_cancel_subscription', __cansub: '<?php echo wp_create_nonce(NONCE_KEY) ?>', orderid: '<?php echo $order->order_id ?>'}, function (res) {
                     $this.html('Canceled');
                     $('#csstatus').removeClass('badge-success').addClass('badge-danger').html('Inactive');

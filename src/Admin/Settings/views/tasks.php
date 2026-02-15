@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
     <div class="panel-body">
         <div class="media">
             <div class="pull-left">
-                <i class="fas fa-coins fa-3x color-green"></i>
+                <?php echo \WPDMPP\UI\Icons::get('dollar-sign', 36, 'color-green'); ?>
             </div>
             <div class="media-body">
                 <h3 style="font-size: 16px;margin-bottom: 5px"><?php _e('Recalculate customer value'); ?></h3>
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
     <div class="panel-body">
         <div class="media">
             <div class="pull-left">
-                <i class="fas fa-coins fa-3x color-green"></i>
+                <?php echo \WPDMPP\UI\Icons::get('dollar-sign', 36, 'color-green'); ?>
             </div>
             <div class="media-body">
                 <h3 style="font-size: 16px;margin-bottom: 5px"><?php _e('Update Order Renewal Table'); ?></h3>

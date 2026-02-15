@@ -101,7 +101,7 @@ function wpdmpp_add_to_cart(){
         $product_name = wpdm_valueof($cart_data, "{$product_id}/product_name");
         /* Check if current request is AJAX  */
         if( __::is_ajax() ) {
-            $message = apply_filters("wpdmpp_addtocart_success_message", "<i class='fa fa-check-double'></i> <strong>{$product_name}</strong> has been added to your cart ".wpdmpp_checkout_link(esc_attr__( 'Checkout', WPDMPP_TEXT_DOMAIN ), 'btn btn-info btn-sm ml-3'), wpdm_valueof($cart_data, $product_id));
+            $message = apply_filters("wpdmpp_addtocart_success_message", " <strong>{$product_name}</strong> has been added to your cart. ".wpdmpp_checkout_link(esc_attr__( 'View Cart', WPDMPP_TEXT_DOMAIN ), ''), wpdm_valueof($cart_data, $product_id));
             wp_send_json(['success' => true, 'cart_url' => wpdmpp_cart_page(), 'message' => $message]);
         }
 
@@ -934,7 +934,7 @@ function wpdmpp_addtocart_js(){
                     var lbl;
                     var obj = jQuery(this);
                     lbl = jQuery(this).html();
-                    jQuery(this).html('<i class="fa fa-sun fa-spin"></i> adding...');
+                    jQuery(this).html((typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.spinner : '') + ' adding...');
                     jQuery.post(this.href,function(){
                         obj.html('added').unbind('click').click(function(){ return false; });
                     })
@@ -1249,7 +1249,7 @@ function wpdmpp_add_to_cart_form( $product_id , $template = ''){
 function wpdmpp_add_to_cart_button($product_id, $show_price = false){
     global $current_user, $wpdmpp_settings;
     $current_user = wp_get_current_user();
-    $add_to_cart_button_label = get_wpdmpp_option("a2cbtn_label", "<i class='fa fa-shopping-cart'></i> &nbsp;".__("Add to Cart","wpdm-premium-packages"));
+    $add_to_cart_button_label = get_wpdmpp_option("a2cbtn_label", \WPDMPP\UI\Icons::get('shopping-cart', 16) . " &nbsp;".__("Add to Cart","wpdm-premium-packages"));
     $add_to_cart_button_label = apply_filters('add_to_cart_button_label', $add_to_cart_button_label, $product_id);
 
     $add_to_cart_button_class = wpdm_download_button_style(false, $product_id). " btn-addtocart";
@@ -1308,10 +1308,10 @@ function wpdmpp_waytocart($product, $btnclass = 'btn-info'){
 
     // Product is FREE
     if( ! $price_variation && wpdmpp_product_price($product['ID']) == 0 )
-        return '<a href="'.get_permalink($product['ID']).'" class="btn '.$btnclass.'  btn-addtocart" ><i class="far fa-arrow-alt-circle-down"></i> '.__("Download","wpdm-premium-packages").'</a>';
+        return '<a href="'.get_permalink($product['ID']).'" class="btn '.$btnclass.'  btn-addtocart" >' . \WPDMPP\UI\Icons::get('download', 16) . ' '.__("Download","wpdm-premium-packages").'</a>';
 
     // Product is Premium
-    $add_to_cart_button_label = get_wpdmpp_option("a2cbtn_label", "<i class='fas fa-shopping-basket mr-2'></i>".__("Add to Cart","wpdm-premium-packages"));
+    $add_to_cart_button_label = get_wpdmpp_option("a2cbtn_label", \WPDMPP\UI\Icons::get('basket', 16) . " ".__("Add to Cart","wpdm-premium-packages"));
     $add_to_cart_button_label = apply_filters('add_to_cart_button_label', $add_to_cart_button_label, $product['ID']);
     if( $price_variation || $license_enabled) {
         $html = "<a href='" . get_permalink($product['ID']) . "' class='btn $btnclass' >" . $add_to_cart_button_label . "</a>";

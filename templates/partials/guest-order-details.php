@@ -46,17 +46,17 @@ if( \WPDM\__\Session::get('guest_order') ){
             <?php if ($order->order_status == 'Completed') { //Show invoice button ?>
                 <span class="pull-right"  style="margin-top:-3px;">
                     <button class="btn btn-primary btn-xs white btn-billing" id="edit-billing" data-toggle="modal" data-target="#billing-modal">
-                        <i class="fas fa-pencil-alt"></i> <?php _e("Edit Billing Info", "wpdm-premium-packages"); ?>
+                        <?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?> <?php _e("Edit Billing Info", "wpdm-premium-packages"); ?>
                     </button>
                     <a class="btn btn-info btn-xs white btn-invoice" href="#"
                        onclick="window.open('?id=<?php echo $order->order_id; ?>&amp;wpdminvoice=1','<?php _e("Invoice", "wpdm-premium-packages"); ?>','height=720, width = 800, toolbar=0'); return false;">
-                        <i class="fa fa-file-text-o"></i> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
+                        <?php echo \WPDMPP\UI\Icons::get('file-text', 16); ?> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
                     </a>
                     <a class="btn btn-danger btn-xs" href="<?php echo home_url('/?exitgo=1'); ?>">Logout</a>
                 </span>
                 <?php echo $order->title; ?>
             <?php }else{ ?>
-                <a href="<?php echo $link; ?>"><?php _e("Purchases","wpdm-premium-packages"); ?></a> &nbsp;<i class="fa fa-angle-double-right"></i>  &nbsp;<?php echo $order->title; ?>
+                <a href="<?php echo $link; ?>"><?php _e("Purchases","wpdm-premium-packages"); ?></a> &nbsp;<?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>  &nbsp;<?php echo $order->title; ?>
             <?php } ?>
         </div>
         <div class="card-body1">
@@ -109,9 +109,9 @@ if( \WPDM\__\Session::get('guest_order') ){
 
                     if ($order->order_status == 'Completed') {
                         if (get_post_meta($item['pid'], '__wpdm_enable_license_key', true) ===  1) {
-
+                            $key_icon = \WPDMPP\UI\Icons::get('key', 16);
                             $licenseg = <<<LIC
-<a id="lic_{$item['pid']}_{$order->order_id}_btn" onclick="return getkey('{$item['pid']}','{$order->order_id}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#"><i class="fa fa-key white"></i></a>
+<a id="lic_{$item['pid']}_{$order->order_id}_btn" onclick="return getkey('{$item['pid']}','{$order->order_id}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#">{$key_icon}</a>
 LIC;
 
                         } else
@@ -140,7 +140,8 @@ LIC;
                                 $data   = get_post_meta($ditem->ID, '__wpdm_fileinfo', true);
                                 $title  = isset($data[$ind], $data[$ind]['title']) ? $data[$ind]['title'] : basename($ff);
                                 $index  = $ind;
-                                $ff     = "<a class='list-group-item ttip' title='".__('Click to download', WPDMPP_TEXT_DOMAIN)."' style='padding:10px 15px;' href='{$download_link}&ind={$index}'>" . $title . " <span class='pull-right'><i class='fa fa-arrow-alt-circle-down'></i></span></a>";
+                                $download_icon = \WPDMPP\UI\Icons::get('download', 16);
+                                $ff     = "<a class='list-group-item ttip' title='".__('Click to download', WPDMPP_TEXT_DOMAIN)."' style='padding:10px 15px;' href='{$download_link}&ind={$index}'>" . $title . " <span class='pull-right'>{$download_icon}</span></a>";
                                 $indf   .= "$ff";
                             }
                         }
@@ -186,16 +187,19 @@ LIC;
 	                    );
 
                         $spec = "";
-                        if (count($files) > 1) $spec = <<<SPEC
-<a class="btn btn-xs btn-success btn-group-item" href="#" data-toggle="modal" data-target="#dpop" onclick="jQuery('#dpop .modal-body').html(jQuery('#indvd-{$ditem->ID}').html());"><i class="fa fa-list"></i></a></div><div  id="indvd-{$ditem->ID}" style="display:none;"><div class='list-group list-group-flush'>{$indf}</div>
+                        if (count($files) > 1) {
+                            $list_icon = \WPDMPP\UI\Icons::get('list', 16);
+                            $spec = <<<SPEC
+<a class="btn btn-xs btn-success btn-group-item" href="#" data-toggle="modal" data-target="#dpop" onclick="jQuery('#dpop .modal-body').html(jQuery('#indvd-{$ditem->ID}').html());">{$list_icon}</a></div><div  id="indvd-{$ditem->ID}" style="display:none;"><div class='list-group list-group-flush'>{$indf}</div>
 SPEC;
+                        }
 
                         ?>
 
                         <td class='text-right' align='right'>
                             <div class="btn-group">
 	                            <?php if ($show_download_button){ ?>
-                                <a href="<?php echo $download_link; ?>" class="btn btn-xs btn-success btn-group-item"><i class="fa fa-arrow-down white"></i></a>
+                                <a href="<?php echo $download_link; ?>" class="btn btn-xs btn-success btn-group-item"><?php echo \WPDMPP\UI\Icons::get('arrow-down', 16); ?></a>
                                 <?php } ?>
                                 <?php echo $spec.$single_items_actions; ?>
                             </div>
@@ -294,9 +298,9 @@ SPEC;
         //To show license TaCs
         function viewlic(file, order_id){
             var res = " You have to accept these Terms and Conditions before using this product.";
-            jQuery('#lic_'+file+'_'+order_id+'_view').html("<i class='fa fa-spin fa-spinner white'></i>");
+            jQuery('#lic_'+file+'_'+order_id+'_view').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?>");
             jQuery('#lic_'+file+'_'+order_id+'_view').popover({html: true, title: "Terms and Conditions<button class='pull-right btn btn-danger btn-xs xx' rel='#lic_"+file+"_"+order_id+"_view' id='cppo'>&times;</button>", content: res}).popover('show');
-            jQuery('#lic_'+file+'_'+order_id+'_view').html("<i class='fa fa-copy white'></i>");
+            jQuery('#lic_'+file+'_'+order_id+'_view').html("<?php echo \WPDMPP\UI\Icons::get('copy', 16); ?>");
 
             jQuery('.xx').on("click",function(e) {
 

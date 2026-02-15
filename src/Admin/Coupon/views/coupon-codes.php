@@ -56,7 +56,7 @@ if (!empty($where_values)) {
     ];
 
     $actions = [
-        [ "type" => "button",  "class" => "danger btn-sm", "name" => '<i class="fa fa-trash"></i> '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
+        [ "type" => "button",  "class" => "danger btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Coupon Codes", "wpdm-premium-packages" ), 'ticket-alt fas color-purple', $menus, $actions);
@@ -90,7 +90,7 @@ if (!empty($where_values)) {
                             <input type="text" placeholder="<?php _e("Description:","wpdm-premium-packages");?>" class="form-control" name="description" value="<?php echo stripslashes(wpdm_query_var('description')); ?>">
                         </div>
                         <div class="col-md-2">
-                            <button type="submit" class="btn btn-default btn-block action"><i class="fas fa-search fa-green"></i> <?php _e("Search Coupon","wpdm-premium-packages");?></button>
+                            <button type="submit" class="btn btn-default btn-block action"><?php echo \WPDMPP\UI\Icons::get('search', 16); ?> <?php _e("Search Coupon","wpdm-premium-packages");?></button>
                         </div>
                     </div>
                     <div class="panel-footer">
@@ -127,10 +127,10 @@ if (!empty($where_values)) {
                         <td><?php echo $coupon_code->expire_date > 0 ? esc_html( wp_date( get_option( 'date_format' ) . " h:i a", $coupon_code->expire_date ) ) : __( 'Never', "wpdm-premium-packages" ); ?></td>
                         <td><a href="#" onclick="WPDM.bootAlert('<?php echo esc_js(__('Orders with coupon code', WPDMPP_TEXT_DOMAIN)); ?>: <?php echo esc_js($coupon_code->code); ?>', {url: ajaxurl+'?action=wpdmpp_get_couponed_orders&coupon_code=<?php echo esc_js(urlencode($coupon_code->code)); ?>&cononce=<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'}, 500); return false;"><?php echo (int) $coupon_code->used; ?> / <?php echo $coupon_code->usage_limit > 0 ? (int) $coupon_code->usage_limit : '∞'; ?></a></td>
                         <td><?php echo (int) $coupon_code->min_order_amount; ?> / <?php echo $coupon_code->max_order_amount == 0 ? 'No Limit' : (int) $coupon_code->max_order_amount; ?></td>
-                        <td><?php echo (int) $coupon_code->auto_apply ? "<i class='fa fa-check-double text-success'></i>" : '<i class="fa fa-times text-danger"></i>'; ?></td>
+                        <td><?php echo (int) $coupon_code->auto_apply ? \WPDMPP\UI\Icons::get('check-double', 16, 'text-success') : \WPDMPP\UI\Icons::get('close', 16, 'text-danger'); ?></td>
                         <td>
-                            <a href="edit.php?post_type=wpdmpro&page=pp-coupon-codes&task=edit_coupon&ID=<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-info"><i class="fas fa-pencil-alt"></i> <?php _e('Edit','wpdm-premium-packages'); ?></a>
-                            <a href="#" rel="<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-danger btn-delcoup"><i class="fas fa-trash-alt"></i> <?php _e('Delete','wpdm-premium-packages'); ?></a>
+                            <a href="edit.php?post_type=wpdmpro&page=pp-coupon-codes&task=edit_coupon&ID=<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-info"><?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?> <?php _e('Edit','wpdm-premium-packages'); ?></a>
+                            <a href="#" rel="<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-danger btn-delcoup"><?php echo \WPDMPP\UI\Icons::get('trash', 16); ?> <?php _e('Delete','wpdm-premium-packages'); ?></a>
                         </td>
                     </tr>
                 <?php } ?>
@@ -168,7 +168,7 @@ if (!empty($where_values)) {
                     class: 'btn btn-danger',
                     label: 'Yes, Delete!',
                     callback: function () {
-                        this.find(".modal-body").html('<p><i class="fas fa-sun fa-spin"></i> Deleting...</p>');
+                        this.find(".modal-body").html('<p><?php echo \WPDMPP\UI\Icons::spinner(16); ?> Deleting...</p>');
                         var modal = this;
                         $.get(ajaxurl + `?action=wpdmpp_delete_coupon&dcpnonce=<?php echo wp_create_nonce(WPDM_PRI_NONCE); ?>&ID=${cpid}`, function () {
                             row.slideUp();

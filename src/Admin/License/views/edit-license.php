@@ -61,7 +61,7 @@ global $wpdb;
                             <div class="form-group">
                                 <label>
                                     <?php _e('Domains:', 'wpdm-premium-packages'); ?>
-                                    <span class="fa fa-info-circle ttip" title="One domain per line. Don't use 'http://' or 'www' only 'domain.com'"></span></label>
+                                    <span class="ttip" title="One domain per line. Don't use 'http://' or 'www' only 'domain.com'"><?php echo \WPDMPP\UI\Icons::get('info-circle', 16); ?></span></label>
                                 <?php
                                 $license->domain = maybe_unserialize($license->domain);
                                 if(is_array($license->domain))
@@ -91,7 +91,7 @@ global $wpdb;
 
 
                             <div class="form-group well text-right">
-                                <button class="btn btn-primary btn-lg"><i class="far fa-hdd"></i> <?php _e('Update License', 'wpdm-premium-packages'); ?></button>
+                                <button class="btn btn-primary btn-lg"><?php echo \WPDMPP\UI\Icons::get('save', 16); ?> <?php _e('Update License', 'wpdm-premium-packages'); ?></button>
                             </div>
 
                         </form>

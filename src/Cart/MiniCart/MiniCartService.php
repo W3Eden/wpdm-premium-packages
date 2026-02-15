@@ -318,6 +318,7 @@ class MiniCartService {
         return [
             'restUrl' => rest_url('wpdmpp/v1/cart'),
             'nonce' => wp_create_nonce('wp_rest'),
+            'colorScheme' => get_option('__wpdm_color_scheme', 'system'),
             'settings' => [
                 'displayStyle' => $settings['display_style'] ?? self::STYLE_DROPDOWN,
                 'position' => $settings['position'] ?? self::POSITION_TOP_RIGHT,
@@ -464,7 +465,7 @@ class MiniCartService {
 
         ob_start();
         ?>
-        <div class="<?php echo esc_attr(implode(' ', $wrapperClasses)); ?>" data-style="<?php echo esc_attr($args['display_style']); ?>">
+        <div class="<?php echo esc_attr(implode(' ', $wrapperClasses)); ?>" data-style="<?php echo esc_attr($args['display_style']); ?>" data-wpdm-scheme="<?php echo esc_attr(get_option('__wpdm_color_scheme', 'system')); ?>">
             <!-- Trigger Button -->
             <button type="button" class="wpdmpp-mc-trigger" aria-label="<?php esc_attr_e('Shopping Cart', 'wpdm-premium-packages'); ?>" aria-expanded="false">
                 <span class="wpdmpp-mc-icon">

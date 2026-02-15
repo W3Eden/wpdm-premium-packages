@@ -26,6 +26,7 @@
      */
     function init() {
         bindEvents();
+        bindCartEvents();
         initPaymentMethodSelection();
 
         // Load PayPal SDK if PayPal is selected and available
@@ -490,6 +491,345 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    /* =========================================================
+     * Cart Editing Module
+     * ========================================================= */
+
+    let popoverProductId = null;
+    let popoverQty = 1;
+
+    /**
+     * Bind cart editing event listeners
+     */
+    function bindCartEvents() {
+        // Edit button click
+        $(document).on('click', '.wpdmpp-checkout__item-edit', handleEditClick);
+
+        // Popover qty stepper
+        $(document).on('click', '.wpdmpp-checkout__qty-btn', handleQtyStep);
+
+        // Popover update
+        $(document).on('click', '#popover-update', handleUpdateQuantity);
+
+        // Popover remove
+        $(document).on('click', '#popover-remove', handleRemoveItem);
+
+        // Close popover on outside click
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.wpdmpp-checkout__item-popover, .wpdmpp-checkout__item-edit').length) {
+                closePopover();
+            }
+        });
+
+        // Coupon apply
+        $(document).on('click', '#coupon-apply', handleApplyCoupon);
+
+        // Coupon remove
+        $(document).on('click', '#coupon-remove', handleRemoveCoupon);
+
+        // Coupon input enter key
+        $(document).on('keydown', '#coupon-input', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleApplyCoupon();
+            }
+        });
+    }
+
+    /**
+     * Handle edit button click — toggle popover below clicked item
+     */
+    function handleEditClick(e) {
+        e.stopPropagation();
+
+        var $item = $(this).closest('.wpdmpp-checkout__item');
+        var productId = parseInt($item.attr('data-product-id'), 10);
+        var $popover = $('#checkout-item-popover');
+
+        // If clicking the same item, close
+        if (popoverProductId === productId && $popover.is(':visible')) {
+            closePopover();
+            return;
+        }
+
+        // Close previous
+        closePopover();
+
+        // Read current qty from item text
+        var qtyText = $item.find('.wpdmpp-checkout__item-qty').text();
+        var match = qtyText.match(/(\d+)/);
+        popoverQty = match ? parseInt(match[1], 10) : 1;
+        popoverProductId = productId;
+
+        // Update popover state
+        $('#popover-qty').text(popoverQty);
+        updateMinusState();
+
+        // Highlight item
+        $item.addClass('wpdmpp-checkout__item--editing');
+
+        // Position popover after this item
+        $popover.detach().insertAfter($item).slideDown(150);
+    }
+
+    /**
+     * Close popover and remove item highlight
+     */
+    function closePopover() {
+        var $popover = $('#checkout-item-popover');
+        $popover.slideUp(150);
+        $('.wpdmpp-checkout__item--editing').removeClass('wpdmpp-checkout__item--editing');
+        popoverProductId = null;
+    }
+
+    /**
+     * Handle qty +/− buttons
+     */
+    function handleQtyStep() {
+        var action = $(this).attr('data-action');
+        if (action === 'plus') {
+            popoverQty++;
+        } else if (action === 'minus' && popoverQty > 1) {
+            popoverQty--;
+        }
+        $('#popover-qty').text(popoverQty);
+        updateMinusState();
+    }
+
+    /**
+     * Disable minus at qty=1
+     */
+    function updateMinusState() {
+        $('.wpdmpp-checkout__qty-btn[data-action="minus"]').prop('disabled', popoverQty <= 1);
+    }
+
+    /**
+     * PUT /cart/{id} — update quantity
+     */
+    function handleUpdateQuantity() {
+        if (!popoverProductId) return;
+
+        var $btn = $('#popover-update');
+        $btn.prop('disabled', true).text('...');
+
+        fetch(config.cartRestUrl + '/' + popoverProductId, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': config.restNonce
+            },
+            body: JSON.stringify({ quantity: popoverQty })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            $btn.prop('disabled', false).text(config.strings.cartUpdated ? 'Update' : 'Update');
+            if (result.success && result.data && result.data.cart) {
+                updateCartUI(result.data.cart);
+            }
+            closePopover();
+        })
+        .catch(function() {
+            $btn.prop('disabled', false).text('Update');
+        });
+    }
+
+    /**
+     * DELETE /cart/{id} — remove item
+     */
+    function handleRemoveItem() {
+        if (!popoverProductId) return;
+
+        var pid = popoverProductId;
+        var $btn = $('#popover-remove');
+        $btn.prop('disabled', true);
+
+        closePopover();
+
+        var $item = $('.wpdmpp-checkout__item[data-product-id="' + pid + '"]');
+
+        fetch(config.cartRestUrl + '/' + pid, {
+            method: 'DELETE',
+            headers: { 'X-WP-Nonce': config.restNonce }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            $btn.prop('disabled', false);
+            if (result.success && result.data) {
+                // Animate item removal
+                $item.slideUp(200, function() {
+                    $(this).remove();
+                });
+
+                if (result.data.is_empty) {
+                    setTimeout(showEmptyCart, 250);
+                } else if (result.data.cart) {
+                    updateCartUI(result.data.cart);
+                }
+            }
+        })
+        .catch(function() {
+            $btn.prop('disabled', false);
+        });
+    }
+
+    /**
+     * POST /cart/coupon — apply coupon
+     */
+    function handleApplyCoupon() {
+        var code = $.trim($('#coupon-input').val());
+        if (!code) return;
+
+        var $btn = $('#coupon-apply');
+        $btn.prop('disabled', true).text('...');
+
+        fetch(config.cartRestUrl + '/coupon', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': config.restNonce
+            },
+            body: JSON.stringify({ code: code })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            $btn.prop('disabled', false).text('Apply');
+            if (result.success && result.data && result.data.cart) {
+                showAppliedCoupon(code);
+                updateCartUI(result.data.cart);
+                showCouponMessage(result.message || config.strings.couponApplied, 'success');
+            } else {
+                showCouponMessage(result.message || config.strings.error, 'error');
+            }
+        })
+        .catch(function() {
+            $btn.prop('disabled', false).text('Apply');
+            showCouponMessage(config.strings.error, 'error');
+        });
+    }
+
+    /**
+     * DELETE /cart/coupon — remove coupon
+     */
+    function handleRemoveCoupon() {
+        var $btn = $('#coupon-remove');
+        $btn.prop('disabled', true);
+
+        fetch(config.cartRestUrl + '/coupon', {
+            method: 'DELETE',
+            headers: { 'X-WP-Nonce': config.restNonce }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            $btn.prop('disabled', false);
+            if (result.success && result.data && result.data.cart) {
+                showCouponInput();
+                updateCartUI(result.data.cart);
+                showCouponMessage(result.message || config.strings.couponRemoved, 'success');
+            }
+        })
+        .catch(function() {
+            $btn.prop('disabled', false);
+        });
+    }
+
+    /**
+     * Update all cart UI from API response
+     */
+    function updateCartUI(cart) {
+        if (!cart) return;
+
+        // Update each item price + qty badge
+        if (cart.items && cart.items.length) {
+            cart.items.forEach(function(item) {
+                var $el = $('.wpdmpp-checkout__item[data-product-id="' + item.product_id + '"]');
+                if ($el.length) {
+                    $el.find('.wpdmpp-checkout__item-price').text(item.line_total_formatted);
+                    $el.find('.wpdmpp-checkout__item-qty').text('Qty: ' + item.quantity);
+                }
+            });
+        }
+
+        // Subtotal
+        if (cart.subtotal_formatted) {
+            $('#checkout-subtotal').text(cart.subtotal_formatted);
+        }
+
+        // Discount row
+        var totalDiscount = (parseFloat(cart.role_discount) || 0) + (parseFloat(cart.coupon_discount) || 0);
+        var $discountRow = $('#checkout-discount-row');
+        if (totalDiscount > 0) {
+            var discountFormatted = config.currency + totalDiscount.toFixed(2);
+            // Try to use formatted values from API
+            if (cart.role_discount_formatted && cart.coupon_discount_formatted) {
+                // Just show combined
+            }
+            $('#checkout-discount').text('-' + discountFormatted);
+            $discountRow.show();
+        } else {
+            $discountRow.hide();
+        }
+
+        // Total
+        var totalFormatted = config.taxActive ? cart.total_with_tax_formatted : cart.total_formatted;
+        if (totalFormatted) {
+            $('#checkout-total').text(totalFormatted);
+        }
+
+        // Submit button price badge
+        var submitPrice = config.taxActive ? cart.total_with_tax_formatted : cart.total_formatted;
+        if (submitPrice) {
+            $('.wpdmpp-checkout__submit-price').text(submitPrice);
+        }
+    }
+
+    /**
+     * Replace coupon input with applied badge
+     */
+    function showAppliedCoupon(code) {
+        $('#coupon-code-text').text(code);
+        $('#coupon-form').hide();
+        $('#coupon-badge').show();
+        $('#coupon-input').val('');
+    }
+
+    /**
+     * Replace coupon badge with input
+     */
+    function showCouponInput() {
+        $('#coupon-badge').hide();
+        $('#coupon-form').show();
+    }
+
+    /**
+     * Show coupon feedback message (auto-hide 4s)
+     */
+    function showCouponMessage(msg, type) {
+        var $el = $('#coupon-msg');
+        $el.text(msg)
+           .removeClass('wpdmpp-checkout__coupon-msg--success wpdmpp-checkout__coupon-msg--error')
+           .addClass('wpdmpp-checkout__coupon-msg--' + type)
+           .show();
+        setTimeout(function() { $el.fadeOut(200); }, 4000);
+    }
+
+    /**
+     * Replace checkout with empty cart state
+     */
+    function showEmptyCart() {
+        var url = config.continueShoppingUrl || '/';
+        $('#wpdmpp-checkout').html(
+            '<div class="wpdmpp-checkout__empty">' +
+                '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">' +
+                    '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />' +
+                '</svg>' +
+                '<p>' + escapeHtml(config.strings.emptyCart) + '</p>' +
+                '<a href="' + escapeHtml(url) + '" class="wpdmpp-checkout__empty-link">' +
+                    escapeHtml(config.strings.continueShopping || 'Continue Shopping') +
+                '</a>' +
+            '</div>'
+        );
     }
 
     // Initialize on DOM ready

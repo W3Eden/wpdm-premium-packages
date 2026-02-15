@@ -29,7 +29,7 @@ if( ! isset($_GET['id']) && !isset($_GET['item'] ) ){
     $all_orders     = apply_filters("wpdmpp_all_orders_title", __("All Orders","wpdm-premium-packages"));
     $_ohtml = <<<ROW
 <div class="wpdmpp-all-orders">
-<h3 class="wpdmpp-all-orders-title"><i class="fas fa-layer-group text-primary"></i> $all_orders</h3>
+<h3 class="wpdmpp-all-orders-title">' . \WPDMPP\UI\Icons::get('layers', 16) . ' $all_orders</h3>
 
 <!-- table class="table" style="margin:0;">
 <thead>
@@ -72,10 +72,10 @@ ROW;
             $zurl = add_query_arg(array('id' => $order->order_id),get_permalink(get_the_ID()));
         }
         $nonce  = wp_create_nonce("delete_order");
-        $del    = $order->order_status=='Processing'?'<a href="#" data-toggle="tooltip" title="Delete Order" class="delete_order btn btn-xs btn-danger" order_id="'.$order->order_id.'" nonce="'.$nonce.'"><i class="fa fa-times"></i></a>':'<a href="#" class="btn btn-xs btn-success" disabled="disabled"><i class="fa fa-check"></i></a>';
+        $del    = $order->order_status=='Processing'?'<a href="#" data-toggle="tooltip" title="Delete Order" class="delete_order btn btn-xs btn-danger" order_id="'.$order->order_id.'" nonce="'.$nonce.'">'.\WPDMPP\UI\Icons::get('close', 16).'</a>':'<a href="#" class="btn btn-xs btn-success" disabled="disabled">'.\WPDMPP\UI\Icons::get('check', 16).'</a>';
         $expire_date_s = wp_date(get_option('date_format'), $expire_date);
         $_renew_cycle =  isset($renew_cycle[$order->order_id])?sprintf(__("%s cycle", 'wpdm-premium-packages'), wpdmpp_ordinal(($renew_cycle[$order->order_id])+1)):__('1st cycle', 'wpdm-premium-packages');
-        $auto_reenew = $order->auto_renew==0?'<i class="far fa-times-circle color-red ttip" title="Auto-Renew Inactive"></i>':'<i title="Auto-Renew Active" class="ttip far fa-check-circle color-green"></i>';
+        $auto_reenew = $order->auto_renew==0?'<span class="color-red ttip" title="Auto-Renew Inactive">'.\WPDMPP\UI\Icons::get('times-circle', 16).'</span>':'<span class="color-green ttip" title="Auto-Renew Active">'.\WPDMPP\UI\Icons::get('check-circle', 16).'</span>';
         ob_start();
         ?>
         <div class="card card-default card-purchase-order" style="margin: 10px 0px">
@@ -92,9 +92,9 @@ ROW;
 
             <div class="card-footer" style="margin-top: -1px">
                 <a class="pull-right btn btn-xs btn-info" href='<?php echo $zurl; ?>'><?php _e('Order Details', 'wpdm-premium-packages'); ?></a>
-                <i class="fas fa-calendar"></i> <?php echo $date; ?>
+                <?php echo \WPDMPP\UI\Icons::get('calendar', 16); ?> <?php echo $date; ?>
                 <?php if((int)get_wpdmpp_option('auto_renew') === 1 || (int)$order->auto_renew === 1) { ?>
-                &nbsp; <i class="fa fa-sync"></i> <?php echo "Auto Renew: {$auto_reenew} {$_renew_cycle}"; ?>
+                &nbsp; <?php echo \WPDMPP\UI\Icons::get('sync', 16); ?> <?php echo "Auto Renew: {$auto_reenew} {$_renew_cycle}"; ?>
                 <?php } ?>
             </div>
         </div>
@@ -124,7 +124,7 @@ jQuery(document).ready(function($){
         var th = $(this);
         jQuery('#order_'+order_id).fadeTo('0.5');
         if(confirm("Are you sure you want to delete this order ?")){
-            $(this).html('<i class="fa fa-spinner fa-spin"></i>').css('outline','none');
+            $(this).html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?>').css('outline','none');
             jQuery.ajax({
              type : "post",
              dataType : "json",
@@ -172,12 +172,12 @@ echo "{$_ohtml}{$order_notes}";
     jQuery(function($){
         $('#resolveorder').submit( function(){
             $('#resolveorder').slideUp();
-            $('#w8o').html("<i class='fa fa-spinner fa-spin' ></i> <?php _e('Tracking Order...','wpdm-premium-packages'); ?>").slideDown();
+            $('#w8o').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Tracking Order...','wpdm-premium-packages'); ?>").slideDown();
             $(this).ajaxSubmit({
                 url: '<?php echo admin_url('admin-ajax.php'); ?>',
                 success: function(res){
                     if(res=='ok') {
-                        $('#w8o').html('<span class="text-success"><i class="fa fa-check" ></i> <?php _e('Order is linked with your account successfully.','wpdm-premium-packages'); ?></span>');
+                        $('#w8o').html('<span class="text-success"><?php echo \WPDMPP\UI\Icons::get('check', 16); ?> <?php _e('Order is linked with your account successfully.','wpdm-premium-packages'); ?></span>');
                         location.href = location.href;
                     }
                     else {

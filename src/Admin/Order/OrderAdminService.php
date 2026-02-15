@@ -415,7 +415,7 @@ class OrderAdminService
                 <td align="left"><?php echo esc_html(wpdmpp_price_format($info['price'])); ?></td>
                 <td align="left"><?php echo (int)$info['quantity']; ?></td>
                 <td align="right" style="width: 150px;text-align: right"><?php echo esc_html(wpdmpp_price_format($info['price'] * $info['quantity'])); ?></td>
-                <td align="right" style="width: 60px;text-align: right"><button type="button" data-pid="<?php echo esc_attr($id); ?>" class="btn btn-xs btn-danger btn-delete-cart-item"><i class="fas fa-trash"></i></button></td>
+                <td align="right" style="width: 60px;text-align: right"><button type="button" data-pid="<?php echo esc_attr($id); ?>" class="btn btn-xs btn-danger btn-delete-cart-item"><?php echo \WPDMPP\UI\Icons::get('trash', 14); ?></button></td>
             </tr>
             <?php
         }
@@ -466,11 +466,11 @@ class OrderAdminService
                 <?php if (isset($_REQUEST['file'])) { ?>
                     <div class="panel-footer card-footer text-right">
                         <?php foreach ($_REQUEST['file'] as $file) { ?>
-                            <a href="#" style="margin-left: 10px"><i class="fa fa-paperclip"></i> <?php echo esc_attr($file); ?></a> &nbsp;
+                            <a href="#" style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 14); ?> <?php echo esc_attr($file); ?></a> &nbsp;
                         <?php } ?>
                     </div>
                 <?php } ?>
-                <div class="panel-footer card-footer text-right"><small><em><i class="fa fa-clock-o"></i> <?php echo date(get_option('date_format') . " h:i", time()); ?></em></small>
+                <div class="panel-footer card-footer text-right"><small><em><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo date(get_option('date_format') . " h:i", time()); ?></em></small>
                     <div class="pull-left"><small><em><?php if ($copy != '') echo "Copy sent to " . $copy; ?></em></small></div>
                 </div>
             </div>

@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) {
             </div>
         </form>
         <div id='w8o' class='text-danger' style='height: 40px;line-height: 40px;display: none;cursor: pointer'>
-            <i class='fa fa-spinner fa-spin'></i> <?php _e('Please Wait...', 'wpdm-premium-packages'); ?>
+            <?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Please Wait...', 'wpdm-premium-packages'); ?>
         </div>
     </div>
 </div>
@@ -32,12 +32,12 @@ if (!defined('ABSPATH')) {
     jQuery(function ($) {
         $('#resolveorder').submit(function () {
             $('#resolveorder').slideUp();
-            $('#w8o').html("<i class='fa fa-spinner fa-spin' ></i> <?php _e('Tracking Order...', 'wpdm-premium-packages'); ?>").slideDown();
+            $('#w8o').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Tracking Order...', 'wpdm-premium-packages'); ?>").slideDown();
             $(this).ajaxSubmit({
                 url: '<?php echo admin_url('admin-ajax.php'); ?>',
                 success: function (res) {
                     if (res == 'ok') {
-                        $('#w8o').html('<span class="text-success"><i class="fa fa-check"></i> <?php _e('Order is linked with your account successfully.', 'wpdm-premium-packages'); ?></span>');
+                        $('#w8o').html('<span class="text-success"><?php echo \WPDMPP\UI\Icons::get('check', 16); ?> <?php _e('Order is linked with your account successfully.', 'wpdm-premium-packages'); ?></span>');
                         location.href = location.href;
                     }
                     else

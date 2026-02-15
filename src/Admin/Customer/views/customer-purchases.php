@@ -49,7 +49,7 @@ $purchased_items = \WPDMPP\Libs\Order::getPurchasedItems(wpdm_query_var('id', 'i
                 $renews = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_order_renews WHERE order_id = %s", $order->order_id));
                 ?>
                 <tr>
-                    <td><i class="fa fa-shopping-bag text-primary"></i> &nbsp;<a target="_blank" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo esc_attr($order->order_id); ?>"><?php echo esc_html($order->order_id); ?></a></td>
+                    <td><?php echo \WPDMPP\UI\Icons::get('shopping-bag', 16, 'text-primary'); ?> &nbsp;<a target="_blank" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo esc_attr($order->order_id); ?>"><?php echo esc_html($order->order_id); ?></a></td>
                     <td><?php echo esc_html(wp_date(get_option('date_format'), $order->date)); ?></td>
                     <td><?php esc_html_e( 'Purchase', 'download-manager' ); ?></td>
                     <td><?php echo esc_html(wpdm_valueof(maybe_unserialize($order->currency), 'sign') . wpdmpp_price_format($order->total, false)); ?></td>
@@ -58,7 +58,7 @@ $purchased_items = \WPDMPP\Libs\Order::getPurchasedItems(wpdm_query_var('id', 'i
                 foreach ($renews as $renew) {
                     ?>
                     <tr>
-                        <td><i class="fa fa-redo text-success"></i> &nbsp;<?php echo esc_html($renew->order_id); ?></td>
+                        <td><?php echo \WPDMPP\UI\Icons::get('redo', 16, 'text-success'); ?> &nbsp;<?php echo esc_html($renew->order_id); ?></td>
                         <td><?php echo esc_html(wp_date(get_option('date_format'), $renew->date)); ?></td>
                         <td><?php esc_html_e( 'Renew', 'download-manager' ); ?></td>
                         <td><?php echo esc_html((is_array(maybe_unserialize($order->currency)) ? maybe_unserialize($order->currency)['sign'] : $order->currency ) . wpdmpp_price_format($order->total, false)); ?></td>

@@ -10,8 +10,8 @@ global $wpdb;
     ];
 
     $actions = [
-        [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => '<i class="fa fa-server"></i>', "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
-        [ "type" => "button",  "class" => "secondary btn-sm", "name" => '<i class="fa fa-trash"></i> '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
+        [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => \WPDMPP\UI\Icons::get('server', 16), "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
+        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus, $actions);
@@ -38,7 +38,7 @@ global $wpdb;
                     <input type="text" placeholder="<?php _e('Website/IP:','wpdm-premium-packages'); ?>" class="form-control" name="link" value="<?php echo wpdm_query_var('link', 'escattr'); ?>">
                 </div>
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-default btn-block action"><i class="fas fa-search fa-green"></i> Search License</button>
+                    <button type="submit" class="btn btn-default btn-block action"><?php echo \WPDMPP\UI\Icons::get('search', 16); ?> Search License</button>
                 </div>
 
             </div>
@@ -87,7 +87,7 @@ global $wpdb;
 
                 $_license = $wpdb->get_var( $wpdb->prepare( "SELECT license FROM {$wpdb->prefix}ahm_order_items WHERE pid = %d AND oid = %s", absint( $license->pid ), $license->oid ) );
                 $_license = maybe_unserialize($_license);
-                $_license = isset($_license['info'], $_license['info']['name'])?'<span class="ttip color-purple" title="'.esc_html($_license['info']['description']).'"> <i class="fa fa-check-square"></i> '.sprintf(__("%s License","wpdm-premium-packages"), $_license['info']['name']).'</span>':'';
+                $_license = isset($_license['info'], $_license['info']['name'])?'<span class="ttip color-purple" title="'.esc_html($_license['info']['description']).'"> ' . \WPDMPP\UI\Icons::get('check-square', 16) . ' '.sprintf(__("%s License","wpdm-premium-packages"), $_license['info']['name']).'</span>':'';
 
 
                 ?>
@@ -104,7 +104,7 @@ global $wpdb;
                     </td>
                     <td class="parent column-parent"><?php echo $license->activation_date ? esc_html( wp_date( get_option( 'date_format' ), $license->activation_date ) ) : 'Inactive'; ?></td>
                     <td class="parent column-parent"><?php echo $license->expire_date > 0 ? esc_html( wp_date( get_option( 'date_format' ), $license->expire_date ) ) : 'N/A'; ?></td>
-                    <td class="parent column-parent"><a href="" class="unlock-license pull-right color-green" style="width: 100px;text-align: left;text-decoration: none;outline: none;" data-lid="<?php echo (int) $license->id; ?>"><i class="fas fa-unlock-alt"></i> Unlock</a><span id="dcnt-<?php echo (int) $license->id; ?>"> <?php echo (int) count( $license->domain ); ?></span> / <?php echo $license->domain_limit ? (int) $license->domain_limit : 'NoLimit'; ?></td>
+                    <td class="parent column-parent"><a href="" class="unlock-license pull-right color-green" style="width: 100px;text-align: left;text-decoration: none;outline: none;" data-lid="<?php echo (int) $license->id; ?>"><?php echo \WPDMPP\UI\Icons::get('unlock', 16); ?> Unlock</a><span id="dcnt-<?php echo (int) $license->id; ?>"> <?php echo (int) count( $license->domain ); ?></span> / <?php echo $license->domain_limit ? (int) $license->domain_limit : 'NoLimit'; ?></td>
                 </tr>
             <?php } ?>
             </tbody>
@@ -192,11 +192,11 @@ global $wpdb;
         $('body').on('click', '.unlock-license', function (e) {
             e.preventDefault();
             var $this = $(this);
-            $this.html('<i class="fas fa-sun fa-spin"></i> <?php _e('Wait...', 'wpdm-premium-packages'); ?>');
+            $this.html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Wait...', 'wpdm-premium-packages'); ?>');
             var lid = $(this).data('lid');
             $.post(ajaxurl, {action: 'wpdm_unlock_license', __suc: '<?php echo wp_create_nonce( NONCE_KEY ); ?>', unlock_license: $(this).data('lid')}, function (res) {
                 if(res === 'ok'){
-                    $this.html('<i class="fas fa-check-square"></i> <?php _e('Unlocked', 'wpdm-premium-packages'); ?>');
+                    $this.html('<?php echo \WPDMPP\UI\Icons::get('check-square', 16); ?> <?php _e('Unlocked', 'wpdm-premium-packages'); ?>');
                     $('#dcnt-'+lid).html("0");
                 }
             })

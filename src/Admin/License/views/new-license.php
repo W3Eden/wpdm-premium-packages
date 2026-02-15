@@ -33,7 +33,7 @@ global $wpdb;
                                 <label><?php _e('Product ID:','wpdm-premium-packages'); ?><span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <input class="form-control" type="text" id="lpid" required="required"  name="license[pid]">
-                                    <div class="input-group-btn"><button type="button" class="btn btn-default" data-toggle="modal" data-target="#product-src-modal"><i class="fas fa-search-plus"></i></button></div>
+                                    <div class="input-group-btn"><button type="button" class="btn btn-default" data-toggle="modal" data-target="#product-src-modal"><?php echo \WPDMPP\UI\Icons::get('search-plus', 16); ?></button></div>
                                 </div>
                             </div></div>
                         <div class="col-md-4"><div class="form-group">
@@ -64,7 +64,7 @@ global $wpdb;
 
 
                     <div class="form-group well text-right">
-                        <button class="btn btn-primary btn-lg"><i class="far fa-hdd"></i> Add New License</button>
+                        <button class="btn btn-primary btn-lg"><?php echo \WPDMPP\UI\Icons::get('save', 16); ?> Add New License</button>
                     </div>
 
                 </form>
@@ -106,7 +106,7 @@ global $wpdb;
 
                 $(res.packages).each(function( i, package ) {
                     var licenses = package.licenses;
-                    $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-index='" + i + "' class='pull-right wpdm-insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + "</div>");
+                    $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;' href='#' data-pid='" + package.ID + "' data-index='" + i + "' class='pull-right wpdm-insert-pid color-green'><?php echo \WPDMPP\UI\Icons::get('plus-circle', 16); ?></a>" + package.post_title + "</div>");
                 });
             });
         }

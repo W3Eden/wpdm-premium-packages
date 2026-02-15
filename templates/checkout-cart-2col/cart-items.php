@@ -94,7 +94,7 @@ if(!defined("ABSPATH")) die();
             </td>
 
             <td class="amt nowrap">
-	            <?php  if(wpdm_valueof($cart_coupon, 'note')) { ?><i title="<?= wpdm_valueof($cart_coupon, 'note') ?>" class="fa fa-circle-info color-info ttip"></i><?php } ?>
+	            <?php  if(wpdm_valueof($cart_coupon, 'note')) { ?><span title="<?= wpdm_valueof($cart_coupon, 'note') ?>" class="color-info ttip"><?php echo \WPDMPP\UI\Icons::get('info-circle', 16); ?></span><?php } ?>
 	            <?php echo __("Coupon Discount", "wpdm-premium-packages"); ?>:
                 <span id="wpdmpp_cart_discount">- <?php echo wpdmpp_price_format($cart_coupon_discount); ?></span>
             </td>

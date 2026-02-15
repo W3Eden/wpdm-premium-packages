@@ -34,14 +34,13 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
                             foreach ($order_note['file'] as $id => $file) {
                                 $aid = \WPDM\__\Crypt::Encrypt($order->order_id . "|||" . $time . "|||" . $file); ?>
                                 <a href="<?php echo home_url("/?oid=" . $order->order_id . "&_atcdl=" . $aid); ?>"
-                                   style="margin-left: 10px"><i class="fa fa-paperclip"></i> <?php echo $file; ?>
+                                   style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 16); ?> <?php echo $file; ?>
                                 </a> &nbsp;
                             <?php } ?>
                         </div>
                     <?php } ?>
                     <div class="card-footer text-right">
-                        <small><em><i class="fas fa-pencil-alt"></i><?php echo $order_note['by']; ?>&nbsp;<i
-                                        class="fa fa-clock-o"></i><?php echo wp_date(get_option('date_format') . " h:i", $time); ?>
+                        <small><em><?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?><?php echo $order_note['by']; ?>&nbsp;<?php echo \WPDMPP\UI\Icons::get('clock', 16); ?><?php echo wp_date(get_option('date_format') . " h:i", $time); ?>
                             </em></small>
                         <div class="pull-left">
                             <small><em><?php if ($copy != '') echo "Copy sent to " . $copy; ?></em></small></div>
@@ -64,8 +63,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
                 <div id="wpdm-drag-drop-area">
 
                     <button id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px" type="button"
-                            class="btn btn-xs btn-info"><i
-                                class="fas fa-file-upload"></i> <?php _e("Select File", "download-manager"); ?></button>
+                            class="btn btn-xs btn-info"><?php echo \WPDMPP\UI\Icons::get('file-upload', 16); ?> <?php _e("Select File", "download-manager"); ?></button>
                     <div class="progress" id="wmprogressbar"
                          style="width: 111px;height: 20px !important;border-radius: 2px !important;margin: 0;position: relative;background: #0d406799;display: none;box-shadow: none">
                         <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated"
@@ -182,7 +180,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
                                 var d = new Date();
                                 var ID = d.getTime();
                                 var filename = data[1];
-                                var fileinfo = "<span id='file_" + ID + "' class='atcf' ><a href='#' rel='#file_" + ID + "' class='del-file text-danger'><i class='fa fa-times'></i></a> &nbsp; <input type='hidden' name='file[]' value='" + filename + "' />" + filename + "</span>";
+                                var fileinfo = "<span id='file_" + ID + "' class='atcf' ><a href='#' rel='#file_" + ID + "' class='del-file text-danger'><?php echo \WPDMPP\UI\Icons::get('close', 16); ?></a> &nbsp; <input type='hidden' name='file[]' value='" + filename + "' />" + filename + "</span>";
                                 jQuery('#filelist').prepend(fileinfo);
 
 
@@ -213,7 +211,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
                     </div>
                     <div class="col-md-4 col-xs-12 text-right">
                         <button class="btn btn-primary btn-sm" id="add-note-button" type="submit">
-                            <i class="fa fa-plus-circle"></i> <?php _e('Add Note', 'wpdm-premium-packages'); ?>
+                            <?php echo \WPDMPP\UI\Icons::get('plus-circle', 16); ?> <?php _e('Add Note', 'wpdm-premium-packages'); ?>
                         </button>
                     </div>
                 </div>
@@ -224,11 +222,11 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
     <script>
         jQuery(function ($) {
             $('#post-order-note').submit(function () {
-                $('#add-note-button').html('<i class="fa fa-spinner fa-spin"></i> <?php _e('Adding...', 'wpdm-premium-packages'); ?>');
+                $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Adding...', 'wpdm-premium-packages'); ?>');
                 $(this).ajaxSubmit({
                     url: '<?php echo admin_url('/admin-ajax.php'); ?>',
                     success: function (res) {
-                        $('#add-note-button').html('<i class="fa fa-plus-circle"></i> <?php _e('Add Note', 'wpdm-premium-packages'); ?>');
+                        $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::get('plus-circle', 16); ?> <?php _e('Add Note', 'wpdm-premium-packages'); ?>');
                         $('#filelist').html("");
                         if (res !== 'error') {
                             $('#all-notes').append(res);

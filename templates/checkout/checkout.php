@@ -9,10 +9,10 @@
  * - Modern, responsive design
  *
  * This template can be overridden by copying it to:
- * yourtheme/download-manager/checkout-modern/checkout.php
+ * yourtheme/download-manager/checkout/checkout.php
  *
  * @package WPDMPP
- * @version 1.0.0
+ * @version 2.0.0
  */
 
 if (!defined('ABSPATH')) {
@@ -71,6 +71,15 @@ if ($has_paypal) {
 $require_privacy = get_option('__wpdm_checkout_privacy', 0) == 1;
 $privacy_label = get_option('__wpdm_checkout_privacy_label', __('I agree to the privacy policy', 'wpdm-premium-packages'));
 
+// Color scheme
+$color_scheme = get_option('__wpdm_color_scheme', 'system');
+$checkout_classes = 'wpdmpp-checkout';
+if ($color_scheme === 'light') {
+    $checkout_classes .= ' light-mode';
+} elseif ($color_scheme === 'dark') {
+    $checkout_classes .= ' dark-mode';
+}
+
 // Currency
 $currency = wpdmpp_currency_sign();
 $currency_code = wpdmpp_currency_code();
@@ -82,17 +91,20 @@ $total = wpdmpp_get_cart_total();
 
 // Enqueue checkout assets (with cache buster for development)
 $asset_version = WPDMPP_VERSION . '.2';
-wp_enqueue_style('wpdmpp-checkout-modern', WPDMPP_BASE_URL . 'assets/css/checkout-modern.css', [], $asset_version);
-wp_enqueue_script('wpdmpp-checkout-modern', WPDMPP_BASE_URL . 'assets/js/checkout-modern.js', ['jquery'], $asset_version, true);
+wp_enqueue_style('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/css/checkout.css', [], $asset_version);
+wp_enqueue_script('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/js/checkout.js', ['jquery'], $asset_version, true);
 
 // Localize script
-wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
+wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'restUrl' => rest_url('wpdmpp/v1/checkout'),
+    'cartRestUrl' => rest_url('wpdmpp/v1/cart'),
     'restNonce' => wp_create_nonce('wp_rest'),
     'cartUrl' => wpdmpp_cart_page(),
+    'continueShoppingUrl' => wpdmpp_continue_shopping_url(),
     'currency' => $currency,
     'currencyCode' => $currency_code,
+    'taxActive' => wpdmpp_tax_active(),
     'hasPayPal' => $has_paypal,
     'paypalClientId' => $paypal_client_id,
     'paypalMode' => $paypal_mode,
@@ -104,26 +116,15 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
         'paypalError' => __('PayPal payment could not be completed.', 'wpdm-premium-packages'),
         'validationError' => __('Please fill in all required fields.', 'wpdm-premium-packages'),
         'privacyRequired' => __('Please agree to the privacy policy.', 'wpdm-premium-packages'),
+        'cartUpdated' => __('Cart updated.', 'wpdm-premium-packages'),
+        'itemRemoved' => __('Item removed.', 'wpdm-premium-packages'),
+        'couponApplied' => __('Coupon applied!', 'wpdm-premium-packages'),
+        'couponRemoved' => __('Coupon removed.', 'wpdm-premium-packages'),
+        'emptyCart' => __('Your cart is empty.', 'wpdm-premium-packages'),
     ],
 ]);
 ?>
-<div class="wpdmpp-checkout" id="wpdmpp-checkout">
-    <!-- Header -->
-    <div class="wpdmpp-checkout__header">
-        <h2 class="wpdmpp-checkout__title">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
-            </svg>
-            <?php _e('Checkout', 'wpdm-premium-packages'); ?>
-        </h2>
-        <a href="<?php echo esc_url(wpdmpp_cart_page()); ?>" class="wpdmpp-checkout__back">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-            </svg>
-            <?php _e('Back to Cart', 'wpdm-premium-packages'); ?>
-        </a>
-    </div>
-
+<div class="<?php echo esc_attr($checkout_classes); ?>" id="wpdmpp-checkout">
     <div class="wpdmpp-checkout__content">
         <!-- Left Column: Billing + Payment -->
         <div class="wpdmpp-checkout__main">
@@ -287,7 +288,8 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                             $thumbnail_url = $icon ?: '';
                         }
                     ?>
-                    <div class="wpdmpp-checkout__item">
+                    <?php $is_dynamic = wpdm_valueof($item, 'type') === 'dynamic'; ?>
+                    <div class="wpdmpp-checkout__item" data-product-id="<?php echo esc_attr($pid); ?>">
                         <?php if ($thumbnail_url): ?>
                         <img src="<?php echo esc_url($thumbnail_url); ?>" alt="" class="wpdmpp-checkout__item-image">
                         <?php else: ?>
@@ -299,9 +301,7 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                         <?php endif; ?>
                         <div class="wpdmpp-checkout__item-info">
                             <span class="wpdmpp-checkout__item-name"><?php echo esc_html($post->post_title); ?></span>
-                            <?php if ($quantity > 1): ?>
                             <span class="wpdmpp-checkout__item-qty"><?php printf(__('Qty: %d', 'wpdm-premium-packages'), $quantity); ?></span>
-                            <?php endif; ?>
                             <?php
                             $license_label = '';
                             if (!empty($item['license'])) {
@@ -319,8 +319,71 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                             <?php endif; ?>
                         </div>
                         <span class="wpdmpp-checkout__item-price"><?php echo esc_html($currency . number_format($line_total, 2)); ?></span>
+                        <?php if (!$is_dynamic): ?>
+                        <button type="button" class="wpdmpp-checkout__item-edit" title="<?php esc_attr_e('Edit', 'wpdm-premium-packages'); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                            </svg>
+                        </button>
+                        <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
+                </div>
+
+                <!-- Shared Edit Popover (hidden, repositioned per item) -->
+                <div class="wpdmpp-checkout__item-popover" id="checkout-item-popover" style="display:none;">
+                    <div class="wpdmpp-checkout__qty-stepper">
+                        <label class="wpdmpp-checkout__qty-label"><?php _e('Qty', 'wpdm-premium-packages'); ?></label>
+                        <button type="button" class="wpdmpp-checkout__qty-btn" data-action="minus">&minus;</button>
+                        <span class="wpdmpp-checkout__qty-value" id="popover-qty">1</span>
+                        <button type="button" class="wpdmpp-checkout__qty-btn" data-action="plus">&plus;</button>
+                    </div>
+                    <button type="button" class="wpdmpp-checkout__popover-update" id="popover-update">
+                        <?php _e('Update', 'wpdm-premium-packages'); ?>
+                    </button>
+                    <button type="button" class="wpdmpp-checkout__popover-remove" id="popover-remove">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                        </svg>
+                        <?php _e('Remove', 'wpdm-premium-packages'); ?>
+                    </button>
+                </div>
+
+                <?php
+                // Coupon
+                $cart_coupon = wpdmpp_get_cart_coupon();
+                $applied_coupon_code = is_array($cart_coupon) && !empty($cart_coupon['code']) ? $cart_coupon['code'] : '';
+                ?>
+                <!-- Coupon Section -->
+                <div class="wpdmpp-checkout__coupon" id="checkout-coupon">
+                    <?php if ($applied_coupon_code): ?>
+                    <div class="wpdmpp-checkout__coupon-badge" id="coupon-badge">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+                        </svg>
+                        <span id="coupon-code-text"><?php echo esc_html($applied_coupon_code); ?></span>
+                        <button type="button" class="wpdmpp-checkout__coupon-remove" id="coupon-remove" title="<?php esc_attr_e('Remove coupon', 'wpdm-premium-packages'); ?>">&times;</button>
+                    </div>
+                    <div class="wpdmpp-checkout__coupon-form" id="coupon-form" style="display:none;">
+                        <input type="text" class="wpdmpp-checkout__coupon-input" id="coupon-input" placeholder="<?php esc_attr_e('Coupon code', 'wpdm-premium-packages'); ?>">
+                        <button type="button" class="wpdmpp-checkout__coupon-apply" id="coupon-apply"><?php _e('Apply', 'wpdm-premium-packages'); ?></button>
+                    </div>
+                    <?php else: ?>
+                    <div class="wpdmpp-checkout__coupon-badge" id="coupon-badge" style="display:none;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+                        </svg>
+                        <span id="coupon-code-text"></span>
+                        <button type="button" class="wpdmpp-checkout__coupon-remove" id="coupon-remove" title="<?php esc_attr_e('Remove coupon', 'wpdm-premium-packages'); ?>">&times;</button>
+                    </div>
+                    <div class="wpdmpp-checkout__coupon-form" id="coupon-form">
+                        <input type="text" class="wpdmpp-checkout__coupon-input" id="coupon-input" placeholder="<?php esc_attr_e('Coupon code', 'wpdm-premium-packages'); ?>">
+                        <button type="button" class="wpdmpp-checkout__coupon-apply" id="coupon-apply"><?php _e('Apply', 'wpdm-premium-packages'); ?></button>
+                    </div>
+                    <?php endif; ?>
+                    <span class="wpdmpp-checkout__coupon-msg" id="coupon-msg"></span>
                 </div>
 
                 <!-- Totals -->
@@ -329,12 +392,10 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                         <span><?php _e('Subtotal', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-subtotal"><?php echo esc_html($currency . number_format($subtotal, 2)); ?></span>
                     </div>
-                    <?php if ($discount > 0): ?>
-                    <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--discount">
+                    <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--discount" id="checkout-discount-row" <?php if ($discount <= 0) echo 'style="display:none;"'; ?>>
                         <span><?php _e('Discount', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-discount">-<?php echo esc_html($currency . number_format($discount, 2)); ?></span>
                     </div>
-                    <?php endif; ?>
                     <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--total">
                         <span><?php _e('Total', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-total"><?php echo esc_html($currency . number_format($total, 2)); ?></span>
@@ -347,6 +408,16 @@ wp_localize_script('wpdmpp-checkout-modern', 'wpdmppCheckout', [
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
                     </svg>
                     <span><?php _e('Secure checkout. Your data is protected.', 'wpdm-premium-packages'); ?></span>
+                </div>
+
+                <!-- Continue Shopping -->
+                <div class="wpdmpp-checkout__continue">
+                    <a href="<?php echo esc_url(wpdmpp_continue_shopping_url()); ?>">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                        </svg>
+                        <?php _e('Continue Shopping', 'wpdm-premium-packages'); ?>
+                    </a>
                 </div>
             </div>
         </div>

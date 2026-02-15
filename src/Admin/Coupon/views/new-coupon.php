@@ -64,10 +64,10 @@ global $wpdb;
                                 </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label><?php _e('Product ID:','wpdm-premium-packages'); ?> <span class="color-purple ttip" title="If you want to allow the coupon on cart total, do not select any product."><i class="fa fa-info-circle"></i></span></label>
+                                        <label><?php _e('Product ID:','wpdm-premium-packages'); ?> <span class="color-purple ttip" title="If you want to allow the coupon on cart total, do not select any product."><?php echo \WPDMPP\UI\Icons::get('info-circle', 16); ?></span></label>
                                         <div class="input-group">
                                             <input class="form-control" type="text" id="lpid" placeholder="Cart Coupon" name="coupon[product]" value="<?php echo isset($coupon)?$coupon->product:''; ?>">
-                                            <div class="input-group-btn"><button type="button" class="btn btn-default" data-toggle="modal" data-target="#product-src-modal"><i class="fas fa-search-plus"></i></button></div>
+                                            <div class="input-group-btn"><button type="button" class="btn btn-default" data-toggle="modal" data-target="#product-src-modal"><?php echo \WPDMPP\UI\Icons::get('search-plus', 16); ?></button></div>
                                         </div>
                                     </div>
                                 </div>
@@ -120,7 +120,7 @@ global $wpdb;
                                     </div>
                                     <div class="panel-body">
                                         <div class="media">
-                                            <div class="pull-right"><button class="btn btn-primary btn-lg"><i class="far fa-hdd"></i> &nbsp;<?php _e('Save Coupon Code','wpdm-premium-packages'); ?></button></div>
+                                            <div class="pull-right"><button class="btn btn-primary btn-lg"><?php echo \WPDMPP\UI\Icons::get('save', 16); ?> &nbsp;<?php _e('Save Coupon Code','wpdm-premium-packages'); ?></button></div>
                                             <div class="media-body">
 
                                             </div>
@@ -167,7 +167,7 @@ global $wpdb;
 
                 $(res.packages).each(function( i, package ) {
                     var licenses = package.licenses;
-                    $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-index='" + i + "' class='pull-right wpdm-insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + "</div>");
+                    $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;' href='#' data-pid='" + package.ID + "' data-index='" + i + "' class='pull-right wpdm-insert-pid color-green'><?php echo \WPDMPP\UI\Icons::get('plus-circle', 16); ?></a>" + package.post_title + "</div>");
                 });
             });
         }
@@ -183,7 +183,7 @@ global $wpdb;
         });
 
         $('#add-license-form').on('submit', function () {
-            $('#add-license-form .btn-primary.btn-lg').css('width', $('#add-license-form .btn-primary.btn-lg').css('width')).html("<i class='fas fa-sun fa-spin'></i> Saving...").attr('disabled', 'disabled');
+            $('#add-license-form .btn-primary.btn-lg').css('width', $('#add-license-form .btn-primary.btn-lg').css('width')).html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> Saving...").attr('disabled', 'disabled');
         });
 
         $('body').on('click', '#dtypes', function () {

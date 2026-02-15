@@ -83,7 +83,7 @@ class PackageColumnsService
                 esc_html__('Quantity', 'wpdm-premium-packages')
             ),
             'wpdmsaleamt' => sprintf(
-                '<span title="%s" class="wpdm-th-icon ttip"><i class="fas fa-dollar-sign"></i></span>',
+                '<span title="%s" class="wpdm-th-icon ttip">' . \WPDMPP\UI\Icons::get('dollar-sign', 16) . '</span>',
                 esc_attr__('Total Sales', 'wpdm-premium-packages')
             ),
         ];

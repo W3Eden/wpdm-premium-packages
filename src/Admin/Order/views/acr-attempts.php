@@ -1,5 +1,6 @@
 <?php
 if(!defined('ABSPATH')) die('Dream more!');
+use WPDMPP\UI\Icons;
 
 global $wpdb;
 $page = wpdm_query_var('paged', 'int', 1);
@@ -47,7 +48,7 @@ $total = $wpdb->get_var( "select count(ID) from {$wpdb->prefix}ahm_acr_emails" )
             <td><?php echo esc_html($abandoned_order->name); ?></td>
             <td><?php echo esc_html($abandoned_order->email); ?></td>
             <td>#<?php echo (int)$abandoned_order->stage; ?></td>
-            <td><?php echo $abandoned_order->sent ? '<i class="fa fa-check-double color-green"></i> ' . esc_html__('Sent on', WPDMPP_TEXT_DOMAIN) : '<i class="fa fa-clock color-info"></i> ' . esc_html__('Scheduled for', WPDMPP_TEXT_DOMAIN); ?> <?php echo esc_html(wp_date(get_option('date_format'), strtotime($abandoned_order->email_date))); ?></td>
+            <td><?php echo $abandoned_order->sent ? Icons::get('check-double', 14, 'color-green') . ' ' . esc_html__('Sent on', WPDMPP_TEXT_DOMAIN) : Icons::get('clock', 14, 'color-info') . ' ' . esc_html__('Scheduled for', WPDMPP_TEXT_DOMAIN); ?> <?php echo esc_html(wp_date(get_option('date_format'), strtotime($abandoned_order->email_date))); ?></td>
             <td class="text-right"><button class="btn btn-xs btn-info" type="button" onclick="WPDM.bootAlert('<?php echo esc_js(__('Activity Log', WPDMPP_TEXT_DOMAIN)); ?>', {url: ajaxurl + '?action=wpdmpp_acr_activity_log&order_id=<?php echo esc_js($abandoned_order->order_id); ?>&__acr_nonce=<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'})"><?php esc_html_e('View', WPDMPP_TEXT_DOMAIN); ?></button></td>
         </tr>
         <?php } ?>

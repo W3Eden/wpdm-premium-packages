@@ -1,5 +1,6 @@
 <?php
 if(!defined('ABSPATH')) die('Dream more!');
+use WPDMPP\UI\Icons;
 
 
 global $wpdb;
@@ -65,7 +66,7 @@ if ( $orderby_input != '' && in_array( $orderby_input, $allowed_orderby, true ) 
 $t      = $orderObj->totalOrders( $qry );
 $orders = $orderObj->GetAllOrders( $qry, $s, $l );
 
-$osi = array('Pending'=>'ellipsis-h','Processing'=>'paw','Completed'=>'check','Cancelled'=>'times','Refunded'=>'retweet','Expired' => ' fas fa-exclamation-triangle','Gifted' => 'gift','Disputed'=>'gavel');
+$osi = array('Pending'=>'ellipsis','Processing'=>'clock','Completed'=>'check','Cancelled'=>'close','Refunded'=>'redo','Expired' => 'times-circle','Gifted' => 'gift','Disputed'=>'info-circle');
 if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 	// Cache key based on current date (refreshes daily at minimum)
 	$cache_key = 'wpdmpp_order_stats_' . wp_date( 'Y-m-d-H' );
@@ -221,7 +222,7 @@ foreach ($renews as $renew){
 					<div class="col-md-1"><input  class="form-control datep" type="text" placeholder="<?php _e("To Date","wpdm-premium-packages");?>" name="edate" value="<?php if(isset($_REQUEST['edate'])) echo esc_attr($_REQUEST['edate']); ?>"></div>
 					<div class="col-md-2"><input  class="form-control" type="text" placeholder="<?php _e("Order ID","wpdm-premium-packages");?> " name="oid" value="<?php if(isset($_REQUEST['oid'])) echo esc_attr($_REQUEST['oid']); ?>"></div>
 					<div class="col-md-2"><input  class="form-control" type="text" placeholder="<?php _e("Customer ID / Email / Username","wpdm-premium-packages");?> " name="customer" value="<?php if(isset($_REQUEST['customer'])) echo esc_attr($_REQUEST['customer']); ?>"></div>
-					<div class="col-md-2"><button style="margin: 0" type="submit" class="btn btn-secondary btn-block" id="doaction" name="doaction"><i class="fas fa-search"></i> <?php _e('Search','wpdm-premium-packages'); ?></button></div>
+					<div class="col-md-2"><button style="margin: 0" type="submit" class="btn btn-secondary btn-block" id="doaction" name="doaction"><?php echo Icons::get('search', 14); ?> <?php _e('Search','wpdm-premium-packages'); ?></button></div>
 				</div>
 
 			</div>
@@ -261,21 +262,11 @@ foreach ($renews as $renew){
 				<tr>
 					<th style="width: 40px" class="manage-column column-cb check-column" id="cb" scope="col"><input type="checkbox"></th>
 					<th style="width: 40px" class="manage-column" id="media" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e("Order Status","wpdm-premium-packages");?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fas fa-cart-arrow-down fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e("Order Status","wpdm-premium-packages");?>"><?php echo Icons::statusBadge('shopping-cart', ''); ?></span>
 					</th>
 					<th style="" class="manage-column" id="media" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
 					<th style="width: 40px" class="manage-column" id="media" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e("Payment Status","wpdm-premium-packages");?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="far fa-money-bill-alt fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e("Payment Status","wpdm-premium-packages");?>"><?php echo Icons::statusBadge('money-bill', ''); ?></span>
 					</th>
 					<th style="width: 150px" class="manage-column" id="author" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
 					<th style="" class="manage-column" id="author" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
@@ -283,20 +274,10 @@ foreach ($renews as $renew){
 					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Renew Cycle","wpdm-premium-packages");?></th>
 					<th style="" class="manage-column" id="parent" scope="col"><a href="edit.php?post_type=wpdmpro&page=orders&paged=<?php echo wpdm_query_var('paged') ?>&orderby=expire_date&order=<?php echo wpdm_query_var('order') == 'asc'?'desc':'asc';  ?>"><?php _e("Expire Date","wpdm-premium-packages");?> <?php if(wpdm_query_var('order') == 'desc') echo '&#9660;'; if(wpdm_query_var('order') == 'asc') echo '&#9650;';  ?></a></th>
 					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-download fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('download', ''); ?></span>
 					</th>
 					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-sync fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('sync', ''); ?></span>
 					</th>
 					<?php do_action("wpdmpp_orders_custom_column_th"); ?>
 				</tr>
@@ -306,17 +287,11 @@ foreach ($renews as $renew){
 				<tr>
 					<th style="" class="manage-column column-cb check-column" id="cb" scope="col"><input type="checkbox"></th>
 					<th style="" class="manage-column" id="media" scope="col" title="<?php _e("Order Status","wpdm-premium-packages");?>">
-                <span class="fa-stack">
-                    <i class="fa fa-circle-thin fa-stack-2x"></i>
-                    <i class="fas fa-cart-arrow-down fa-stack-1x"></i>
-                </span>
+						<?php echo Icons::statusBadge('shopping-cart', ''); ?>
 					</th>
 					<th style="" class="manage-column" id="media" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
 					<th style="width: 40px" class="manage-column" id="media" scope="col" title="<?php _e("Payment Status","wpdm-premium-packages");?>">
-                <span class="fa-stack">
-                    <i class="fa fa-circle-thin fa-stack-2x"></i>
-                    <i class="far fa-money-bill-alt fa-stack-1x"></i>
-                </span>
+						<?php echo Icons::statusBadge('money-bill', ''); ?>
 					</th>
 					<th style="" class="manage-column" id="author" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
 					<th style="" class="manage-column " id="author" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
@@ -324,20 +299,10 @@ foreach ($renews as $renew){
 					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Renew Cycle","wpdm-premium-packages");?></th>
 					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Expire Date","wpdm-premium-packages");?></th>
 					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-download fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('download', ''); ?></span>
 					</th>
 					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<div class="w3eden">
-                    <span class="fa-stack ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-sync fa-stack-1x"></i>
-                    </span>
-						</div>
+						<span class="ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('sync', ''); ?></span>
 					</th>
 					<?php do_action("wpdmpp_orders_custom_column_th"); ?>
 				</tr>
@@ -394,29 +359,19 @@ foreach ($renews as $renew){
 					<tr class="<?php echo wpdm_query_var('focus') === $order->order_id ? 'row-focus' : '' ?>">
 						<th class="check-column" scope="row"><input type="checkbox" class="cboid" value="<?php echo $order->order_id; ?>" name="id[]"></th>
 						<td class="">
-							<div class="w3eden">
-                    <span title="<?php echo $order->order_status; ?>" class="fa-stack oa-<?php echo $order->order_status; ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-<?php echo $osi[$order->order_status]; ?> fa-stack-1x"></i>
-                    </span>
-							</div>
+						    <?php echo Icons::statusBadge($osi[$order->order_status], 'oa-' . $order->order_status . ' ttip', 14); ?>
 						</td>
 						<td class="">
 							<strong>
 								<a title="<?php echo __( "View Order Details", WPDMPP_TEXT_DOMAIN ) ?>" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo $order->order_id; ?>"><?php echo $order->order_id; ?></a>
 							</strong><br/>
 							<small class="text-muted">
-								<i  class="ttip far fa-list-alt" style="color: var(--color-info);" title="<?php echo $product_names; ?>"></i> <?php echo $items; ?> <?php $items > 1 ? _e("items","wpdm-premium-packages"):_e("item","wpdm-premium-packages");?>
-								<?php if($order->trans_id !== '') { ?><span class="ttip" title="<?php echo __( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>"><i class="fas fa-bullseye" style="color: var(--color-primary);margin-left: 5px"></i> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
+								<span class="ttip" style="color: var(--color-info);" title="<?php echo $product_names; ?>"><?php echo Icons::get('list', 14); ?></span> <?php echo $items; ?> <?php $items > 1 ? _e("items","wpdm-premium-packages"):_e("item","wpdm-premium-packages");?>
+								<?php if($order->trans_id !== '') { ?><span class="ttip" title="<?php echo __( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>"><span style="color: var(--color-primary);margin-left: 5px"><?php echo Icons::get('bullseye', 14); ?></span> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
 							</small>
 						</td>
 						<td class="">
-							<div class="w3eden">
-                    <span title="<?php echo $order->payment_status; ?>" class="fa-stack oa-<?php echo $order->payment_status; ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-<?php echo $osi[$order->payment_status]; ?> fa-stack-1x"></i>
-                    </span>
-							</div>
+						    <?php echo Icons::statusBadge($osi[$order->payment_status], 'oa-' . $order->payment_status . ' ttip', 14); ?>
 						</td>
 						<td class=""><strong><?php echo wpdmpp_price_format($order->total,true, true); ?></strong><br/>
 							<small class="note"><?php _e('via','wpdm-premium-packages'); echo " ".str_replace("WPDM_", "", $order->payment_method); ?></small>
@@ -424,11 +379,11 @@ foreach ($renews as $renew){
 						<td class="">
 							<?php if(is_object($user_info)){ ?>
 								<b><a href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo $user_info->ID; ?>"><?php echo $user_info->display_name; ?></a></b>
-								<a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $user_info->ID; ?>&focus=<?php echo $order->order_id ?>"><i class="fas fa-search"></i></a><br/>
+								<a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $user_info->ID; ?>&focus=<?php echo $order->order_id ?>"><?php echo Icons::get('search', 14); ?></a><br/>
 								<a href="mailto:<?php echo $user_info->user_email; ?>"><?php echo $user_info->user_email; ?></a>
 							<?php } else { ?>
 								<b><?php echo $billing['first_name'].' '.$billing['last_name']; ?></b>
-								<a class="text-filter" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $billing['order_email']; ?>"><i class="fas fa-search"></i></a><br/>
+								<a class="text-filter" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $billing['order_email']; ?>"><?php echo Icons::get('search', 14); ?></a><br/>
 								<a href="mailto:<?php echo $billing['order_email']; ?>"><?php echo $billing['order_email']; ?></a>
 							<?php }?>
 						</td>
@@ -436,22 +391,12 @@ foreach ($renews as $renew){
 						<td class=""><?php echo isset($renew_cycle[$order->order_id])?sprintf(__("%d time(s)", 'wpdm-premium-packages'), $renew_cycle[$order->order_id]):__('First Purchase', 'wpdm-premium-packages'); ?></td>
 						<td class=""><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
 						<td style="" class="" id="parent" scope="col">
-							<div class="w3eden">
-                    <span class="fa-stack download-<?php echo $order->download==0?'off':'on'; ?> ttip" title="<?php echo $order->download==0?__('New','wpdm-premium-packages'):__('Downloaded','wpdm-premium-packages'); ?>">
-                        <i class="fa fa-circle-thin fa-stack-2x"></i>
-                        <i class="fa fa-toggle-<?php echo $order->download==0?'off':'on'; ?> fa-stack-1x"></i>
-                    </span>
-							</div>
+							<?php echo Icons::statusBadge($order->download==0?'toggle-off':'toggle-on', 'download-'.($order->download==0?'off':'on').' ttip', 14); ?>
 						</td>
 						<td style="" class="" id="parent" scope="col">
-							<div class="w3eden">
-								<a href="#" class="auto-renew-order" data-order="<?php echo $order->order_id; ?>">
-                                        <span class="fa-stack renew-<?php echo $order->auto_renew==0?'cancelled':'active'; ?>">
-                                            <i class="fa fa-circle-thin fa-stack-2x"></i>
-                                            <i class="fa <?php echo $order->auto_renew==1?'fa-check':'fa-times'; ?> fa-stack-1x"></i>
-                                        </span>
-								</a>
-							</div>
+							<a href="#" class="auto-renew-order" data-order="<?php echo $order->order_id; ?>">
+								<?php echo Icons::statusBadge($order->auto_renew==1?'check':'close', 'renew-'.($order->auto_renew==0?'cancelled':'active'), 14); ?>
+							</a>
 						</td>
 						<?php do_action("wpdmpp_orders_custom_column_td", $order); ?>
 					</tr>

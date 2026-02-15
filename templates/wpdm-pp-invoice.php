@@ -220,7 +220,7 @@ CINF;
         <div class="col-sm-5">
             <div class="card"><div class="card-header">
                     <?php if($_GET['wpdminvoice'] != 'pdf'){ ?>
-                        <button class="btn btn-primary btn-xs pull-right" id="btn-print" type="button" onclick="window.print();"><i class="fa fa-print"></i> <?php _e('Print Invoice','wpdm-premium-packages'); ?></button>
+                        <button class="btn btn-primary btn-xs pull-right" id="btn-print" type="button" onclick="window.print();"><?php echo \WPDMPP\UI\Icons::get('print', 16); ?> <?php _e('Print Invoice','wpdm-premium-packages'); ?></button>
                     <?php } ?>
                     <?php _e('Invoice No','wpdm-premium-packages'); ?>
                 </div>

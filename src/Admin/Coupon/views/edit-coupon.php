@@ -14,9 +14,9 @@ global $wpdb;
 <div class="w3eden">
     <div class="panel panel-default" id="wpdm-wrapper-panel">
         <div class="panel-heading">
-            <b><i class="fa fa-id-card-o color-purple"></i> &nbsp; <?php _e('Edit Coupon', 'wpdm-premium-packages'); ?></b>
+            <b><?php echo \WPDMPP\UI\Icons::get('address-card', 16, 'color-purple'); ?> &nbsp; <?php _e('Edit Coupon', 'wpdm-premium-packages'); ?></b>
             <div class="pull-right">
-                <a href="#" id="apply" class="btn btn-sm btn-default" onclick="jQuery('#edit-license-form').submit();return false;"><i class="far fa-hdd color-green"></i> Update License</a>
+                <a href="#" id="apply" class="btn btn-sm btn-default" onclick="jQuery('#edit-license-form').submit();return false;"><?php echo \WPDMPP\UI\Icons::get('save', 16, 'color-green'); ?> Update License</a>
             </div>
         </div>
         <div class="panel-body"><br/><br/><br/>
@@ -54,7 +54,7 @@ global $wpdb;
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label><?php _e('Domains:','wpdm-premium-packages'); ?><span class="fa fa-info-circle ttip" title="One domain per line. Don't use 'http://' or 'www' only 'domain.com'"></span></label>
+                                <label><?php _e('Domains:','wpdm-premium-packages'); ?><span class="ttip" title="One domain per line. Don't use 'http://' or 'www' only 'domain.com'"><?php echo \WPDMPP\UI\Icons::get('info-circle', 16); ?></span></label>
                                 <textarea class="form-control" cols="60" rows="6" name="license[domain]"><?php echo esc_textarea( @implode("\n", maybe_unserialize($license->domain)) ); ?></textarea>
                                 <em><?php _e("One domain per line. Don't use 'http://' or 'www' only 'domain.com'","wpdm-premium-packages"); ?></em>
                             </div>
@@ -80,7 +80,7 @@ global $wpdb;
                             </div>
 
                             <div class="form-group">
-                                <button class="btn btn-primary"><i class="fa fa-save"></i> Update License</button>
+                                <button class="btn btn-primary"><?php echo \WPDMPP\UI\Icons::get('save', 16); ?> Update License</button>
                             </div>
                         </form>
                     </div>

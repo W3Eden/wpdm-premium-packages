@@ -195,7 +195,7 @@ if (!defined('ABSPATH')) {
                 url: '<?php echo admin_url('admin-ajax.php?action=update_guest_billing'); ?>',
                 success: function(res){
                     WPDM.unblockUI('#billing-info-form');
-                    WPDM.notify(`<i class="fa fa-check-double"></i> ${res}`, 'success', 'top-center', 7000);
+                    WPDM.notify(`<?php echo \WPDMPP\UI\Icons::get('check-double', 16); ?> ${res}`, 'success', 'top-center', 7000);
                     $('#billing-modal').modal('hide');
                 }
             });

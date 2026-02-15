@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
 
+use WPDMPP\UI\Icons;
+
 global $wpdb;
 
 $order_id = uniqid();
@@ -82,9 +84,9 @@ $sbilling =  array
                 <div class="panel-heading"><?php _e("Order Items", "wpdm-premium-packages"); ?></div>
 				<?php echo $content; ?>
                 <div class="panel-footer">
-                    <button class="btn btn-info" type="button"  data-toggle="modal" data-target="#myModal"><i class="fas fa-plus-circle"></i> Add Item</button>
-                    <button class="btn btn-danger btn-ec" type="button"><i class="fas fa-trash"></i> Empty Cart</button>
-                    <button class="btn btn-success btn-sord" type="button"><i class="fas fa-hdd"></i> Save Order</button>
+                    <button class="btn btn-info" type="button"  data-toggle="modal" data-target="#myModal"><?php echo Icons::get('plus-circle', 14); ?> Add Item</button>
+                    <button class="btn btn-danger btn-ec" type="button"><?php echo Icons::get('trash', 14); ?> Empty Cart</button>
+                    <button class="btn btn-success btn-sord" type="button"><?php echo Icons::get('save', 14); ?> Save Order</button>
                 </div>
             </div>
         </div>
@@ -96,7 +98,7 @@ $sbilling =  array
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title" id="myModalLabel"><?php _e('Select Product','wpdm-premium-packages'); ?></h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><i class="fa fa-times m-0"></i></button>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><?php echo Icons::get('close', 14); ?></button>
                 </div>
                 <div class="modal-body">
                     <input type="text" placeholder="<?php _e('Search Product...','wpdm-premium-packages'); ?>" class="form-control input-lg" id="srcp">
@@ -122,11 +124,11 @@ $sbilling =  array
                 $(res.packages).each(function( i, package ) {
                     var licenses = package.licenses;
                     if(!licenses) {
-                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + "</div>");
+                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + "</div>");
                     }
                     else {
                         $.each(licenses, function(licid, license) {
-                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><i class='fa fa-plus-circle color-green'></i></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
+                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
                         });
                     }
                 });
@@ -138,7 +140,7 @@ $sbilling =  array
         });
 
 
-        $('#admin-cart-body').html('<tr><td colspan="4"><i class="fas fa-sun fa-spin"></i> Fetching Cart...</td></tr>');
+        $('#admin-cart-body').html('<tr><td colspan="4"><?php echo Icons::spinner(14); ?> Fetching Cart...</td></tr>');
         $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html'}, function (res) {
             $('#admin-cart-body').html(res.cart_html);
             $('#ototal').html(res.cart_total);
@@ -148,7 +150,7 @@ $sbilling =  array
             e.preventDefault();
             e.stopImmediatePropagation();
 
-            $(this).find('.fa').removeClass('fa-plus-circle').addClass('fa-sun fa-spin');
+            $(this).html("<?php echo Icons::spinner(16); ?>");
 
             //wpdmpp_admin_cart.push($(this).data('pid')."|".$(this).data('license'));
 
@@ -158,7 +160,7 @@ $sbilling =  array
             $.get('<?= home_url('/') ?>', {addtocart: $(this).data('pid'), license: $(this).data('license'), custom_order: 1}, function (res) {
                 $('#admin-cart-body').html(res.cart_html);
                 $('#ototal').html(res.cart_total);
-                $this.find('.fa').removeClass('fa-sun fa-spin').addClass('fa-check-circle');
+                $this.html("<?php echo Icons::get('check-circle', 16, 'color-green'); ?>");
             });
 
 
@@ -174,7 +176,7 @@ $sbilling =  array
                     callback: function () {
                         var modal = this;
                         $.get(ajaxurl, {action: 'wpdmpp_empty_cart'}, function (){
-                            $('#admin-cart-body').html('<tr><td colspan="4"><i class="fas fa-shopping-cart"></i> <?php _e('Cart is empty', 'wpdm-premium-packages'); ?></td></tr>');
+                            $('#admin-cart-body').html('<tr><td colspan="4"><?php echo Icons::get('shopping-cart', 14); ?> <?php _e('Cart is empty', 'wpdm-premium-packages'); ?></td></tr>');
                             modal.modal('hide');
                         });
                     }
@@ -206,9 +208,9 @@ $sbilling =  array
                     class: 'btn btn-success',
                     label: 'Save Order',
                     callback: function () {
-                        //$('#admin-cart-body').html('<tr><td colspan="4"><i class="fas fa-sun fa-spin"></i> Saving Cart...</td></tr>');
+                        //$('#admin-cart-body').html('<tr><td colspan="4"><?php echo Icons::spinner(14); ?> Saving Cart...</td></tr>');
                         var $this = this;
-                        $this.find('.modal-body').html('<i class="fas fa-sun fa-spin"></i> Saving Order...');
+                        $this.find('.modal-body').html('<?php echo Icons::spinner(14); ?> Saving Order...');
                         $.get(ajaxurl, {action: 'wpdmpp_admin_save_custom_order', oid: '<?php echo $order_id; ?>', __nonce: '<?php echo wp_create_nonce(NONCE_KEY); ?>'}, function (res) {
                             if(res.status == 1) {
                                 window.localStorage.removeItem("wpdmpp_admin_cart");

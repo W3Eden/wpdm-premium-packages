@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
+use WPDMPP\UI\Icons;
 ?>
 
 <div class="w3eden admin-orders">
@@ -44,7 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			"type"  => "button",
 			"id"    => "delete_selected",
 			"class" => "danger btn-sm",
-			"name"  => '<i class="sinc far fa-arrow-alt-circle-down"></i> ' . __( "Delete Selected", "wpdm-premium-packages" ),
+			"name"  => Icons::get('trash', 14) . ' ' . __( "Delete Selected", "wpdm-premium-packages" ),
 			"attrs" => [ "id" => "delete_selected" ]
 		],
 	];
@@ -128,7 +128,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 }
             });
 
-            $('span.fa-stack').tooltip({
+            $('span.wpdmpp-status-badge').tooltip({
                 placement: 'bottom',
                 padding: 10,
                 template: '<div class="tooltip" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>'
@@ -138,7 +138,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             $('body').on('click', '.manual-renewal', function (e) {
                 e.preventDefault();
                 $this = $(this);
-                $this.find('.fa-solid').removeClass('fa-circle-dot').addClass('fa-sun fa-spin');
+                $this.html("<?php echo Icons::spinner(16); ?>");
                 $.get(ajaxurl, {
                     orderid: $(this).data('order'),
                     action: 'wpdmpp_toggle_manual_renew',
@@ -146,7 +146,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 }, function (res) {
                     console.log(res.mrenew);
                     if (res.mrenew !== undefined) {
-                        $this.find('.fa-solid').removeClass('fa-sun fa-spin').addClass('fa-circle-dot');
+                        $this.html("<?php echo Icons::get('circle-dot', 16); ?>");
                         if (res.mrenew === 0) {
                             $this.removeClass('color-green').addClass('text-muted');
                         } else {
@@ -159,7 +159,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 e.preventDefault();
                 if(!confirm(('<?= __('Are you sure?', WPDMPP_TEXT_DOMAIN)?>'))) return false;
                 $this = $(this);
-                $(this).find('.fa').removeClass('fa-circle-check').removeClass('fa-circle-xmark').addClass('fa-sun fa-spin');
+                $this.find('.rns').html("<?php echo Icons::spinner(16); ?>");
                 $.get(ajaxurl, {
                     orderid: $(this).data('order'),
                     action: 'wpdmpp_toggle_auto_renew',
@@ -167,11 +167,9 @@ if ( ! defined( 'ABSPATH' ) ) {
                 }, function (res) {
                     if (res.renew !== undefined) {
                         if (res.renew === 0) {
-                            $this.find('.rns').removeClass('renew-active').addClass('renew-cancelled');
-                            $this.find('.fa').removeClass('fa-sun fa-spin').addClass('fa-circle-xmark');
+                            $this.find('.rns').removeClass('renew-active').addClass('renew-cancelled').html("<?php echo Icons::get('times-circle', 16); ?>");
                         } else {
-                            $this.find('.fa').removeClass('fa-sun fa-spin').addClass('fa-circle-check');
-                            $this.find('.rns').removeClass('renew-cancelled').addClass('renew-active');
+                            $this.find('.rns').removeClass('renew-cancelled').addClass('renew-active').html("<?php echo Icons::get('check-circle', 16); ?>");
                         }
                     }
                 });
@@ -180,7 +178,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             var __oid = [];
             $('#expire-orders').on('click', function (e) {
                 e.preventDefault();
-                $('#expire-orders').html("<i class='fa fa-sun fa-spin'></i>").attr('disabled', 'disabled');
+                $('#expire-orders').html("<?php echo Icons::spinner(14); ?>").attr('disabled', 'disabled');
                 $('.cboid').each(function (i) {
                     __oid[i] = $(this).val();
 
@@ -190,7 +188,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     oids: __oid,
                     __oenonce: '<?php echo wp_create_nonce( NONCE_KEY ); ?>'
                 }, function (res) {
-                    $('#expire-orders').html("<i class=\"fas fa-check-double\"></i> Done!");
+                    $('#expire-orders').html("<?php echo Icons::get('check-double', 14); ?> Done!");
                 });
             });
 

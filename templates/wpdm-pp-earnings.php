@@ -244,7 +244,7 @@ $pending_balance = $balance - $matured_balance;
                     WPDM.unblockUI('#wreqform');
                     if (res === 'denied') {
                         alert('<?php _e( "Request denied. Matured balance is 0!", "wpdm-premium-packages" ); ?>');
-                        $('#wreqb').attr('disabled', 'disabled').html("<i class='fa fa-check-circle-o'></i>");
+                        $('#wreqb').attr('disabled', 'disabled').html("<?php echo \WPDMPP\UI\Icons::get('check-circle', 16); ?>");
                     } else {
                         $('#wnotice .modal-title').html('Great!');
                         $('#wnotice .modal-body').html(res)

@@ -34,7 +34,6 @@
     line-height: 1.5;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 24px;
 }
 
 .wpdmpp-checkout *,
@@ -600,6 +599,352 @@
     color: var(--checkout-text-muted);
 }
 
+/* Edit Button */
+.wpdmpp-checkout__item {
+    position: relative;
+}
+
+.wpdmpp-checkout__item-edit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: var(--checkout-bg);
+    border: 1px solid var(--checkout-border);
+    border-radius: 6px;
+    color: var(--checkout-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: all var(--checkout-transition);
+    flex-shrink: 0;
+}
+
+.wpdmpp-checkout__item:hover .wpdmpp-checkout__item-edit {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.wpdmpp-checkout__item-edit:hover {
+    background: var(--checkout-primary-light);
+    border-color: var(--checkout-primary);
+    color: var(--checkout-primary);
+}
+
+@media (hover: none) {
+    .wpdmpp-checkout__item-edit {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Active/editing item */
+.wpdmpp-checkout__item--editing {
+    background: var(--checkout-primary-light);
+    border-radius: var(--checkout-radius-sm);
+    margin: 0 -8px;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+}
+
+/* Edit Popover */
+.wpdmpp-checkout__item-popover {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--checkout-border);
+}
+
+/* Qty Stepper */
+.wpdmpp-checkout__qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1px solid var(--checkout-border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--checkout-bg-card);
+}
+
+.wpdmpp-checkout__qty-label {
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--checkout-text-muted);
+    white-space: nowrap;
+}
+
+.wpdmpp-checkout__qty-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: var(--checkout-bg);
+    color: var(--checkout-text);
+    font-size: 16px;
+    cursor: pointer;
+    transition: background var(--checkout-transition);
+    padding: 0;
+}
+
+.wpdmpp-checkout__qty-btn:hover:not(:disabled) {
+    background: var(--checkout-primary-light);
+    color: var(--checkout-primary);
+}
+
+.wpdmpp-checkout__qty-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.wpdmpp-checkout__qty-value {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--checkout-text);
+}
+
+/* Popover Buttons */
+.wpdmpp-checkout__popover-update {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--checkout-font);
+    color: #fff;
+    background: var(--checkout-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background var(--checkout-transition);
+    white-space: nowrap;
+}
+
+.wpdmpp-checkout__popover-update:hover:not(:disabled) {
+    background: var(--checkout-primary-hover);
+}
+
+.wpdmpp-checkout__popover-update:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.wpdmpp-checkout__popover-remove {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--checkout-font);
+    color: var(--checkout-danger);
+    background: transparent;
+    border: 1px solid var(--checkout-danger);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all var(--checkout-transition);
+    white-space: nowrap;
+}
+
+.wpdmpp-checkout__popover-remove:hover:not(:disabled) {
+    background: var(--checkout-danger-light);
+}
+
+.wpdmpp-checkout__popover-remove:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+    .wpdmpp-checkout__item-popover {
+        flex-wrap: wrap;
+    }
+    .wpdmpp-checkout__popover-update,
+    .wpdmpp-checkout__popover-remove {
+        flex: 1;
+        justify-content: center;
+    }
+}
+
+/* Coupon */
+.wpdmpp-checkout__coupon {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--checkout-border);
+}
+
+.wpdmpp-checkout__coupon-form {
+    display: flex;
+    gap: 8px;
+}
+
+.wpdmpp-checkout__coupon-input {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: var(--checkout-font);
+    color: var(--checkout-text);
+    background: var(--checkout-bg);
+    border: 1px solid var(--checkout-border);
+    border-radius: 6px;
+    transition: border-color var(--checkout-transition), box-shadow var(--checkout-transition);
+}
+
+.wpdmpp-checkout__coupon-input:focus {
+    outline: none;
+    border-color: var(--checkout-primary);
+    box-shadow: 0 0 0 3px var(--checkout-primary-light);
+}
+
+.wpdmpp-checkout__coupon-apply {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--checkout-font);
+    color: var(--checkout-primary);
+    background: var(--checkout-primary-light);
+    border: 1px solid var(--checkout-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all var(--checkout-transition);
+    white-space: nowrap;
+}
+
+.wpdmpp-checkout__coupon-apply:hover:not(:disabled) {
+    background: var(--checkout-primary);
+    color: #fff;
+}
+
+.wpdmpp-checkout__coupon-apply:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Coupon Badge */
+.wpdmpp-checkout__coupon-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--checkout-success);
+    background: var(--checkout-success-light);
+    border-radius: 9999px;
+}
+
+.wpdmpp-checkout__coupon-badge svg {
+    flex-shrink: 0;
+}
+
+.wpdmpp-checkout__coupon-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--checkout-success);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: background var(--checkout-transition);
+    line-height: 1;
+}
+
+.wpdmpp-checkout__coupon-remove:hover {
+    background: rgba(16, 185, 129, 0.2);
+}
+
+/* Coupon Message */
+.wpdmpp-checkout__coupon-msg {
+    display: none;
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+.wpdmpp-checkout__coupon-msg--success {
+    color: var(--checkout-success);
+}
+
+.wpdmpp-checkout__coupon-msg--error {
+    color: var(--checkout-danger);
+}
+
+/* Continue Shopping */
+.wpdmpp-checkout__continue {
+    padding: 12px 20px;
+    text-align: center;
+}
+
+.wpdmpp-checkout__continue a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--checkout-text-muted);
+    text-decoration: none;
+    transition: color var(--checkout-transition);
+}
+
+.wpdmpp-checkout__continue a:hover {
+    color: var(--checkout-primary);
+    text-decoration: none;
+}
+
+/* Empty Cart */
+.wpdmpp-checkout__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: var(--checkout-text-muted);
+    text-align: center;
+}
+
+.wpdmpp-checkout__empty svg {
+    margin-bottom: 16px;
+    opacity: 0.4;
+}
+
+.wpdmpp-checkout__empty p {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--checkout-text-muted);
+}
+
+.wpdmpp-checkout__empty-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--checkout-primary);
+    border-radius: var(--checkout-radius-sm);
+    text-decoration: none;
+    transition: background var(--checkout-transition);
+}
+
+.wpdmpp-checkout__empty-link:hover {
+    background: var(--checkout-primary-hover);
+    color: #fff;
+    text-decoration: none;
+}
+
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
     .wpdmpp-checkout:not(.light-mode) {
@@ -614,6 +959,29 @@
     .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__loading {
         background: rgba(15, 23, 42, 0.9);
     }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__qty-stepper {
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__coupon-input {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.15);
+        color: #f1f5f9;
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__item-edit {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__item--editing {
+        background: rgba(99, 102, 241, 0.1);
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__coupon-badge {
+        background: rgba(16, 185, 129, 0.1);
+    }
 }
 
 .wpdmpp-checkout.dark-mode {
@@ -627,4 +995,27 @@
 
 .wpdmpp-checkout.dark-mode .wpdmpp-checkout__loading {
     background: rgba(15, 23, 42, 0.9);
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__qty-stepper {
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__coupon-input {
+    background: #1e293b;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #f1f5f9;
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__item-edit {
+    background: #1e293b;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__item--editing {
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__coupon-badge {
+    background: rgba(16, 185, 129, 0.1);
 }

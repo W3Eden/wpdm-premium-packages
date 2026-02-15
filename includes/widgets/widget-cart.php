@@ -185,7 +185,7 @@ class WPDMPP_MiniCart extends WP_Widget {
                 $imgurl = "";
                 $thumb = wp_get_attachment_image_src(get_post_thumbnail_id($item['ID']), array(600, 300));
                 $imgurl = $thumb['0'];
-                $cart .= "<div class='media' id='mini_cart_item_{$item['ID']}'><a title='" . __('Delete cart item', 'wpdm-premium-packages') . "' class='wpdmpp_cart_delete_item pull-right btn btn-xs btn-danger' href='#' onclick='return wpdmpp_remove_minicart_item($item[ID])'><i class='fas fa-trash-alt'></i></a><div class='pull-left'><a href='" . get_permalink($item['ID']) . "'><img class='img-circle' src='" . wpdm_dynamic_thumb($imgurl, array(40, 40)) . "'></a></div><div class='media-body'><div class='mcwpname'>$item[post_title]</div><strong>" . $currency_sign . number_format($item['price'] + $prices) . " &times; " . $item['quantity'] . " </strong></div></div>";
+                $cart .= "<div class='media' id='mini_cart_item_{$item['ID']}'><a title='" . __('Delete cart item', 'wpdm-premium-packages') . "' class='wpdmpp_cart_delete_item pull-right btn btn-xs btn-danger' href='#' onclick='return wpdmpp_remove_minicart_item($item[ID])'>' . \WPDMPP\UI\Icons::get('trash', 12) . '</a><div class='pull-left'><a href='" . get_permalink($item['ID']) . "'><img class='img-circle' src='" . wpdm_dynamic_thumb($imgurl, array(40, 40)) . "'></a></div><div class='media-body'><div class='mcwpname'>$item[post_title]</div><strong>" . $currency_sign . number_format($item['price'] + $prices) . " &times; " . $item['quantity'] . " </strong></div></div>";
                 $total_quantity += $item['quantity'];
             }
             $cart .= "

@@ -44,7 +44,7 @@ if ( is_array( $cart_data ) && count( $cart_data ) > 0 ) { ?>
 	                <?php do_action( 'wpdmpp_after_cart' ); ?>
 
                     <div class="text-right">
-                        <button type="button" class="btn btn-info" id="edit-cart"><i class="fa fa-edit"></i> Edit Cart</button>
+                        <button type="button" class="btn btn-info" id="edit-cart"><?php echo \WPDMPP\UI\Icons::get('edit', 16); ?> Edit Cart</button>
                     </div>
 
                 </div>
@@ -127,7 +127,7 @@ if ( is_array( $cart_data ) && count( $cart_data ) > 0 ) { ?>
         </style>
         <div id="cart-overlay"></div>
         <div id="cart-panel-bottom">
-                <button class="btn btn-secondary" id="close-panel"><i class="fa fa-times"></i></button>
+                <button class="btn btn-secondary" id="close-panel"><?php echo \WPDMPP\UI\Icons::get('close', 16); ?></button>
 			    <?php include wpdm_tpl_path('checkout-cart-2col/cart-form.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK); ?>
             <!-- Saved cart -->
 	        <?php include wpdm_tpl_path('checkout-cart-2col/cart-save.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK); ?>

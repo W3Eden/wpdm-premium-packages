@@ -423,11 +423,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			if ( isset( $_GET['id'] ) && $_GET['id'] != '' && isset( $_GET['wpdminvoice'] ) ) {
 				ob_start();
 				wp_register_style( 'wpdm-front-bootstrap', WPDM_BASE_URL . 'assets/bootstrap/css/bootstrap.css' );
-				wp_register_style( 'font-awesome', WPDM_BASE_URL . 'assets/font-awesome/css/font-awesome.min.css' );
 				wp_register_style( 'wpdm-front', WPDM_BASE_URL . 'assets/css/front.css' );
 				wp_register_style( 'wpdmpp-invoice', WPDMPP_BASE_URL . 'assets/css/invoice.css', array(
 					'wpdm-front-bootstrap',
-					'font-awesome',
 					'wpdm-front'
 				) );
 				//include \WPDM\__\Template::locate("wpdm-pp-invoice.php", WPDMPP_TPL_DIR);
@@ -1064,6 +1062,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				'jquery',
 				'jquery-form'
 			) );
+			wp_localize_script( 'wpdm-pp-js', 'wpdmppIcons', \WPDMPP\UI\Icons::toJson( 16 ) );
 			if ( ! isset( $settings['disable_fron_end_css'] ) || (int) $settings['disable_fron_end_css'] === 0 ) {
 				wp_enqueue_style( 'wpdmpp-front', WPDMPP_BASE_URL . 'assets/css/wpdmpp.css', 999999 );
 			}
@@ -1090,6 +1089,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				wp_enqueue_style( 'wpdmpp-admin', WPDMPP_BASE_URL . 'assets/css/wpdmpp-admin.min.css' );
 				wp_enqueue_script( 'wpdmpp-admin-js', WPDMPP_BASE_URL . 'assets/js/wpdmpp-admin.js', array( 'jquery' ) );
+				wp_localize_script( 'wpdmpp-admin-js', 'wpdmppIcons', \WPDMPP\UI\Icons::toJson( 16 ) );
 
 				// Load Download Manager Scripts
 				//wp_enqueue_style('wpdm-admin-bootstrap', WPDM_BASE_URL . 'assets/bootstrap3/css/bootstrap.css');
