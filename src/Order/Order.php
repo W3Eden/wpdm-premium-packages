@@ -323,6 +323,13 @@ class Order implements \Countable, \IteratorAggregate {
         $order->ip = $row['IP'] ?? '';
         $order->ipn = $row['ipn'] ?? '';
 
+        // Handle serialized meta data
+        $metaData = $row['meta_data'] ?? '';
+        if (is_string($metaData)) {
+            $metaData = maybe_unserialize($metaData);
+        }
+        $order->metaData = is_array($metaData) ? $metaData : [];
+
         return $order;
     }
 
@@ -826,6 +833,7 @@ class Order implements \Countable, \IteratorAggregate {
             'download' => (int) $this->download,
             'IP' => $this->ip,
             'ipn' => $this->ipn,
+            'meta_data' => serialize($this->metaData),
         ];
     }
 

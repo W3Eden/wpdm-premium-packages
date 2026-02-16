@@ -29,11 +29,13 @@
         bindCartEvents();
         initPaymentMethodSelection();
 
-        // Load PayPal SDK if PayPal is selected and available
+        // Load PayPal SDK and toggle buttons if PayPal is selected and available
         if (config.hasPayPal && config.paypalClientId) {
             const selectedMethod = getSelectedPaymentMethod();
             if (selectedMethod === 'Paypal') {
                 loadPayPalSDK();
+                $('#wpdmpp-paypal-buttons').show();
+                $('#checkout-submit').hide();
             }
         }
     }

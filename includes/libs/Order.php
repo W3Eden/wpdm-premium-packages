@@ -102,10 +102,9 @@ class Order
                 'payment_status' => 'Processing',
                 'billing_info' => maybe_serialize($billing),
                 'date' => time(),
-                'year' => date('Y'),
                 'items' => count($cart),
             ],
-            ['%s', '%d', '%f', '%f', '%f', '%f', '%s', '%s', '%s', '%s', '%d', '%s', '%d']
+            ['%s', '%d', '%f', '%f', '%f', '%f', '%s', '%s', '%s', '%s', '%d', '%d']
         );
 
         if (!$wpdb->insert_id) {

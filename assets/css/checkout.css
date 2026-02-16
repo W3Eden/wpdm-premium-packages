@@ -266,9 +266,10 @@
 }
 
 .wpdmpp-checkout__payment-logo {
+    width: 24px;
     height: 24px;
-    width: auto;
     object-fit: contain;
+    flex-shrink: 0;
 }
 
 .wpdmpp-checkout__payment-name {

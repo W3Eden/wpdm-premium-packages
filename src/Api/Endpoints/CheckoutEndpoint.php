@@ -17,8 +17,8 @@
 namespace WPDMPP\Api\Endpoints;
 
 use WPDMPP\Api\RestApi;
-use WPDMPP\Libs\Order;
 use WPDMPP\Libs\Logger;
+use WPDMPP\Order\OrderService;
 use WPDMPP\Payment\PaymentService;
 use WPDMPP\Payment\Gateways\PayPalGateway;
 use WPDM\__\Session;
@@ -227,30 +227,28 @@ class CheckoutEndpoint {
             return RestApi::error(__('Please agree to the privacy policy.', 'wpdm-premium-packages'), 400);
         }
 
-        // Set billing info in $_REQUEST for Order::open() to read
-        $_REQUEST['billing'] = [
+        // Create order via OrderService
+        $billingInfo = [
             'first_name' => $request->get_param('first_name'),
             'last_name' => $request->get_param('last_name') ?: '',
             'order_email' => $request->get_param('email'),
         ];
-        $_REQUEST['method'] = $request->get_param('payment_method');
+        $payment_method = $request->get_param('payment_method');
+        $orderService = OrderService::instance();
+        $order = $orderService->createFromCart($cart_items, $billingInfo, $payment_method);
 
-        // Create order
-        $order = new \WPDMPP\Libs\Order();
-        $order_id = $order->open();
-
-        if (!$order_id) {
+        if (!$order) {
             if (class_exists('WPDMPP\Libs\Logger')) {
                 Logger::error('Checkout failed: Order creation failed', [
                     'user_id' => get_current_user_id(),
-                    'payment_method' => $request->get_param('payment_method'),
+                    'payment_method' => $payment_method,
                 ]);
             }
             return RestApi::error(__('Failed to create order. Please try again.', 'wpdm-premium-packages'), 500);
         }
 
-        $payment_method = $request->get_param('payment_method');
-        $order_total = \wpdmpp_get_cart_total();
+        $order_id = $order->getOrderId();
+        $order_total = $order->getTotal();
 
         $response_data = [
             'order_id' => $order_id,
@@ -349,31 +347,29 @@ class CheckoutEndpoint {
             return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
         }
 
-        // Set billing info for Order::open()
-        $_REQUEST['billing'] = [
+        // Create local order via OrderService
+        $billingInfo = [
             'first_name' => $request->get_param('first_name'),
             'last_name' => $request->get_param('last_name') ?: '',
             'order_email' => $request->get_param('email'),
         ];
-        $_REQUEST['method'] = 'Paypal';
+        $orderService = OrderService::instance();
+        $order = $orderService->createFromCart($cart_items, $billingInfo, 'Paypal');
 
-        // Create local order
-        $order = new \WPDMPP\Libs\Order();
-        $order_id = $order->open();
-
-        if (!$order_id) {
+        if (!$order) {
             return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
         }
 
-        $order_total = \wpdmpp_get_cart_total();
+        $order_id = $order->getOrderId();
+        $order_total = $order->getTotal();
 
         try {
             $paypal = new PayPalGateway();
             $paypal_order = $paypal->createOrder((int) $order_id, (float) $order_total);
 
             if (isset($paypal_order['id'])) {
-                // Store PayPal order ID in local order meta
-                \WPDMPP\Libs\Order::updateMeta($order_id, 'paypal_order_id', $paypal_order['id']);
+                // Store PayPal order ID in order meta
+                $orderService->getRepository()->updateMeta($order_id, 'paypal_order_id', $paypal_order['id']);
 
                 return RestApi::success([
                     'order_id' => $order_id,
@@ -399,15 +395,15 @@ class CheckoutEndpoint {
         $order_id = $request->get_param('order_id');
 
         // Verify order exists
-        $order = new \WPDMPP\Libs\Order();
-        $order_data = $order->getOrder($order_id);
+        $orderService = OrderService::instance();
+        $order = $orderService->getOrder($order_id);
 
-        if (!$order_data) {
+        if (!$order) {
             return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
         }
 
         // Verify PayPal order ID matches
-        $stored_paypal_id = \WPDMPP\Libs\Order::getMeta($order_id, 'paypal_order_id');
+        $stored_paypal_id = $order->getMeta('paypal_order_id');
         if ($stored_paypal_id !== $paypal_order_id) {
             return RestApi::error(__('Invalid PayPal order.', 'wpdm-premium-packages'), 400);
         }
@@ -423,8 +419,9 @@ class CheckoutEndpoint {
                     $capture_id = $capture_result['purchase_units'][0]['payments']['captures'][0]['id'];
                 }
 
-                // Complete the order
-                $order->complete_order($order_id, $capture_id);
+                // Set transaction ID and complete the order
+                $orderService->updateOrder(['trans_id' => $capture_id], $order_id);
+                $orderService->completeOrder($order_id, true, 'Paypal');
 
                 // Clear the cart
                 WPDMPP()->cart->clear();
@@ -456,16 +453,15 @@ class CheckoutEndpoint {
     public function getOrderStatus(\WP_REST_Request $request): \WP_REST_Response {
         $order_id = $request->get_param('id');
 
-        $order = new \WPDMPP\Libs\Order();
-        $order_data = $order->getOrder($order_id);
+        $order = OrderService::instance()->getOrder($order_id);
 
-        if (!$order_data) {
+        if (!$order) {
             return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
         }
 
         // Security check
         $current_user_id = get_current_user_id();
-        if ($order_data->uid != $current_user_id && !current_user_can('manage_options')) {
+        if ($order->getUserId() != $current_user_id && !current_user_can('manage_options')) {
             $session_order_id = Session::get('wpdmpp_last_order_id');
             if ($session_order_id != $order_id) {
                 return RestApi::error(__('Access denied.', 'wpdm-premium-packages'), 403);
@@ -474,11 +470,11 @@ class CheckoutEndpoint {
 
         return RestApi::success([
             'order_id' => $order_id,
-            'order_status' => $order_data->order_status,
-            'payment_status' => $order_data->payment_status,
-            'total' => (float) $order_data->total,
-            'total_formatted' => \wpdmpp_price_format($order_data->total),
-            'is_completed' => $order_data->order_status === 'Completed' && $order_data->payment_status === 'Completed',
+            'order_status' => $order->getOrderStatus(),
+            'payment_status' => $order->getPaymentStatus(),
+            'total' => $order->getTotal(),
+            'total_formatted' => $order->getFormattedTotal(),
+            'is_completed' => $order->isCompleted() && $order->getPaymentStatus() === 'Completed',
             'success_url' => \wpdmpp_orders_page('id=' . $order_id),
         ]);
     }

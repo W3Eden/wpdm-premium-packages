@@ -756,7 +756,12 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                     <?php _e('Currency', 'wpdm-premium-packages'); ?>
                 </div>
                 <div class="panel-body">
-                    <?php \WPDMPP\Core\CurrencyService::getInstance()->getCurrencyDropdown(array('name'=>'_wpdmpp_settings[currency]', 'selected'=> (isset($settings['currency'])?$settings['currency']:''), 'class' => 'wpdmpp-currecy-dropdown')); ?>
+                    <?php echo \WPDMPP\Core\CurrencyService::getInstance()->getCurrencyDropdown(
+                        isset($settings['currency']) ? $settings['currency'] : '',
+                        '_wpdmpp_settings[currency]',
+                        '',
+                        'form-control wpdmpp-currecy-dropdown'
+                    ); ?>
                 </div>
             </div>
             <!-- Currency Fields Grid -->
