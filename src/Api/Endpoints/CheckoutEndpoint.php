@@ -354,7 +354,7 @@ class CheckoutEndpoint {
             'order_email' => $request->get_param('email'),
         ];
         $orderService = OrderService::instance();
-        $order = $orderService->createFromCart($cart_items, $billingInfo, 'Paypal');
+        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
 
         if (!$order) {
             return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
@@ -421,7 +421,7 @@ class CheckoutEndpoint {
 
                 // Set transaction ID and complete the order
                 $orderService->updateOrder(['trans_id' => $capture_id], $order_id);
-                $orderService->completeOrder($order_id, true, 'Paypal');
+                $orderService->completeOrder($order_id, true, 'PayPal');
 
                 // Clear the cart
                 WPDMPP()->cart->clear();

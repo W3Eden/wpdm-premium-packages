@@ -89,7 +89,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		function __construct() {
 			global $wpdmpp_settings, $payment_methods;
 			$wpdmpp_settings = maybe_unserialize( get_option( '_wpdmpp_settings' ) );
-			$payment_methods = [ 'TestPay', 'Paypal', 'Cash', 'Cheque' ];
+			$payment_methods = [ 'TestPay', 'PayPal', 'Cash', 'Cheque' ];
 
 			$this->init();
 			$this->init_hooks();
@@ -1013,7 +1013,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 			$order->set( 'subtotal', $subtotal );
 			$order->set( 'cart_discount', 0 );
-			$order->set( 'payment_method', 'Paypal' );
+			$order->set( 'payment_method', 'PayPal' );
 			$order->set( 'coupon_discount', $coupon['discount'] );
 			$order->set( 'coupon_code', $coupon['code'] );
 			$order->set( 'tax', $tax );

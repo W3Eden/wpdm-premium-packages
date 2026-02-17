@@ -26,6 +26,13 @@ class CashGateway extends AbstractGateway {
     protected string $id = 'cash';
 
     /**
+     * Settings key
+     *
+     * @var string
+     */
+    protected string $settingsKey = 'Cash';
+
+    /**
      * Gateway title
      *
      * @var string

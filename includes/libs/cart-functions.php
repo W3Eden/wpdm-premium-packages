@@ -1010,7 +1010,7 @@ function wpdmpp_update_ps(){
 function wpdmpp_pay_now($post_data){
     $order = new \WPDMPP\Libs\Order();
     $corder = $order->GetOrder($post_data['order_id']);
-    $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->payment_method ?: 'Paypal');
+    $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->payment_method ?: 'PayPal');
 
     $result = \WPDMPP\Payment\PaymentService::instance()->processPayment(strtolower($method), [
         'order_id'    => $corder->order_id,

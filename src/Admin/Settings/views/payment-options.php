@@ -659,7 +659,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                 $is_active = $enabled_value !== 0;
                 $settings_html = $gateway->renderCommonFields() . $gateway->renderSettings();
                 ?>
-                <div class="wpdmpp-pm-item" data-pm="<?php echo esc_attr($payment_method); ?>">
+                <div class="wpdmpp-pm-item" data-pm="<?php echo esc_attr($settings_key); ?>">
                     <div class="wpdmpp-pm-item__header">
                         <div class="wpdmpp-pm-item__drag" title="<?php esc_attr_e('Drag to reorder', 'wpdm-premium-packages'); ?>">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -669,7 +669,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                         <div class="wpdmpp-pm-item__info">
                             <h4 class="wpdmpp-pm-item__name">
                                 <?php echo esc_html(ucwords($name)); ?>
-                                <span class="wpdmpp-pm-item__id"><?php echo esc_html($payment_method); ?></span>
+                                <span class="wpdmpp-pm-item__id"><?php echo esc_html($settings_key); ?></span>
                             </h4>
                         </div>
                         <?php
@@ -686,7 +686,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                             $status_label = __("Admin Only", "wpdm-premium-packages");
                         }
                         ?>
-                        <div class="wpdmpp-pm-item__status <?php echo $status_class; ?>" id="pmstatus_<?php echo esc_attr($payment_method); ?>">
+                        <div class="wpdmpp-pm-item__status <?php echo $status_class; ?>" id="pmstatus_<?php echo esc_attr($settings_key); ?>">
                             <?php echo $status_icon; ?>
                             <?php echo esc_html($status_label); ?>
                         </div>
@@ -701,7 +701,7 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
                             <?php echo $settings_html; ?>
                         </div>
                     </div>
-                    <input type="hidden" name="_wpdmpp_settings[pmorders][]" value="<?php echo esc_attr($payment_method); ?>">
+                    <input type="hidden" name="_wpdmpp_settings[pmorders][]" value="<?php echo esc_attr($settings_key); ?>">
                 </div>
                 <?php
             }

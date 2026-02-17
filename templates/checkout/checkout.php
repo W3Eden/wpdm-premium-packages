@@ -57,14 +57,14 @@ $payment_methods = $paymentService->getPaymentMethodNames(true);
 $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
 
 // Check for PayPal
-$has_paypal = in_array('Paypal', $payment_methods);
+$has_paypal = in_array('PayPal', $payment_methods);
 $paypal_client_id = '';
 $paypal_mode = 'production';
 if ($has_paypal) {
-    $paypal_mode = get_wpdmpp_option('Paypal/Paypal_mode', 'production');
+    $paypal_mode = get_wpdmpp_option('PayPal/Paypal_mode', 'production');
     $paypal_client_id = ($paypal_mode === 'sandbox')
-        ? get_wpdmpp_option('Paypal/client_id_sandbox')
-        : get_wpdmpp_option('Paypal/client_id');
+        ? get_wpdmpp_option('PayPal/client_id_sandbox')
+        : get_wpdmpp_option('PayPal/client_id');
 }
 
 // Privacy settings
@@ -199,7 +199,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                                     ? $settings[$method_id]['title']
                                     : $gateway->getTitle();
                                 $method_logo = $gateway->getIcon();
-                                $is_paypal = $method_id === 'Paypal';
+                                $is_paypal = $method_id === 'PayPal';
                             ?>
                             <label class="wpdmpp-checkout__payment-method <?php echo $index === 0 ? 'wpdmpp-checkout__payment-method--selected' : ''; ?>" data-method="<?php echo esc_attr($method_id); ?>">
                                 <input type="radio"
@@ -217,6 +217,20 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                             </label>
                             <?php endforeach; ?>
                         </div>
+
+                        <?php
+                        // Render gateway-specific checkout fields
+                        foreach ($payment_methods as $index => $method_id):
+                            $gateway = $paymentService->getGateway(strtolower($method_id));
+                            if (!$gateway || $method_id === 'PayPal') continue;
+
+                            $fields_html = $gateway->getCheckoutFields();
+                            if (empty($fields_html)) continue;
+                        ?>
+                        <div class="wpdmpp-checkout__gateway-fields" data-gateway="<?php echo esc_attr($method_id); ?>" <?php if ($index !== 0) echo 'style="display:none;"'; ?>>
+                            <?php echo $fields_html; ?>
+                        </div>
+                        <?php endforeach; ?>
 
                         <?php if ($has_paypal && $paypal_client_id): ?>
                         <!-- PayPal Smart Buttons Container -->

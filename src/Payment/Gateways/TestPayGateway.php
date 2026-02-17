@@ -26,6 +26,13 @@ class TestPayGateway extends AbstractGateway {
     protected string $id = 'testpay';
 
     /**
+     * Settings key
+     *
+     * @var string
+     */
+    protected string $settingsKey = 'TestPay';
+
+    /**
      * Gateway title
      *
      * @var string
@@ -61,11 +68,7 @@ class TestPayGateway extends AbstractGateway {
      * {@inheritdoc}
      */
     public function isEnabled(): bool {
-        // Only enable in development environments
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            return (bool) get_wpdmpp_option('TestPay/enabled', false);
-        }
-        return false;
+        return (bool) get_wpdmpp_option('TestPay/enabled', false);
     }
 
     /**

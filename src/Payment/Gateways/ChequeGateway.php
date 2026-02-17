@@ -26,6 +26,13 @@ class ChequeGateway extends AbstractGateway {
     protected string $id = 'cheque';
 
     /**
+     * Settings key
+     *
+     * @var string
+     */
+    protected string $settingsKey = 'Cheque';
+
+    /**
      * Gateway title
      *
      * @var string

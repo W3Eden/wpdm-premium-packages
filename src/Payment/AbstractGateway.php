@@ -45,6 +45,13 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
     protected string $icon = '';
 
     /**
+     * Settings key for option storage
+     *
+     * @var string
+     */
+    protected string $settingsKey = '';
+
+    /**
      * Supported features
      *
      * @var array
@@ -99,12 +106,10 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
      * Get the settings key prefix for this gateway
      * Used by GatewayFormBuilder trait for field names and settings storage.
      *
-     * Override in child classes if the settings key differs from ucfirst($id).
-     *
      * @return string
      */
     public function getSettingsKey(): string {
-        return ucfirst($this->id);
+        return $this->settingsKey ?: $this->id;
     }
 
     /**

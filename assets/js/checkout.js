@@ -32,7 +32,7 @@
         // Load PayPal SDK and toggle buttons if PayPal is selected and available
         if (config.hasPayPal && config.paypalClientId) {
             const selectedMethod = getSelectedPaymentMethod();
-            if (selectedMethod === 'Paypal') {
+            if (selectedMethod === 'PayPal') {
                 loadPayPalSDK();
                 $('#wpdmpp-paypal-buttons').show();
                 $('#checkout-submit').hide();
@@ -82,8 +82,12 @@
         $('.wpdmpp-checkout__payment-method').removeClass('wpdmpp-checkout__payment-method--selected');
         $(e.target).closest('.wpdmpp-checkout__payment-method').addClass('wpdmpp-checkout__payment-method--selected');
 
+        // Toggle gateway-specific fields
+        $('.wpdmpp-checkout__gateway-fields').hide();
+        $('.wpdmpp-checkout__gateway-fields[data-gateway="' + method + '"]').show();
+
         // Show/hide PayPal buttons
-        if (method === 'Paypal' && config.hasPayPal && config.paypalClientId) {
+        if (method === 'PayPal' && config.hasPayPal && config.paypalClientId) {
             loadPayPalSDK();
             $('#wpdmpp-paypal-buttons').show();
             $('#checkout-submit').hide();
@@ -263,7 +267,7 @@
         }
 
         // Skip submit for PayPal (uses smart buttons)
-        if (paymentMethod === 'Paypal') {
+        if (paymentMethod === 'PayPal') {
             return;
         }
 
@@ -289,27 +293,29 @@
             isProcessing = false;
 
             if (result.success) {
-                // Handle redirect-based payment methods
-                if (result.redirect_url) {
-                    showAlert('success', config.strings.processing);
-                    window.location.href = result.redirect_url;
-                } else if (result.payment_type === 'paypal_smart_buttons') {
-                    // This shouldn't happen for non-PayPal methods
+                const data = result.data || result;
+
+                // Handle redirect-based payment methods (Cash, Cheque, etc.)
+                if (data.redirect_url) {
+                    showAlert('success', result.message || config.strings.processing);
+                    window.location.href = data.redirect_url;
+                } else if (data.payment_type === 'paypal_smart_buttons') {
                     showAlert('success', result.message);
                 } else {
-                    // Order created, redirect to order page
+                    // Fallback: redirect to order page
                     showAlert('success', result.message || 'Order created successfully!');
-                    if (result.order_id) {
+                    if (data.order_id) {
                         setTimeout(() => {
-                            window.location.href = config.cartUrl + '?step=complete&id=' + result.order_id;
+                            window.location.href = config.cartUrl + '?step=complete&id=' + data.order_id;
                         }, 1000);
                     }
                 }
             } else {
                 // Handle validation errors
-                if (result.errors) {
-                    Object.keys(result.errors).forEach(field => {
-                        showFieldError(field, result.errors[field]);
+                const errorData = result.data || {};
+                if (errorData.errors) {
+                    Object.keys(errorData.errors).forEach(field => {
+                        showFieldError(field, errorData.errors[field]);
                     });
                 }
                 showAlert('error', result.message || config.strings.error);

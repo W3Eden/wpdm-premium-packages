@@ -528,9 +528,9 @@ if (!defined('ABSPATH')) {
             if (!empty($orders_page)) $_wpdmpp_settings['orders_page_id'] = $orders_page;
             $_wpdmpp_settings['continue_shopping_url'] = site_url('/');
             $_wpdmpp_settings['wpdmpp_after_addtocart_redirect'] = 1;
-            $_wpdmpp_settings['Paypal']['enabled'] = 1;
-            $_wpdmpp_settings['Paypal']['Paypal_mode'] = 'live';
-            if (!empty($orders_page)) $_wpdmpp_settings['Paypal']['return_url'] = get_permalink($orders_page);
+            $_wpdmpp_settings['PayPal']['enabled'] = 1;
+            $_wpdmpp_settings['PayPal']['Paypal_mode'] = 'live';
+            if (!empty($orders_page)) $_wpdmpp_settings['PayPal']['return_url'] = get_permalink($orders_page);
 
             if (!get_option('_wpdmpp_settings')) {
                 update_option('_wpdmpp_settings', $_wpdmpp_settings);

@@ -374,36 +374,36 @@ class Premium_Packages_Setup_Wizard {
         <form method="post" class="payment-step">
             <?php wp_nonce_field( 'wpdmpp-setup' ); ?>
 
-            <input class="sw" id="paypal" type="checkbox" name="_wpdmpp_settings[Paypal][enabled]" <?php if (isset($settings['Paypal']['enabled']) && $settings['Paypal']['enabled'] == 1) echo 'checked=checked' ?> value="1">
+            <input class="sw" id="paypal" type="checkbox" name="_wpdmpp_settings[PayPal][enabled]" <?php if (isset($settings['PayPal']['enabled']) && $settings['PayPal']['enabled'] == 1) echo 'checked=checked' ?> value="1">
             <label for="paypal"><span><?php esc_html_e("PayPal", "wpdm-premium-packages"); ?></span></label><br/>
 
-            <div class="gateway-settings-paypal hidden <?php //if (isset($settings['Paypal']['enabled']) && $settings['Paypal']['enabled'] == 0) echo 'hidden'; ?>">
+            <div class="gateway-settings-paypal hidden <?php //if (isset($settings['PayPal']['enabled']) && $settings['PayPal']['enabled'] == 0) echo 'hidden'; ?>">
 
                 <label><?php esc_html_e('PayPal Mode', 'wpdm-premium-packages'); ?></label>
-                <select class='form-control' name="_wpdmpp_settings[Paypal][Paypal_mode]">
-                    <option value="live" <?php selected( $settings['Paypal']['Paypal_mode'], 'live' ); ?>><?php esc_html_e('Live', 'wpdm-premium-packages'); ?></option>
-                    <option value="sandbox" <?php selected( $settings['Paypal']['Paypal_mode'], 'sandbox' ); ?>><?php esc_html_e('Sandbox', 'wpdm-premium-packages'); ?></option>
+                <select class='form-control' name="_wpdmpp_settings[PayPal][Paypal_mode]">
+                    <option value="live" <?php selected( $settings['PayPal']['Paypal_mode'], 'live' ); ?>><?php esc_html_e('Live', 'wpdm-premium-packages'); ?></option>
+                    <option value="sandbox" <?php selected( $settings['PayPal']['Paypal_mode'], 'sandbox' ); ?>><?php esc_html_e('Sandbox', 'wpdm-premium-packages'); ?></option>
                 </select><br /><br />
 
                 <label><?php esc_html_e("Title", "wpdm-premium-packages"); ?></label>
-                <input type="text" class="form-control" name="_wpdmpp_settings[Paypal][title]" size="50"
-                       value="<?php echo isset($settings['Paypal']['title']) && $settings['Paypal']['title'] != '' ? $settings['Paypal']['title'] : 'PayPal'; ?>"/><br />
+                <input type="text" class="form-control" name="_wpdmpp_settings[PayPal][title]" size="50"
+                       value="<?php echo isset($settings['PayPal']['title']) && $settings['PayPal']['title'] != '' ? $settings['PayPal']['title'] : 'PayPal'; ?>"/><br />
 
                 <label><?php esc_html_e("PayPal Email", "wpdm-premium-packages"); ?></label>
-                <input type="email" class="form-control" name="_wpdmpp_settings[Paypal][Paypal_email]" size="50"
-                       value="<?php echo isset($settings['Paypal']['Paypal_email']) && $settings['Paypal']['Paypal_email'] != '' ? $settings['Paypal']['Paypal_email'] : ''; ?>"/><br />
+                <input type="email" class="form-control" name="_wpdmpp_settings[PayPal][Paypal_email]" size="50"
+                       value="<?php echo isset($settings['PayPal']['Paypal_email']) && $settings['PayPal']['Paypal_email'] != '' ? $settings['PayPal']['Paypal_email'] : ''; ?>"/><br />
 
                 <label><?php esc_html_e("Cancel URL", "wpdm-premium-packages"); ?></label>
-                <input type="url" class="form-control" name="_wpdmpp_settings[Paypal][cancel_url]" size="50"
-                       value="<?php echo isset($settings['Paypal']['cancel_url']) && $settings['Paypal']['cancel_url'] != '' ? $settings['Paypal']['cancel_url'] : ''; ?>"/><br />
+                <input type="url" class="form-control" name="_wpdmpp_settings[PayPal][cancel_url]" size="50"
+                       value="<?php echo isset($settings['PayPal']['cancel_url']) && $settings['PayPal']['cancel_url'] != '' ? $settings['PayPal']['cancel_url'] : ''; ?>"/><br />
 
                 <label><?php esc_html_e("Return URL", "wpdm-premium-packages"); ?></label>
-                <input type="text" class="form-control" name="_wpdmpp_settings[Paypal][return_url]" size="50"
-                       value="<?php echo isset($settings['Paypal']['return_url']) && $settings['Paypal']['return_url'] != '' ? $settings['Paypal']['return_url'] : ''; ?>"/><br />
+                <input type="text" class="form-control" name="_wpdmpp_settings[PayPal][return_url]" size="50"
+                       value="<?php echo isset($settings['PayPal']['return_url']) && $settings['PayPal']['return_url'] != '' ? $settings['PayPal']['return_url'] : ''; ?>"/><br />
 
                 <label><?php esc_html_e("Checkout Page Logo URL", "wpdm-premium-packages"); ?></label>
-                <input type="url" class="form-control" name="_wpdmpp_settings[Paypal][Paypal_image_url]" size="50"
-                       value="<?php echo isset($settings['Paypal']['Paypal_image_url']) && $settings['Paypal']['Paypal_image_url'] != '' ? $settings['Paypal']['Paypal_image_url'] : ''; ?>"/>
+                <input type="url" class="form-control" name="_wpdmpp_settings[PayPal][Paypal_image_url]" size="50"
+                       value="<?php echo isset($settings['PayPal']['Paypal_image_url']) && $settings['PayPal']['Paypal_image_url'] != '' ? $settings['PayPal']['Paypal_image_url'] : ''; ?>"/>
             </div>
             <hr />
 
@@ -480,13 +480,13 @@ class Premium_Packages_Setup_Wizard {
             $settings = maybe_unserialize( get_option('_wpdmpp_settings') );
 
         // PayPal
-        $settings['Paypal']['enabled'] = isset( $_POST['_wpdmpp_settings']['Paypal']['enabled'] ) ? 1 : 0;
-        $settings['Paypal']['title'] = isset($_POST['_wpdmpp_settings']['Paypal']['title']) && $_POST['_wpdmpp_settings']['Paypal']['title'] != '' ? sanitize_text_field ( $_POST['_wpdmpp_settings']['Paypal']['title'] ) : 'PayPal';
-        $settings['Paypal']['cancel_url'] = isset($_POST['_wpdmpp_settings']['Paypal']['cancel_url']) ? esc_url( $_POST['_wpdmpp_settings']['Paypal']['cancel_url'] ) : '';
-        $settings['Paypal']['return_url'] = isset($_POST['_wpdmpp_settings']['Paypal']['return_url']) ? esc_url( $_POST['_wpdmpp_settings']['Paypal']['return_url'] ) : '';
-        $settings['Paypal']['Paypal_mode'] = isset($_POST['_wpdmpp_settings']['Paypal']['Paypal_mode']) ? sanitize_text_field( $_POST['_wpdmpp_settings']['Paypal']['Paypal_mode'] ) : 'sandbox';
-        $settings['Paypal']['Paypal_email'] = isset($_POST['_wpdmpp_settings']['Paypal']['Paypal_email']) ? sanitize_email( $_POST['_wpdmpp_settings']['Paypal']['Paypal_email'] ) : '';
-        $settings['Paypal']['Paypal_image_url'] = isset($_POST['_wpdmpp_settings']['Paypal']['Paypal_image_url']) ? esc_url( $_POST['_wpdmpp_settings']['Paypal']['Paypal_image_url'] ) : '';
+        $settings['PayPal']['enabled'] = isset( $_POST['_wpdmpp_settings']['PayPal']['enabled'] ) ? 1 : 0;
+        $settings['PayPal']['title'] = isset($_POST['_wpdmpp_settings']['PayPal']['title']) && $_POST['_wpdmpp_settings']['PayPal']['title'] != '' ? sanitize_text_field ( $_POST['_wpdmpp_settings']['PayPal']['title'] ) : 'PayPal';
+        $settings['PayPal']['cancel_url'] = isset($_POST['_wpdmpp_settings']['PayPal']['cancel_url']) ? esc_url( $_POST['_wpdmpp_settings']['PayPal']['cancel_url'] ) : '';
+        $settings['PayPal']['return_url'] = isset($_POST['_wpdmpp_settings']['PayPal']['return_url']) ? esc_url( $_POST['_wpdmpp_settings']['PayPal']['return_url'] ) : '';
+        $settings['PayPal']['Paypal_mode'] = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_mode']) ? sanitize_text_field( $_POST['_wpdmpp_settings']['PayPal']['Paypal_mode'] ) : 'sandbox';
+        $settings['PayPal']['Paypal_email'] = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_email']) ? sanitize_email( $_POST['_wpdmpp_settings']['PayPal']['Paypal_email'] ) : '';
+        $settings['PayPal']['Paypal_image_url'] = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_image_url']) ? esc_url( $_POST['_wpdmpp_settings']['PayPal']['Paypal_image_url'] ) : '';
 
         // TestPay
         $settings['TestPay']['enabled'] = isset( $_POST['_wpdmpp_settings']['TestPay']['enabled'] ) ? 1 : 0;

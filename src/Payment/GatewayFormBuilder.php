@@ -20,7 +20,7 @@ trait GatewayFormBuilder
 {
     /**
      * Get the settings key prefix for this gateway
-     * Uses the gateway ID (e.g., 'Paypal', 'Cash')
+     * Uses the gateway ID (e.g., 'PayPal', 'Cash')
      *
      * @return string
      */

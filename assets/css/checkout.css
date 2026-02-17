@@ -292,6 +292,31 @@
     transform: scale(1);
 }
 
+/* Gateway-specific fields (Cheque instructions, Cash info, etc.) */
+.wpdmpp-checkout__gateway-fields {
+    margin-top: 16px;
+    padding: 16px 20px;
+    background: var(--checkout-bg);
+    border-radius: var(--checkout-radius-sm);
+    border: 1px solid var(--checkout-border);
+    font-size: 14px;
+    color: var(--checkout-text-muted);
+    line-height: 1.6;
+}
+
+.wpdmpp-checkout__gateway-fields p {
+    margin: 0 0 8px;
+}
+
+.wpdmpp-checkout__gateway-fields p:last-child {
+    margin-bottom: 0;
+}
+
+.wpdmpp-checkout__gateway-fields strong {
+    color: var(--checkout-text);
+    font-weight: 600;
+}
+
 /* PayPal Buttons */
 .wpdmpp-checkout__paypal-buttons {
     margin-top: 16px;

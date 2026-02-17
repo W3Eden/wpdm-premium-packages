@@ -26,6 +26,13 @@ class PayPalGateway extends AbstractGateway {
     protected string $id = 'paypal';
 
     /**
+     * Settings key
+     *
+     * @var string
+     */
+    protected string $settingsKey = 'PayPal';
+
+    /**
      * Gateway title
      *
      * @var string
@@ -61,13 +68,32 @@ class PayPalGateway extends AbstractGateway {
         $this->icon = defined('WPDMPP_BASE_URL')
             ? WPDMPP_BASE_URL . 'assets/images/paypal.svg'
             : '';
+
+        // Migrate legacy 'Paypal' settings key to 'PayPal'
+        $all = get_option('_wpdmpp_settings', []);
+        $changed = false;
+        if (isset($all['Paypal']) && !isset($all['PayPal'])) {
+            $all['PayPal'] = $all['Paypal'];
+            unset($all['Paypal']);
+            $changed = true;
+        }
+        if (!empty($all['pmorders']) && is_array($all['pmorders'])) {
+            $key = array_search('Paypal', $all['pmorders'], true);
+            if ($key !== false) {
+                $all['pmorders'][$key] = 'PayPal';
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            update_option('_wpdmpp_settings', $all);
+        }
     }
 
     /**
      * {@inheritdoc}
      */
     public function isEnabled(): bool {
-        return (bool) get_wpdmpp_option('Paypal/enabled', false);
+        return (bool) get_wpdmpp_option('PayPal/enabled', false);
     }
 
     /**
@@ -76,7 +102,7 @@ class PayPalGateway extends AbstractGateway {
      * @return string
      */
     public function getMode(): string {
-        return get_wpdmpp_option('Paypal/Paypal_mode', 'production');
+        return get_wpdmpp_option('PayPal/Paypal_mode', 'production');
     }
 
     /**
@@ -95,9 +121,9 @@ class PayPalGateway extends AbstractGateway {
      */
     public function getClientId(): string {
         if ($this->isSandbox()) {
-            return get_wpdmpp_option('Paypal/client_id_sandbox', '');
+            return get_wpdmpp_option('PayPal/client_id_sandbox', '');
         }
-        return get_wpdmpp_option('Paypal/client_id', '');
+        return get_wpdmpp_option('PayPal/client_id', '');
     }
 
     /**
@@ -107,9 +133,9 @@ class PayPalGateway extends AbstractGateway {
      */
     private function getClientSecret(): string {
         if ($this->isSandbox()) {
-            return get_wpdmpp_option('Paypal/client_secret_sandbox', '');
+            return get_wpdmpp_option('PayPal/client_secret_sandbox', '');
         }
-        return get_wpdmpp_option('Paypal/client_secret', '');
+        return get_wpdmpp_option('PayPal/client_secret', '');
     }
 
     /**
@@ -285,7 +311,7 @@ class PayPalGateway extends AbstractGateway {
             // Complete the order
             $billingInfo = $orderData['billing'] ?? [];
             Order::update([
-                'payment_method' => 'Paypal',
+                'payment_method' => 'PayPal',
                 'trans_id' => $capture['id'],
                 'billing_info' => maybe_serialize($billingInfo),
             ], $orderId);
@@ -632,9 +658,9 @@ class PayPalGateway extends AbstractGateway {
                 }
 
                 if ($this->isSandbox()) {
-                    $paypalApi = new \WPDMPP\PayPalAPI('sandbox', get_wpdmpp_option('Paypal/client_id_sandbox'), get_wpdmpp_option('Paypal/client_secret_sandbox'));
+                    $paypalApi = new \WPDMPP\PayPalAPI('sandbox', get_wpdmpp_option('PayPal/client_id_sandbox'), get_wpdmpp_option('PayPal/client_secret_sandbox'));
                 } else {
-                    $paypalApi = new \WPDMPP\PayPalAPI('production', get_wpdmpp_option('Paypal/client_id'), get_wpdmpp_option('Paypal/client_secret'));
+                    $paypalApi = new \WPDMPP\PayPalAPI('production', get_wpdmpp_option('PayPal/client_id'), get_wpdmpp_option('PayPal/client_secret'));
                 }
 
                 $orderTotal = $amount > 0 ? $amount : (float) $order->total;
