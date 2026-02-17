@@ -14,8 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php
 global $wpdb, $sap, $wpdmpp_settings, $current_user;
 $current_user = wp_get_current_user();
-$order          = new \WPDMPP\Libs\Order();
-$myorders       = $order->GetOrders($current_user->ID);
+$orderService   = \WPDMPP\Order\OrderService::instance();
+$myorders       = $orderService->getUserOrders($current_user->ID);
 $order_notes    = '';
 $orderurl       = get_permalink(get_the_ID());
 $loginurl       = home_url("/wp-login.php?redirect_to=".urlencode($orderurl));
@@ -27,23 +27,12 @@ if( ! isset($_GET['id']) && !isset($_GET['item'] ) ){
     $expire_date_label           = __("Expire Date","wpdm-premium-packages");
     $payment_status = __("Status","wpdm-premium-packages");
     $all_orders     = apply_filters("wpdmpp_all_orders_title", __("All Orders","wpdm-premium-packages"));
+    $layersIcon     = \WPDMPP\UI\Icons::get('layers', 16);
     $_ohtml = <<<ROW
 <div class="wpdmpp-all-orders">
-<h3 class="wpdmpp-all-orders-title">' . \WPDMPP\UI\Icons::get('layers', 16) . ' $all_orders</h3>
-
-<!-- table class="table" style="margin:0;">
-<thead>
-<tr>
-    <th style="width:50px;"></th>
-    <th>$orderid</th>
-    <th>$date_label</th>
-    <th>$renew_cycle_label</th>
-    <th>$expire_date_label</th>
-    <th>$payment_status</th>
-</tr>
-</thead -->
+<h3 class="wpdmpp-all-orders-title">{$layersIcon} {$all_orders}</h3>
 ROW;
-    $ordcls = new \WPDMPP\Libs\Order();
+    $ordcls = \WPDMPP\Order\OrderService::instance();
     $renews = $wpdb->get_results("select count(*) as renew_cycle, order_id from {$wpdb->prefix}ahm_order_renews GROUP  BY order_id");
     $renew_cycle = array();
     foreach ($renews as $renew){
@@ -52,16 +41,16 @@ ROW;
     $order_validity_period = get_wpdmpp_option('order_validity_period', 365, 'int')*86400;
     foreach($myorders as $order){
         $date = wp_date(get_option('date_format').' '.get_option('time_format'),$order->date);
-        $items = unserialize($order->items);
+        $items = maybe_unserialize($order->items);
 
         $expire_date = $order->expire_date;
         if(intval($expire_date) ==0 ) {
             $expire_date = $order->date + $order_validity_period;
-            $ordcls->Update(array( 'expire_date' => $expire_date ), $order->order_id);
+            $ordcls->updateOrder(array( 'expire_date' => $expire_date ), $order->order_id);
         }
 
         if( time() > $expire_date && $order->order_status == 'Completed' ){
-            \WPDMPP\Libs\Order::expireOrder($order->order_id);
+            \WPDMPP\Order\OrderService::instance()->expireOrder($order->order_id);
             $order->order_status = 'Expired';
             $order->payment_status = 'Expired';
         }
@@ -193,30 +182,4 @@ echo "{$_ohtml}{$order_notes}";
         });
     });
 </script>
-<style>
-    td{ vertical-align: middle !important;}
-    .card-footer .alert{font-size: 9pt; line-height: 28px; padding: 0 10px; }
-    .card-footer .btn{ border: 0 !important; margin-top: -3px;}
-    .row-actions {
-        padding: 2px 0 0;
-        visibility: hidden;
-    }
-    tr:hover .row-actions{
-        visibility: visible;
-    }
-    #__bootModal .modal-header .modal-title{
-        margin: 0;
-    }
-    #__bootModal .modal-body{
-        line-height: 30px;
-        text-align: center;
-    }
-    #__bootModal .modal-body .form-control{
-        margin-top: 10px;
-        text-align: center;
-    }
-    #__bootModal .modal-header .close{
-        display: none;
-    }
-</style>
 

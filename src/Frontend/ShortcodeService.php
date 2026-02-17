@@ -191,11 +191,7 @@ class ShortcodeService {
             $orderService = OrderService::instance();
             $myorders = $orderService->getUserOrders($current_user->ID, false);
 
-            // Fallback to legacy if needed
-            if (empty($myorders)) {
-                $order = new \WPDMPP\Libs\Order();
-                $myorders = $order->GetOrders($current_user->ID);
-            }
+            // No legacy fallback needed - OrderService handles all order queries
 
             $dashboard = true;
             $template = wpdm_tpl_path('wpdm-pp-purchases.php', WPDMPP_TPL_DIR);

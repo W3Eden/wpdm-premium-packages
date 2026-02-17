@@ -6,8 +6,8 @@
  */
 if(!defined('ABSPATH')) die('!');
 
-$orders = new \WPDMPP\Libs\Order();
-$latest_orders = $orders->GetAllOrders("where order_status='Completed' and payment_status='Completed'", 0, 5);
+$orderService = \WPDMPP\Order\OrderService::instance();
+$latest_orders = $orderService->getAllOrders("where order_status='Completed' and payment_status='Completed'", 0, 5);
 
 $currency = wpdmpp_currency_sign();
 

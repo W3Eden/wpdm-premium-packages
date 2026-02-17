@@ -209,7 +209,7 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
     /**
      * Get the order object
      *
-     * @return \WPDMPP\Libs\Order|null
+     * @return \WPDMPP\Order\OrderService|null
      */
     protected function getOrderHandler() {
         if (function_exists('WPDMPP') && isset(WPDMPP()->order)) {

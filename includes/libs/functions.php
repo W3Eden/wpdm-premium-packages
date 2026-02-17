@@ -924,7 +924,7 @@ function wpdmpp_get_purchased_items() {
         }
     }
     if ( is_user_logged_in() ) {
-        wp_send_json( \WPDMPP\Libs\Order::getPurchasedItems() );
+        wp_send_json( \WPDMPP\Order\OrderService::instance()->getPurchasedItems() );
     } else {
         wp_send_json_error( array( 'error' => '<a href="https://www.wpdownloadmanager.com/user-dashboard/?redirect_to=[redirect]">' . __( 'You need to login first!', 'wpdm-premium-packages' ) . '</a>' ) );
     }
@@ -1229,7 +1229,7 @@ function wpdmpp_update_guest_billing() {
     $sbillinginfo = wpdm_sanitize_array( $_POST['billing'] );
     $billinginfo  = shortcode_atts( $billinginfo, $sbillinginfo );
     $oid          = \WPDM\__\Crypt::decrypt( wpdm_query_var( 'oid' ) );
-    \WPDMPP\Libs\Order::Update( array( 'billing_info' => maybe_serialize( $billinginfo ) ), $oid );
+    \WPDMPP\Order\OrderService::instance()->updateOrder( array( 'billing_info' => maybe_serialize( $billinginfo ) ), $oid );
     wp_die( esc_html__( 'Billing info saved successfully!', 'wpdm-premium-packages' ) );
 }
 
@@ -1461,9 +1461,9 @@ function wpdmpp_assign_user_2order() {
             $u = get_user_by( 'login', sanitize_text_field( $_REQUEST['assignuser'] ) );
         }
         if ( is_object( $u ) && isset( $u->ID ) ) {
-            $order = new \WPDMPP\Libs\Order();
+            $orderService = \WPDMPP\Order\OrderService::instance();
             $oid   = esc_attr( $_REQUEST['order'] );
-            $order->Update( array( 'uid' => $u->ID ), sanitize_text_field( $oid ) );
+            $orderService->updateOrder( array( 'uid' => $u->ID ), sanitize_text_field( $oid ) );
             $logo   = isset( $settings['logo_url'] ) && $wpdmpp_settings['logo_url'] != "" ? "<img src='{$wpdmpp_settings['logo_url']}' alt='" . get_bloginfo( 'name' ) . "'/>" : get_bloginfo( 'name' );
             $params = array(
                     'date'            => wp_date( get_option( 'date_format' ), time() ),
@@ -1496,11 +1496,12 @@ function wpdmpp_download_order_note_attachment() {
     }
     $key   = \WPDM\__\Crypt::Decrypt( esc_attr( $_GET['_atcdl'] ) );
     $key   = explode( "|||", $key );
-    $order = new \WPDMPP\Libs\Order( $key[0] );
-    if ( $order->uid != $current_user->ID && ! current_user_can( 'manage_options' ) ) {
+    $order = \WPDMPP\Order\OrderService::instance()->getOrder( $key[0] );
+    if ( ! $order || ( $order->getUserId() != $current_user->ID && ! current_user_can( 'manage_options' ) ) ) {
         wp_die( 'Unauthorized Access' );
     }
-    $files    = $order->order_notes['messages'][ $key[1] ]['file'];
+    $order_notes = $order->getOrderNotes();
+    $files    = $order_notes['messages'][ $key[1] ]['file'];
     $filename = preg_replace( "/^[0-9]+?wpdm_/", "", wpdm_basename( $key[2] ) );
     if ( in_array( $key[2], $files ) ) {
         wpdm_download_file( UPLOAD_DIR . $key[2], $filename );
@@ -1688,17 +1689,17 @@ function wpdmpp_reactivate() {
 }
 
 function wpdmpp_expiry_check() {
-    $order  = new \WPDMPP\Libs\Order();
+    $orderService = \WPDMPP\Order\OrderService::instance();
     $uid    = get_current_user_id();
-    $orders = $order->getOrders( $uid );
+    $orders = $orderService->getUserOrders( $uid );
     foreach ( $orders as $_order ) {
-        $expire_date = $_order->expire_date > 0 ? $_order->expire_date : $_order->date + ( get_wpdmpp_option( 'order_validity_period', 365 ) * 86400 );
-        if ( time() > $expire_date && $_order->order_status != 'Expired' ) {
-            $order->Update( array(
+        $expire_date = $_order->getExpireDate() > 0 ? $_order->getExpireDate() : $_order->getDate() + ( get_wpdmpp_option( 'order_validity_period', 365 ) * 86400 );
+        if ( time() > $expire_date && $_order->getOrderStatus() != 'Expired' ) {
+            $orderService->updateOrder( array(
                     'order_status'   => 'Expired',
                     'payment_status' => 'Expired',
                     'expire_date'    => $expire_date
-            ), $_order->order_id );
+            ), $_order->getOrderId() );
         }
     }
 

@@ -12,7 +12,7 @@
 namespace WPDMPP\License;
 
 use WPDMPP\License\Repository\DatabaseRepository;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 
 defined('ABSPATH') || exit;
 
@@ -287,10 +287,9 @@ class LicenseService {
      * @param License $license
      * @return object|null
      */
-    private function getOrderForLicense(License $license): ?object {
-        if (class_exists('\WPDMPP\Libs\Order')) {
-            $orderObj = new Order();
-            return $orderObj->getOrder($license->getOrderId());
+    private function getOrderForLicense(License $license): ?\WPDMPP\Order\Order {
+        if (class_exists('\WPDMPP\Order\OrderService')) {
+            return OrderService::instance()->getOrder($license->getOrderId());
         }
         return null;
     }
@@ -303,8 +302,12 @@ class LicenseService {
      * @param object|null $order
      * @return string
      */
-    private function getDownloadUrl(License $license, string $domain, ?object $order): string {
-        if (!$order || $order->order_status !== 'Completed') {
+    private function getDownloadUrl(License $license, string $domain, $order): string {
+        if (!$order) {
+            return '';
+        }
+        $orderStatus = ($order instanceof \WPDMPP\Order\Order) ? $order->getOrderStatus() : ($order->order_status ?? '');
+        if ($orderStatus !== 'Completed') {
             return '';
         }
 

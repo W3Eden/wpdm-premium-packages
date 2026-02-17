@@ -11,7 +11,7 @@
 namespace WPDMPP\Payment\Gateways;
 
 use WPDMPP\Payment\AbstractGateway;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 use WPDM\__\Session;
 
 defined('ABSPATH') || exit;
@@ -142,9 +142,11 @@ class ChequeGateway extends AbstractGateway {
         }
 
         try {
+            $orderService = OrderService::instance();
+
             // Update order with payment method (order remains pending until cheque is received)
             $billingInfo = $orderData['billing'] ?? [];
-            Order::update([
+            $orderService->updateOrder([
                 'payment_method' => 'Cheque',
                 'payment_status' => 'Pending',
                 'billing_info' => maybe_serialize($billingInfo),

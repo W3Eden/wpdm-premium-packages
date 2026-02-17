@@ -26,22 +26,22 @@ if ( ! is_user_logged_in() && ! \WPDM\__\Session::get('guest_order') ) {
     $settings           = get_option('_wpdmpp_settings');
     $_ohtml             = "";
     $oid = sanitize_text_field($_GET['id']);
-    $order              = new \WPDMPP\Libs\Order();
+    $orderService       = \WPDMPP\Order\OrderService::instance();
     $oid                = is_user_logged_in() ? $oid : \WPDM\__\Session::get('guest_order');
-    $order              = $order->getOrder($oid);
+    $order              = $orderService->getOrder($oid);
 
     if (!is_object($order)) {
         ?><div class="w3eden"><div class="alert alert-danger" style="margin: 40px auto; max-width: 500px; text-align: center;"><?php _e('Order not found.', 'wpdm-premium-packages'); ?></div></div><?php
         wp_die();
     }
 
-    $order->currency    = maybe_unserialize($order->currency);
-    $csign              = is_array($order->currency) && isset($order->currency['sign']) ? $order->currency['sign'] : '$';
+    $currency           = $order->getCurrency();
+    $csign              = is_array($currency) && isset($currency['sign']) ? $currency['sign'] : '$';
     $csign_before       = wpdmpp_currency_sign_position() == 'before' ? $csign : '';
     $csign_after        = wpdmpp_currency_sign_position() == 'after' ? $csign : '';
 
     //echo '<pre>';print_r($order);echo '</pre>';die();
-    $user_billing = maybe_unserialize(get_user_meta($order->uid, 'user_billing_shipping', true));
+    $user_billing = maybe_unserialize(get_user_meta($order->getUserId(), 'user_billing_shipping', true));
     $user_billing = isset($user_billing['billing'])?$user_billing['billing']:array();
     $billing_defaults =  array
     (
@@ -60,12 +60,12 @@ if ( ! is_user_logged_in() && ! \WPDM\__\Session::get('guest_order') ) {
         'taxid'         => ''
     );
 
-    if ( ( isset( $settings['billing_address'] ) && $settings['billing_address'] == 1 ) || $order->uid == 0){
+    if ( ( isset( $settings['billing_address'] ) && $settings['billing_address'] == 1 ) || $order->getUserId() == 0){
 
         // Asked billing address in checkout, Here we use order specific billing info
         // Or guest order invoice. Billing info is linked to the order
 
-        $billing_info_from_order    = unserialize($order->billing_info);
+        $billing_info_from_order    = $order->getBillingInfo();
         $billing_defaults               = shortcode_atts($billing_defaults, $user_billing);
         $billing_info               = shortcode_atts($billing_defaults, $billing_info_from_order);
     }
@@ -101,10 +101,10 @@ if ( ! is_user_logged_in() && ! \WPDM\__\Session::get('guest_order') ) {
     $total_label        = __('Total', 'wpdm-premium-packages');
     $vat_label          = __('Tax', 'wpdm-premium-packages');
 
-    $ordertotal         = number_format($order->total, 2);
-    $unit_prices        = unserialize($order->unit_prices);
-    $cart_discount      = number_format($order->discount, 2);
-    $tax                = number_format($order->tax, 2);
+    $ordertotal         = number_format($order->getTotal(), 2);
+    $unit_prices        = [];
+    $cart_discount      = number_format($order->getDiscount(), 2);
+    $tax                = number_format($order->getTax(), 2);
 
     $item_table         = <<<OTH
 <table class="table table-striped table-bordered" id="invoice-amount" width="100%" cellspacing="0">
@@ -141,7 +141,7 @@ if ( ! is_user_logged_in() && ! \WPDM\__\Session::get('guest_order') ) {
     </tfoot>
     <tbody>
 OTH;
-    $items = \WPDMPP\Libs\Order::GetOrderItems($order->order_id);
+    $items = $orderService->getOrderItemsAsArrays($order->getOrderId());
     $total = 0;
     foreach ($items as $item) {
 
@@ -225,7 +225,7 @@ CINF;
                     <?php _e('Invoice No','wpdm-premium-packages'); ?>
                 </div>
                 <div class="card-body">
-                    <h3 class="text-info invoice-no"><?php echo $order->order_id; ?></h3>
+                    <h3 class="text-info invoice-no"><?php echo $order->getOrderId(); ?></h3>
                 </div>
             </div>
         </div>
@@ -236,7 +236,7 @@ CINF;
                             <?php _e('Order Date','wpdm-premium-packages'); ?>
                         </div>
                         <div class="card-body">
-                            <?php echo wp_date(get_option('date_format'),$order->date); ?>
+                            <?php echo wp_date(get_option('date_format'),$order->getDate()); ?>
                         </div>
                     </div>
                 </div>
@@ -306,7 +306,7 @@ CINF;
                     <?php _e('Payment Method','wpdm-premium-packages'); ?>
                 </div>
                 <div class="card-body">
-                    <?php echo $order->payment_method; ?>
+                    <?php echo $order->getPaymentMethod(); ?>
                 </div>
             </div>
         </div>
@@ -316,7 +316,7 @@ CINF;
                     <?php _e('Payment Status','wpdm-premium-packages'); ?>
                 </div>
                 <div class="card-body">
-                    <?php echo $order->payment_status; ?>
+                    <?php echo $order->getPaymentStatus(); ?>
                 </div>
             </div>
         </div>

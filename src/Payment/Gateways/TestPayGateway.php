@@ -11,7 +11,7 @@
 namespace WPDMPP\Payment\Gateways;
 
 use WPDMPP\Payment\AbstractGateway;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 use WPDM\__\Session;
 
 defined('ABSPATH') || exit;
@@ -136,19 +136,21 @@ class TestPayGateway extends AbstractGateway {
         }
 
         try {
+            $orderService = OrderService::instance();
+
             // Generate fake transaction ID
             $transactionId = 'TEST_' . strtoupper(wp_generate_password(16, false));
 
             // Update order with payment method
             $billingInfo = $orderData['billing'] ?? [];
-            Order::update([
+            $orderService->updateOrder([
                 'payment_method' => 'TestPay',
                 'trans_id' => $transactionId,
                 'billing_info' => maybe_serialize($billingInfo),
             ], $orderId);
 
             // Complete the order
-            Order::complete_order($orderId);
+            $orderService->completeOrder($orderId, true, 'TestPay');
 
             // Set session for guest orders
             Session::set('guest_order_init', uniqid(), 18000);

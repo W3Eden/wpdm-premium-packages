@@ -13,7 +13,7 @@ namespace WPDMPP\Order;
 
 use WPDM\__\Email;
 use WPDM\__\Session;
-use WPDMPP\Libs\Order as LegacyOrder;
+use WPDMPP\Order\OrderService;
 
 defined('ABSPATH') || exit;
 
@@ -282,10 +282,10 @@ class AbandonedOrderService {
         global $wpdb;
 
         // Get current order status
-        $order = new LegacyOrder($emailRecord->order_id);
+        $order = OrderService::instance()->getOrder($emailRecord->order_id);
         $activityLog = json_decode($emailRecord->activity_log ?: '[]', true) ?: [];
 
-        if ($order->order_status === 'Completed') {
+        if ($order && $order->getOrderStatus() === 'Completed') {
             // Order was completed - send confirmation to admin
             return $this->handleRecoveredOrder($emailRecord, $order, $activityLog);
         }
@@ -298,11 +298,11 @@ class AbandonedOrderService {
      * Handle a recovered order (customer completed payment)
      *
      * @param object      $emailRecord Email record
-     * @param LegacyOrder $order       Order object
+     * @param Order       $order       Order object
      * @param array       $activityLog Activity log
      * @return bool
      */
-    private function handleRecoveredOrder(object $emailRecord, LegacyOrder $order, array $activityLog): bool {
+    private function handleRecoveredOrder(object $emailRecord, Order $order, array $activityLog): bool {
         global $wpdb;
 
         $orderUrl = admin_url("/edit.php?post_type=wpdmpro&page=orders&task=vieworder&id={$emailRecord->order_id}");
@@ -311,7 +311,7 @@ class AbandonedOrderService {
             'name' => $emailRecord->name,
             'order_date' => wp_date(get_option('date_format'), strtotime($emailRecord->order_date)),
             'orderid' => $emailRecord->order_id,
-            'items' => LegacyOrder::itemsTable($emailRecord->order_id),
+            'items' => OrderService::instance()->buildItemsTableHtml($emailRecord->order_id),
             'order_url' => $orderUrl,
         ];
 
@@ -343,12 +343,12 @@ class AbandonedOrderService {
      * Send recovery email to customer
      *
      * @param object      $emailRecord Email record
-     * @param LegacyOrder $order       Order object
+     * @param Order       $order       Order object
      * @param int         $stage       Recovery stage
      * @param array       $activityLog Activity log
      * @return bool
      */
-    private function sendRecoveryEmailToCustomer(object $emailRecord, LegacyOrder $order, int $stage, array $activityLog): bool {
+    private function sendRecoveryEmailToCustomer(object $emailRecord, Order $order, int $stage, array $activityLog): bool {
         global $wpdb;
 
         $checkoutUrl = home_url("/acr/{$emailRecord->order_id}/");
@@ -358,7 +358,7 @@ class AbandonedOrderService {
             'to_email' => $emailRecord->email,
             'order_date' => wp_date(get_option('date_format'), strtotime($emailRecord->order_date)),
             'orderid' => $emailRecord->order_id,
-            'items' => LegacyOrder::itemsTable($emailRecord->order_id),
+            'items' => OrderService::instance()->buildItemsTableHtml($emailRecord->order_id),
             'checkout_url' => $checkoutUrl,
         ];
 
@@ -404,9 +404,9 @@ class AbandonedOrderService {
         }
 
         $orderId = $matches[0];
-        $order = new LegacyOrder($orderId);
+        $order = OrderService::instance()->getOrder($orderId);
 
-        if (empty($order->order_id)) {
+        if (!$order) {
             wp_safe_redirect(home_url('/'));
             exit;
         }
@@ -417,8 +417,9 @@ class AbandonedOrderService {
         }
 
         // Reload cart with order items
-        if (function_exists('wpdmpp_update_cart_data') && !empty($order->cart_data)) {
-            wpdmpp_update_cart_data($order->cart_data);
+        $cartData = $order->getCartData();
+        if (function_exists('wpdmpp_update_cart_data') && !empty($cartData)) {
+            wpdmpp_update_cart_data($cartData);
         }
 
         // Log recovery attempt

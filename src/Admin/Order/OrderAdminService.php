@@ -12,7 +12,7 @@ namespace WPDMPP\Admin\Order;
 
 use WPDM\__\__;
 use WPDMPP\Admin\HasViews;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 
 
 defined('ABSPATH') || exit;
@@ -95,7 +95,7 @@ class OrderAdminService
     public function orderConfirmationEmail(): void
     {
         __::isAuthentic('ocemnonce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP, true);
-        Order::sendConfirmationEmail(wpdm_query_var('order_id'));
+        OrderService::instance()->sendConfirmationEmail(wpdm_query_var('order_id'));
         wp_send_json(['success' => true, 'msg' => __('Order confirmation email sent!', WPDMPP_TEXT_DOMAIN)]);
     }
 
@@ -118,16 +118,20 @@ class OrderAdminService
         __::isAuthentic('wpdmpparnonnce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP, true);
         $refund_amount = wpdm_query_var('refund', 'double');
         $order_id = wpdm_query_var('order_id', 'txt');
-        $order = new Order($order_id);
-        $refund = (double)$order->refund + (double)$refund_amount;
-        $order->set('total', (double)$order->total - (double)$refund_amount);
-        $order->set('refund', $refund);
-        $order->save();
+        $orderService = OrderService::instance();
+        $order = $orderService->getOrder($order_id);
+        if (!$order) {
+            wp_send_json(['msg' => __('Order not found', 'wpdm-premium-packages')]);
+            return;
+        }
+        $refund = (double)$order->getRefund() + (double)$refund_amount;
+        $newTotal = (double)$order->getTotal() - (double)$refund_amount;
+        $orderService->updateOrder(['total' => $newTotal, 'refund' => $refund], $order_id);
         $wpdb->insert("{$wpdb->prefix}ahm_refunds", array('order_id' => $order_id, 'amount' => $refund_amount, 'reason' => sanitize_textarea_field(wpdm_query_var('reason', 'txt')), 'date' => time()));
 
         do_action("wpdmpp_admin_order_refund_added", wpdm_query_var('order_id', 'txt'), $refund_amount);
 
-        wp_send_json(array('msg' => sprintf(__('%s refunded', "wpdm-premium-packages"), wpdmpp_price_format($refund_amount)), 'amount' => '-' . wpdmpp_price_format($refund), 'total' => wpdmpp_price_format($order->total)));
+        wp_send_json(array('msg' => sprintf(__('%s refunded', "wpdm-premium-packages"), wpdmpp_price_format($refund_amount)), 'amount' => '-' . wpdmpp_price_format($refund), 'total' => wpdmpp_price_format($newTotal)));
     }
 
     /**
@@ -147,8 +151,9 @@ class OrderAdminService
         $update_data = array();
 
         if ($status == 'Renew') {
-            $order = new Order($order_id);
-            Order::renewOrder($order_id, $order->trans_id, false);
+            $orderService = OrderService::instance();
+            $order = $orderService->getOrder($order_id);
+            $orderService->renewOrder($order_id, $order ? $order->getTransactionId() : '', false);
 
             wp_die(esc_html__('Order Renewed Successfully!', 'wpdm-premium-packages'));
         }
@@ -237,13 +242,14 @@ class OrderAdminService
         $order_id = wpdm_query_var('order_id', 'txt');
 
         if (wpdm_query_var('renew', 'int') === 1) {
-            $order = new Order($order_id);
+            $orderService = OrderService::instance();
+            $order = $orderService->getOrder($order_id);
             $renewdate = wpdm_query_var('renewdate', 'txt');
             $renewdate_timestamp = strtotime(sanitize_text_field($renewdate));
             if ($renewdate_timestamp === false) {
                 $renewdate_timestamp = time();
             }
-            Order::renewOrder($order_id, $order->trans_id, false, $renewdate_timestamp);
+            $orderService->renewOrder($order_id, $order ? $order->getTransactionId() : '', false, $renewdate_timestamp);
         } else {
             $expiredate = wpdm_query_var('expiredate', 'txt');
             $expiredate_timestamp = strtotime(sanitize_text_field($expiredate));
@@ -267,12 +273,13 @@ class OrderAdminService
         if (wp_verify_nonce(wpdm_query_var('_dre', 'txt'), NONCE_KEY) && current_user_can(WPDM_ADMIN_CAP)) {
             global $wpdb;
             $renew = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_order_renews WHERE ID = %d", wpdm_query_var('id', 'int')));
-            $order = new Order($renew->order_id);
+            $orderService = OrderService::instance();
+            $order = $orderService->getOrder($renew->order_id);
             $wpdb->delete("{$wpdb->prefix}ahm_order_renews", array('ID' => wpdm_query_var('id', 'int')));
 
             $sup_period = get_wpdmpp_option('order_validity_period', 365) * 86400;
-            $order->expire_date = $order->expire_date - $sup_period;
-            $order->update(array('expire_date' => $order->expire_date, 'order_status' => 'Expired', 'payment_status' => 'Expired'), $renew->order_id);
+            $newExpireDate = $order ? $order->getExpireDate() - $sup_period : 0;
+            $orderService->updateOrder(array('expire_date' => $newExpireDate, 'order_status' => 'Expired', 'payment_status' => 'Expired'), $renew->order_id);
 
             wp_send_json(array('msg' => 'Deleted', 'success' => 1));
         }
@@ -315,14 +322,26 @@ class OrderAdminService
     {
         __::isAuthentic('__eononce', WPDM_PRI_NONCE, WPDM_ADMIN_CAP);
 
+        global $wpdb;
+        $orderId = wpdm_query_var('order');
+
         if (wpdm_query_var('task') === 'add_product') {
-            $order = new Order(wpdm_query_var('order'));
-            $order->addItem(wpdm_query_var('product', 'int'), wpdm_query_var('license', 'txt'));
+            $pid = wpdm_query_var('product', 'int');
+            $license = wpdm_query_var('license', 'txt');
+            $price = (float) get_post_meta($pid, '__wpdm_base_price', true);
+            $wpdb->insert("{$wpdb->prefix}ahm_order_items", [
+                'oid' => $orderId,
+                'pid' => $pid,
+                'price' => $price,
+                'quantity' => 1,
+                'license' => $license,
+                'date' => time(),
+            ]);
         }
 
         if (wpdm_query_var('task') === 'remove_product') {
-            $order = new Order(wpdm_query_var('order'));
-            $order->removeItem(wpdm_query_var('product', 'int'));
+            $pid = wpdm_query_var('product', 'int');
+            $wpdb->delete("{$wpdb->prefix}ahm_order_items", ['oid' => $orderId, 'pid' => $pid]);
         }
 
         wp_send_json(['success' => true]);
@@ -334,13 +353,15 @@ class OrderAdminService
     public function saveCustomOrder(): void
     {
         if (wp_verify_nonce(wpdm_query_var('__nonce'), NONCE_KEY) && current_user_can('manage_options')) {
-            $o = new Order();
-            $order_id = $o->open();
-            $o->set('uid', 0);
-            $o->set('payment_method', 'Cash');
-            $o->save();
-            Order::complete_order($order_id, false);
-            wp_send_json(array('status' => 1, 'oid' => $order_id));
+            $orderService = OrderService::instance();
+            $cartItems = WPDMPP()->cart->getCart();
+            $order = $orderService->createFromCart($cartItems, [], 'Cash');
+            if ($order) {
+                $order_id = $order->getOrderId();
+                $orderService->updateOrder(['uid' => 0], $order_id);
+                $orderService->completeOrder($order_id, false);
+                wp_send_json(array('status' => 1, 'oid' => $order_id));
+            }
         }
         wp_send_json(array('status' => 0));
     }
@@ -449,7 +470,14 @@ class OrderAdminService
         if (isset($_REQUEST['customer'])) $data['customer'] = 1;
         if (isset($_REQUEST['file'])) $data['file'] = wpdm_sanitize_array($_REQUEST['file']);
 
-        if (Order::add_note($id, $data)) {
+        $orderService = OrderService::instance();
+        $notes = $orderService->getMeta($id, '__notes') ?: [];
+        $data['date'] = time();
+        $data['author'] = wp_get_current_user()->display_name;
+        $notes[] = $data;
+        $noteStored = $orderService->updateMeta($id, '__notes', $notes);
+
+        if ($noteStored) {
 
             $copy = array();
             if (isset($data['admin'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Admin &nbsp; ';
@@ -494,7 +522,7 @@ class OrderAdminService
 
         global $wpdb;
 
-        $orderObj = new \WPDMPP\Libs\Order();
+        $orderObj = OrderService::instance();
         $l = 15;
         $currency_sign = wpdmpp_currency_sign();
         $p = wpdm_query_var('paged', 'int');

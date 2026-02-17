@@ -11,7 +11,7 @@
 namespace WPDMPP\Payment\Gateways;
 
 use WPDMPP\Payment\AbstractGateway;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 use WPDM\__\Session;
 
 defined('ABSPATH') || exit;
@@ -309,14 +309,15 @@ class PayPalGateway extends AbstractGateway {
             }
 
             // Complete the order
+            $orderService = OrderService::instance();
             $billingInfo = $orderData['billing'] ?? [];
-            Order::update([
+            $orderService->updateOrder([
                 'payment_method' => 'PayPal',
                 'trans_id' => $capture['id'],
                 'billing_info' => maybe_serialize($billingInfo),
             ], $orderId);
 
-            Order::complete_order($orderId);
+            $orderService->completeOrder($orderId, true, 'PayPal');
 
             // Set session for guest orders
             Session::set('guest_order_init', uniqid(), 18000);
@@ -542,10 +543,11 @@ class PayPalGateway extends AbstractGateway {
             return $this->errorResponse('Missing transaction ID');
         }
 
-        $order = (new Order())->getOrderByTID($transactionId);
+        $orderService = OrderService::instance();
+        $order = $orderService->getOrderByTransactionId($transactionId);
         if ($order) {
-            $this->log('Subscription cancelled', ['order_id' => $order->order_id]);
-            $order->cancel();
+            $this->log('Subscription cancelled', ['order_id' => $order->getOrderId()]);
+            $orderService->cancelOrder($order->getOrderId(), 'PayPal subscription cancelled');
             return $this->successResponse('Subscription cancelled');
         }
 
@@ -565,10 +567,11 @@ class PayPalGateway extends AbstractGateway {
             return $this->errorResponse('Missing transaction ID');
         }
 
-        $order = (new Order())->getOrderByTID($transactionId);
+        $orderService = OrderService::instance();
+        $order = $orderService->getOrderByTransactionId($transactionId);
         if ($order) {
-            $this->log('Payment completed (renewal)', ['order_id' => $order->order_id]);
-            Order::renewOrder($order->order_id, $transactionId);
+            $this->log('Payment completed (renewal)', ['order_id' => $order->getOrderId()]);
+            $orderService->renewOrder($order->getOrderId(), $transactionId);
             return $this->successResponse('Payment processed');
         }
 
@@ -642,7 +645,10 @@ class PayPalGateway extends AbstractGateway {
             $recurring = true;
             // Create subscription plan via legacy PayPalAPI if available
             if ($orderId && class_exists('\\WPDMPP\\PayPalAPI')) {
-                $order = new Order($orderId);
+                $order = OrderService::instance()->getOrder($orderId);
+                if (!$order) {
+                    return '';
+                }
                 $orderValidityPeriod = (int) get_wpdmpp_option('order_validity_period', 365, 'int');
                 $orderValidityPeriod = $orderValidityPeriod ?: 365;
 
@@ -663,8 +669,8 @@ class PayPalGateway extends AbstractGateway {
                     $paypalApi = new \WPDMPP\PayPalAPI('production', get_wpdmpp_option('PayPal/client_id'), get_wpdmpp_option('PayPal/client_secret'));
                 }
 
-                $orderTotal = $amount > 0 ? $amount : (float) $order->total;
-                $success = $paypalApi->createProduct($orderId, $order->title, $order->title, home_url('/'), '');
+                $orderTotal = $amount > 0 ? $amount : $order->getTotal();
+                $success = $paypalApi->createProduct($orderId, $order->getTitle(), $order->getTitle(), home_url('/'), '');
                 if ($success) {
                     $paypalApi->createPlan($orderTotal, $intervalCount, $intervalUnit);
                     $planId = $paypalApi->planID;

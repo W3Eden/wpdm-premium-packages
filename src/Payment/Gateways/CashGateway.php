@@ -11,7 +11,7 @@
 namespace WPDMPP\Payment\Gateways;
 
 use WPDMPP\Payment\AbstractGateway;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 use WPDM\__\Session;
 
 defined('ABSPATH') || exit;
@@ -117,9 +117,11 @@ class CashGateway extends AbstractGateway {
         }
 
         try {
+            $orderService = OrderService::instance();
+
             // Update order with payment method
             $billingInfo = $orderData['billing'] ?? [];
-            Order::update([
+            $orderService->updateOrder([
                 'payment_method' => 'Cash',
                 'billing_info' => maybe_serialize($billingInfo),
             ], $orderId);
@@ -127,7 +129,7 @@ class CashGateway extends AbstractGateway {
             // Auto-complete if enabled
             $autoComplete = get_wpdmpp_option('Cash/auto_complete', 0);
             if ($autoComplete) {
-                Order::complete_order($orderId);
+                $orderService->completeOrder($orderId, true, 'Cash');
                 do_action('wpdmpp_payment_completed', $orderId);
             }
 

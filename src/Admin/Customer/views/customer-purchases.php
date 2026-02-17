@@ -4,10 +4,10 @@ global $wpdb;
 $uid = wpdm_query_var('id', 'int');
 $customer = get_user_by('id', $uid);
 
-$order          = new \WPDMPP\Libs\Order();
-$orders       = $order->GetOrders($uid, true);
+$orderService   = \WPDMPP\Order\OrderService::instance();
+$orders         = $orderService->getUserOrders($uid, true);
 
-$purchased_items = \WPDMPP\Libs\Order::getPurchasedItems(wpdm_query_var('id', 'int'));
+$purchased_items = $orderService->getPurchasedItems(wpdm_query_var('id', 'int'));
 
 ?>
 

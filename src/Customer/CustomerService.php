@@ -325,11 +325,6 @@ class CustomerService
             return $orderService->getUserOrders($userId, $completedOnly);
         }
 
-        // Fallback to legacy method
-        if (class_exists('\\WPDMPP\\Libs\\Order')) {
-            return \WPDMPP\Libs\Order::getOrders($userId, $completedOnly ? 'Completed' : '');
-        }
-
         return [];
     }
 
@@ -363,11 +358,6 @@ class CustomerService
         if (class_exists('\\WPDMPP\\Order\\OrderService')) {
             $orderService = OrderService::instance();
             return $orderService->getPurchasedItems($userId);
-        }
-
-        // Fallback to legacy method
-        if (class_exists('\\WPDMPP\\Libs\\Order')) {
-            return \WPDMPP\Libs\Order::getPurchasedItems($userId);
         }
 
         return [];

@@ -18,14 +18,14 @@ if( \WPDM\__\Session::get('guest_order') ){
 
     $csign              =  wpdmpp_currency_sign();
     $link               = get_permalink();
-    $order              = new \WPDMPP\Libs\Order();
-    $order              = $order->GetOrder(\WPDM\__\Session::get('guest_order'));
-    $order->currency    = maybe_unserialize($order->currency);
-    $csign              = isset($order->currency['sign']) ? $order->currency['sign'] : '$';
+    $orderService       = \WPDMPP\Order\OrderService::instance();
+    $order              = $orderService->getOrder(\WPDM\__\Session::get('guest_order'));
+    $currency           = $order->getCurrency();
+    $csign              = is_array($currency) && isset($currency['sign']) ? $currency['sign'] : '$';
     $csign_before       = wpdmpp_currency_sign_position() == 'before' ? $csign : '';
     $csign_after        = wpdmpp_currency_sign_position() == 'after' ? $csign : '';
-    $cart_data          = unserialize($order->cart_data);
-    $items              = \WPDMPP\Libs\Order::GetOrderItems($order->order_id);
+    $cart_data          = $order->getCartData();
+    $items              = $orderService->getOrderItemsAsArrays($order->getOrderId());
 
     if (count($items) == 0) {
         foreach ($cart_data as $pid => $noi) {
@@ -34,29 +34,29 @@ if( \WPDM\__\Session::get('guest_order') ){
             $new_order_items[] = $newi[0]->ID;
         }
 
-        \WPDMPP\Libs\Order::Update(array('cart_data' => serialize($new_cart_data), 'items' => serialize($new_order_items)), $order->order_id);
-        \WPDMPP\Libs\Order::UpdateOrderItems($new_cart_data, $order->order_id);
-        $items = \WPDMPP\Libs\Order::GetOrderItems($order->order_id);
+        $orderService->updateOrder(array('cart_data' => serialize($new_cart_data), 'items' => serialize($new_order_items)), $order->getOrderId());
+        $orderService->saveOrderItems($new_cart_data, $order->getOrderId());
+        $items = $orderService->getOrderItemsAsArrays($order->getOrderId());
     }
 
-    $order->title = $order->title ? $order->title : sprintf(__('Order # %s', 'wpdm-premium-packages'), $order->order_id);
+    $order_title = $order->getTitle() ?: sprintf(__('Order # %s', 'wpdm-premium-packages'), $order->getOrderId());
     ?>
     <div class="card card-default card-purchases">
         <div class="card-header">
-            <?php if ($order->order_status == 'Completed') { //Show invoice button ?>
+            <?php if ($order->getOrderStatus() == 'Completed') { //Show invoice button ?>
                 <span class="pull-right"  style="margin-top:-3px;">
                     <button class="btn btn-primary btn-xs white btn-billing" id="edit-billing" data-toggle="modal" data-target="#billing-modal">
                         <?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?> <?php _e("Edit Billing Info", "wpdm-premium-packages"); ?>
                     </button>
                     <a class="btn btn-info btn-xs white btn-invoice" href="#"
-                       onclick="window.open('?id=<?php echo $order->order_id; ?>&amp;wpdminvoice=1','<?php _e("Invoice", "wpdm-premium-packages"); ?>','height=720, width = 800, toolbar=0'); return false;">
+                       onclick="window.open('?id=<?php echo $order->getOrderId(); ?>&amp;wpdminvoice=1','<?php _e("Invoice", "wpdm-premium-packages"); ?>','height=720, width = 800, toolbar=0'); return false;">
                         <?php echo \WPDMPP\UI\Icons::get('file-text', 16); ?> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
                     </a>
                     <a class="btn btn-danger btn-xs" href="<?php echo home_url('/?exitgo=1'); ?>">Logout</a>
                 </span>
-                <?php echo $order->title; ?>
+                <?php echo $order_title; ?>
             <?php }else{ ?>
-                <a href="<?php echo $link; ?>"><?php _e("Purchases","wpdm-premium-packages"); ?></a> &nbsp;<?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>  &nbsp;<?php echo $order->title; ?>
+                <a href="<?php echo $link; ?>"><?php _e("Purchases","wpdm-premium-packages"); ?></a> &nbsp;<?php echo \WPDMPP\UI\Icons::get('chevron-right', 16); ?>  &nbsp;<?php echo $order_title; ?>
             <?php } ?>
         </div>
         <div class="card-body1">
@@ -102,16 +102,16 @@ if( \WPDM\__\Session::get('guest_order') ){
 
                     $itotal         = number_format(((($item['price'] + $prices) * $item['quantity']) - $discount - $item['coupon_discount']), 2, ".", "");
                     $total         += $itotal;
-                    $download_link  = \WPDMPP\WPDMPremiumPackage::customerDownloadURL( $item['pid'], $order->order_id ); //home_url("/?wpdmdl={$item['pid']}&oid={$order->order_id}");
-                    //$download_link  = home_url("/?wpdmgdl=".trim(base64_encode("{$item['pid']}|{$order->order_id}|".time()), "="));
-                    $licenseurl     = home_url("/?task=getlicensekey&file={$item['pid']}&oid={$order->order_id}");
+                    $download_link  = \WPDMPP\WPDMPremiumPackage::customerDownloadURL( $item['pid'], $order->getOrderId() ); //home_url("/?wpdmdl={$item['pid']}&oid={$order->getOrderId()}");
+                    //$download_link  = home_url("/?wpdmgdl=".trim(base64_encode("{$item['pid']}|{$order->getOrderId()}|".time()), "="));
+                    $licenseurl     = home_url("/?task=getlicensekey&file={$item['pid']}&oid={$order->getOrderId()}");
                     $order_item     = "";
 
-                    if ($order->order_status == 'Completed') {
+                    if ($order->getOrderStatus() == 'Completed') {
                         if (get_post_meta($item['pid'], '__wpdm_enable_license_key', true) ===  1) {
                             $key_icon = \WPDMPP\UI\Icons::get('key', 16);
                             $licenseg = <<<LIC
-<a id="lic_{$item['pid']}_{$order->order_id}_btn" onclick="return getkey('{$item['pid']}','{$order->order_id}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#">{$key_icon}</a>
+<a id="lic_{$item['pid']}_{$order->getOrderId()}_btn" onclick="return getkey('{$item['pid']}','{$order->getOrderId()}', '#'+this.id);" class="btn btn-primary btn-xs" data-placement="top" data-toggle="popover" href="#">{$key_icon}</a>
 LIC;
 
                         } else
@@ -120,7 +120,7 @@ LIC;
                         $indf       = "";
                         $files      = maybe_unserialize(get_post_meta($ditem->ID, '__wpdm_files', true));
 
-                        $cart       = maybe_unserialize($order->cart_data);
+                        $cart       = $order->getCartData();
                         $sfiles     = $cart[$item['pid']]['files'];
                         $sfiles     = is_array($sfiles)?array_keys($sfiles):array();
                         $cfiles     = array();
@@ -133,7 +133,7 @@ LIC;
                         if(count($cfiles) > 0)
                             $files  = $cfiles;
 
-                        if (count($files) > 1 && $order->order_status == 'Completed') {
+                        if (count($files) > 1 && $order->getOrderStatus() == 'Completed') {
                             $index  = 0;
 
                             foreach ($files as $ind => $ff) {
@@ -156,7 +156,7 @@ LIC;
                         <td><?php echo wpdmpp_price_format($item['price']); ?></td>
                         <td><?php echo wpdmpp_price_format($item['coupon_discount']); ?></td>
 
-                        <!--<td id="lic_<?php /*echo $item['pid'].'_'.$order->order_id; */?>" ><?php /*echo $licenseg; */?></td>-->
+                        <!--<td id="lic_<?php /*echo $item['pid'].'_'.$order->getOrderId(); */?>" ><?php /*echo $licenseg; */?></td>-->
                         <td class='text-right' align='right'><?php echo wpdmpp_price_format($itotal); ?></td>
 
                     <?php } else {
@@ -178,7 +178,7 @@ LIC;
 
                     $single_items_actions = apply_filters("wpdmpp_order_item_details_frontend", "", $order, $ditem);
 
-                    if ($order->order_status == 'Completed') {
+                    if ($order->getOrderStatus() == 'Completed') {
 	                    $show_download_button = (
 		                    //When there are multiple files and multi-file download is not disabled
 		                    (is_array($files) && count($files) > 1 && !(int)get_wpdmpp_option('disable_multi_file_download', 0))
@@ -222,19 +222,19 @@ SPEC;
                 $vdlink_expired = sprintf(__("If you want to get continuous support and update for another %d days", "wpdm-premium-packages"), $wpdmpp_settings['order_validity_period']);
                 $pnow = __("Pay Now", "wpdm-premium-packages");
                 $pnow_expired = __("Renew Now", "wpdm-premium-packages");
-                $order->cart_discount = number_format($order->cart_discount, 2, ".", "");
-                $order->total = number_format($order->total, 2, ".", "");
+                $cart_discount_formatted = number_format($order->getDiscount(), 2, ".", "");
+                $order_total_formatted = number_format($order->getTotal(), 2, ".", "");
 
                 ?>
 
                 <tr class="item">
                     <td colspan="5" class='text-right' align='right'><b><?php _e("Discount", "wpdm-premium-packages"); ?></b></td>
-                    <td class='text-right' align='right'><b><?php echo wpdmpp_price_format($order->cart_discount); ?></b></td>
+                    <td class='text-right' align='right'><b><?php echo wpdmpp_price_format($cart_discount_formatted); ?></b></td>
 
                 </tr>
                 <tr class="item">
                     <td colspan="5" class='text-right' align='right'><b><?php _e("Total", "wpdm-premium-packages"); ?></b></td>
-                    <td class='text-right' align='right'><b><?php echo wpdmpp_price_format($order->total); ?></b></td>
+                    <td class='text-right' align='right'><b><?php echo wpdmpp_price_format($order_total_formatted); ?></b></td>
 
                 </tr>
             </table>
@@ -261,27 +261,27 @@ SPEC;
 
         <?php
 
-        if ($order->order_status != 'Completed') {
-            if ($order->order_status == 'Expired') {
+        if ($order->getOrderStatus() != 'Completed') {
+            if ($order->getOrderStatus() == 'Expired') {
                 $vdlink = $vdlink_expired;
                 $pnow = $pnow_expired;
             }
-            $purl = home_url('/?pay_now=' . $order->order_id);
+            $purl = home_url('/?pay_now=' . $order->getOrderId());
             ?>
             <div class="card-footer" style="line-height: 30px !important;">
-                <b><?php _e("Order Status", "wpdm-premium-packages"); ?> : <span class='label label-danger'><?php echo $order->order_status; ?></span></b>&nbsp;&nbsp;
+                <b><?php _e("Order Status", "wpdm-premium-packages"); ?> : <span class='label label-danger'><?php echo $order->getOrderStatus(); ?></span></b>&nbsp;&nbsp;
                 <div class='pull-right'>
                     <?php echo $vdlink; ?>
-                    <div class="pull-right" style="margin-left:10px" id="proceed_<?php echo $order->order_id; ?>">
-                        <a class='btn btn-success white btn-sm' onclick="return proceed2payment_<?php echo $order->order_id; ?>(this)" href="#"><b><?php echo $pnow; ?></b></a>
+                    <div class="pull-right" style="margin-left:10px" id="proceed_<?php echo $order->getOrderId(); ?>">
+                        <a class='btn btn-success white btn-sm' onclick="return proceed2payment_<?php echo $order->getOrderId(); ?>(this)" href="#"><b><?php echo $pnow; ?></b></a>
                     </div>
                 </div>
             </div>
             <script>
-                function proceed2payment_<?php echo $order->order_id; ?>(ob){
-                    jQuery('#proceed_<?php echo $order->order_id; ?>').html('Processing...');
-                    jQuery.post('<?php echo $purl; ?>',{action:'wpdmpp_payment_intent', order_id:'<?php echo $order->order_id; ?>'},function(res){
-                        jQuery('#proceed_<?php echo $order->order_id; ?>').html(res);
+                function proceed2payment_<?php echo $order->getOrderId(); ?>(ob){
+                    jQuery('#proceed_<?php echo $order->getOrderId(); ?>').html('Processing...');
+                    jQuery.post('<?php echo $purl; ?>',{action:'wpdmpp_payment_intent', order_id:'<?php echo $order->getOrderId(); ?>'},function(res){
+                        jQuery('#proceed_<?php echo $order->getOrderId(); ?>').html(res);
                     });
                     return false;
                 }

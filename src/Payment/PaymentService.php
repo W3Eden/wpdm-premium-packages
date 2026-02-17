@@ -376,8 +376,8 @@ class PaymentService {
         if (strtolower($method) === 'paypal' && method_exists($gateway, 'renderCheckoutButton')) {
             $amount = 0;
             if ($orderId) {
-                $order = new \WPDMPP\Libs\Order($orderId);
-                $amount = (float) $order->total;
+                $order = \WPDMPP\Order\OrderService::instance()->getOrder($orderId);
+                $amount = $order ? (float) $order->getTotal() : 0;
             }
             $result = $gateway->renderCheckoutButton($orderId, $amount);
             if ($result !== '') {
@@ -445,15 +445,17 @@ class PaymentService {
         global $current_user;
         $current_user = wp_get_current_user();
         if (!$post_data || count($post_data) == 0) $post_data = wpdm_sanitize_array($_POST);
-        $order = new \WPDMPP\Libs\Order();
-        $corder = $order->getOrder(sanitize_text_field($post_data['order_id']));
+        $corder = \WPDMPP\Order\OrderService::instance()->getOrder(sanitize_text_field($post_data['order_id']));
+        if (!$corder) {
+            wp_die(esc_html__('Order not found', 'wpdm-premium-packages'));
+        }
 
         wpdmpp_empty_cart();
 
-        \WPDM\__\Session::set('renew_orderid', $corder->order_id);
+        \WPDM\__\Session::set('renew_orderid', $corder->getOrderId());
 
-        $total = $corder->total;
-        $method = sanitize_text_field($post_data['payment_method'] ?? $corder->payment_method);
+        $total = $corder->getTotal();
+        $method = sanitize_text_field($post_data['payment_method'] ?? $corder->getPaymentMethod());
 
         ob_start();
         $billing_required = $this->needsBillingForm($method);
@@ -473,15 +475,15 @@ class PaymentService {
         }
         $billing_form = ob_get_clean();
 
-        $cb = $this->getCheckoutButton($method, $corder->order_id);
+        $cb = $this->getCheckoutButton($method, $corder->getOrderId());
         if ($cb !== '') {
             echo $cb;
             wp_die();
         }
 
         $result = $this->processPayment(strtolower($method), [
-            'order_id'    => $corder->order_id,
-            'order_title' => "Order# " . $corder->order_id,
+            'order_id'    => $corder->getOrderId(),
+            'order_title' => "Order# " . $corder->getOrderId(),
             'amount'      => number_format($total, 2, ".", ""),
         ]);
 

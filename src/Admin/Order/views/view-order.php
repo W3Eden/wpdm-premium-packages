@@ -72,7 +72,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
     </thead>
 	<?php
 	//$cart_data = unserialize($order->cart_data);
-	$cart_data = \WPDMPP\Libs\Order::GetOrderItems( $order->order_id );
+	$cart_data = \WPDMPP\Order\OrderService::instance()->getOrderItemsAsArrays( $order->order_id );
 
 	$currency      = maybe_unserialize( $order->currency );
 	$currency_sign = is_array( $currency ) && isset( $currency['sign'] ) ? $currency['sign'] : '$';
@@ -358,7 +358,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                         <div class="panel-heading">
                             <div class="pull-right" style="font-size: 15pt;margin-top: -2px;">
                                 <?php if(get_wpdmpp_option('disable_manual_renew', 0, 'int')) { ?>
-                                <a href="#" class="<?= (int)\WPDMPP\Libs\Order::getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>">
+                                <a href="#" class="<?= (int)\WPDMPP\Order\OrderService::instance()->getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>">
                                     <?php echo Icons::get('circle-dot', 16); ?>
                                 </a>
                                 <?php } ?>

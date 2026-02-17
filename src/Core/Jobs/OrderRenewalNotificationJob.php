@@ -12,7 +12,7 @@ namespace WPDMPP\Core\Jobs;
 
 use WPDM\__\Jobs\Job;
 use WPDM\__\Email;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 
 defined('ABSPATH') || exit;
 
@@ -72,7 +72,7 @@ class OrderRenewalNotificationJob extends Job
             // Skip if already notified
             if (isset($sentNotifications[$notificationKey])) {
                 // Update auto_renew flag if needed
-                Order::update(['auto_renew' => 1], $order->order_id);
+                OrderService::instance()->updateOrder(['auto_renew' => 1], $order->order_id);
                 continue;
             }
 
@@ -103,7 +103,7 @@ class OrderRenewalNotificationJob extends Job
             $orderUrl = wpdmpp_orders_page('id=' . $order->order_id);
 
             // Build order items table
-            $items = Order::GetOrderItems($order->order_id);
+            $items = OrderService::instance()->getOrderItemsAsArrays($order->order_id);
             $itemsHtml = $this->buildItemsTable($items, $currencySign);
 
             // Email parameters

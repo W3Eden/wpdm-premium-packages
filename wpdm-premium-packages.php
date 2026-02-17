@@ -21,7 +21,7 @@ use WPDM\__\FileSystem;
 use WPDM\__\Session;
 use WPDM\Package\FileList;
 use WPDMPP\Libs\Cart;
-use WPDMPP\Libs\Order;
+use WPDMPP\Order\OrderService;
 use WPDMPP\Payment\PaymentService;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -72,7 +72,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		public $cart;
 		/**
-		 * @var Order
+		 * @var OrderService
 		 */
 		public $order;
 
@@ -304,8 +304,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			include_once( dirname( __FILE__ ) . "/includes/libs/Cart.php" );
 			$this->cart = new Cart();
 
-			include_once( dirname( __FILE__ ) . "/includes/libs/Order.php" );
-			$this->order = new Order();
+			// Order.php removed — now handled by OrderService registered in Plugin.php
+			//include_once( dirname( __FILE__ ) . "/includes/libs/Order.php" );
+			$this->order = OrderService::instance();
 
 			// Payment.php removed — now handled by PaymentService registered in Plugin.php
 			//include_once( dirname( __FILE__ ) . "/includes/libs/Payment.php" );
@@ -464,7 +465,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			ob_start();
 			if ( isset( $params[2] ) && $params[1] == 'order' ) {
-				Order::userOrderDetails( $params[2] );
+				OrderService::instance()->userOrderDetails( $params[2] );
 			} else {
 				include_once wpdm_tpl_path( 'partials/resolve-order.php', WPDMPP_TPL_DIR );
 				include_once wpdm_tpl_path( 'partials/user-orders-list.php', WPDMPP_TPL_DIR );
@@ -501,19 +502,18 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$orderid    = sanitize_text_field( $_POST['__wpdmpp_go']['order'] );
 				$orderemail = sanitize_email( $_POST['__wpdmpp_go']['email'] );
 
-				$o     = new Order();
-				$order = $o->getOrder( $orderid );
+				$order = OrderService::instance()->getOrder( $orderid );
 
 				// No match for order id
-				if ( ! is_object( $order ) || ! isset( $order->order_id ) || $order->order_id != $orderid ) {
+				if ( ! is_object( $order ) || $order->getOrderId() != $orderid ) {
 					wp_die( 'noordr' );
 				}
 
 				// Found a match for order id
-				$billing_info  = maybe_unserialize( $order->billing_info );
+				$billing_info  = $order->getBillingInfo();
 				$billing_email = isset( $billing_info['order_email'] ) ? $billing_info['order_email'] : '';
 
-				if ( is_email( $orderemail ) && $orderemail == $billing_email && $order->uid <= 0 ) {
+				if ( is_email( $orderemail ) && $orderemail == $billing_email && $order->getUserId() <= 0 ) {
 					// Clear rate limit on successful lookup
 					\WPDMPP\Libs\RateLimiter::clear( 'guest_order_lookup' );
 					Session::set( 'guest_order', $orderid, 18000 );
@@ -522,7 +522,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				}
 
 				// Order assigned to registered user, so no guest access, please login to access order
-				if ( $order->uid > 0 ) {
+				if ( $order->getUserId() > 0 ) {
 					wp_die( 'nogues' );
 				}
 
@@ -600,31 +600,32 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$current_user = wp_get_current_user();
 				$settings     = get_option( '_wpdmpp_settings' );
 
-				$order = new Order();
-				$odata = $order->getOrder( $OID );
-				$items = array_keys( unserialize( $odata->cart_data ) );
+				$odata = OrderService::instance()->getOrder( $OID );
+				$items = array_keys( $odata->getCartData() );
 				if ( $domain !== '' && $domain === wpdm_query_var( 'domain' ) ) {
 
-					if ( ! user_can( $odata->uid, 'manage_options' ) ) {
-						$current_user = get_user_by( 'id', $odata->uid );
-						wp_set_current_user( $odata->uid );
-						wp_set_auth_cookie( $odata->uid );
+					if ( ! user_can( $odata->getUserId(), 'manage_options' ) ) {
+						$current_user = get_user_by( 'id', $odata->getUserId() );
+						wp_set_current_user( $odata->getUserId() );
+						wp_set_auth_cookie( $odata->getUserId() );
 					}
 					if ( ! is_user_logged_in() ) {
-						$odata->uid = 0;
+						// Note: Cannot modify entity property directly; treat uid as 0 for logic below
+						$odata_uid_override = 0;
 					}
 					$settings['guest_download'] = 1;
 					Session::set( 'guest_order', $OID, 18000 );
 
 				}
 
+				$odata_uid = isset( $odata_uid_override ) ? $odata_uid_override : $odata->getUserId();
 
-				$expire_date = $odata->expire_date > 0 ? $odata->expire_date : ( $odata->date + ( get_wpdmpp_option( 'order_validity_period', 365 ) * 86400 ) );
+				$expire_date = $odata->getExpireDate() > 0 ? $odata->getExpireDate() : ( $odata->getDate() + ( get_wpdmpp_option( 'order_validity_period', 365 ) * 86400 ) );
 
-				if ( $odata->uid != $current_user->ID && ! Session::get( 'guest_order' ) ) {
+				if ( $odata_uid != $current_user->ID && ! Session::get( 'guest_order' ) ) {
 					Messages::error( __( "Invalid Access!", "wpdm-premium-packages" ), 1 );
 				}
-				if ( $odata->order_status === 'Expired' || time() > $expire_date ) {
+				if ( $odata->getOrderStatus() === 'Expired' || time() > $expire_date ) {
 					Messages::error( __( "Sorry! Support and Update Access Period is Already Expired", "wpdm-premium-packages" ), 1 );
 				}
 
@@ -634,7 +635,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$package['files'] = WPDM()->package->getFiles( $PID, true );
 
 				//wpdmdd($package);
-				$cart = maybe_unserialize( $odata->cart_data );
+				$cart = $odata->getCartData();
 
 				$cfiles = array();
 
@@ -673,15 +674,14 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 
 				//Member's Download
-				if ( @in_array( $PID, $items ) && $OID != '' && is_user_logged_in() && $current_user->ID == $odata->uid && $odata->order_status == 'Completed' ) {
+				if ( @in_array( $PID, $items ) && $OID != '' && is_user_logged_in() && $current_user->ID == $odata->getUserId() && $odata->getOrderStatus() == 'Completed' ) {
 					//for premium item
 
-					$order = new Order();
-					$order->update( array( 'download' => 1 ), $OID );
+					OrderService::instance()->updateOrder( array( 'download' => 1 ), $OID );
 
 					if ( count( $cfiles ) > 0 && ! isset( $cfiles[ wpdm_query_var( 'ind' ) ] ) ) {
 						if ( count( $cfiles ) > 1 ) {
-							$zipped = \WPDM\__\FileSystem::zipFiles( $cfiles, $package['post_title'] . " " . $odata->order_id );
+							$zipped = \WPDM\__\FileSystem::zipFiles( $cfiles, $package['post_title'] . " " . $odata->getOrderId() );
 							\WPDM\__\FileSystem::downloadFile( $zipped, basename( $zipped ) );
 						} else {
 							$file = array_shift( $cfiles );
@@ -702,14 +702,13 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				//Guest's Download
 				if ( @in_array( $PID, $items )
 				     && $OID != ''
-				     && $odata->uid == 0
-				     && $odata->order_status == 'Completed'
+				     && $odata_uid == 0
+				     && $odata->getOrderStatus() == 'Completed'
 				     && isset( $settings['guest_download'] )
 				     && Session::get( 'guest_order' ) === $OID ) {
 					Session::set( '__wpdmpp_authorized_download', 1 );
 					$package['access'] = array( 'guest' );
-					$order             = new Order();
-					$order->Update( array( 'download' => 1 ), $OID );
+					OrderService::instance()->updateOrder( array( 'download' => 1 ), $OID );
 					include( WPDM_SRC_DIR . "wpdm-start-download.php" );
 
 				}
@@ -747,22 +746,21 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			//If session already contains an order ID
 			if ( Session::get( 'orderid' ) ) {
-				$order      = new Order();
-				$order_info = $order->getOrder( Session::get( 'orderid' ) );
+				$order_info = OrderService::instance()->getOrder( Session::get( 'orderid' ) );
 				// Check it the order ID in session is valid
-				if ( is_object( $order_info ) && $order_info->order_id ) {
+				if ( is_object( $order_info ) && $order_info->getOrderId() ) {
 					// Check if the order is not completed yet
-					if ( $order_info->order_status !== 'Completed' ) {
+					if ( $order_info->getOrderStatus() !== 'Completed' ) {
 						$items = WPDMPP()->cart->getItems();
 						$data  = array(
 							'cart_data' => serialize( $items ),
 							'items'     => serialize( array_keys( $items ) )
 						);
-						$order->reCalculate( $order_info->order_id );
-						$order->updateOrderItems( $items, $order_info->order_id );
-						$order->Update( $data, $order_info->order_id );
+						WPDMPP()->order->reCalculate( $order_info->getOrderId() );
+						OrderService::instance()->saveOrderItems( $items, $order_info->getOrderId() );
+						OrderService::instance()->updateOrder( $data, $order_info->getOrderId() );
 						//Set the incomplete order ID as the current order ID
-						$order_id = $order_info->order_id;
+						$order_id = $order_info->getOrderId();
 					} else {
 						// The order is already completed, so clear the session and create a new order
 						Session::clear( 'orderid' );
@@ -840,8 +838,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				$order_id = $this->create_order();
 
-				$order = new Order();
-				$order->update( [ 'payment_method' => wpdm_query_var( 'payment_method', 'txt' ) ], $order_id );
+				OrderService::instance()->updateOrder( [ 'payment_method' => wpdm_query_var( 'payment_method', 'txt' ) ], $order_id );
 
 				//Update users billing info
 				if ( is_user_logged_in() ) {
@@ -866,12 +863,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		function place_order( $order_id ) {
 			//if(floatval(wpdmpp_get_cart_total()) <= 0 ) return;
 			global $wpdb;
-			$order       = new Order();
-			$order       = $order->getOrder( $order_id );
-			$order_total = $order->total;
-			$tax         = $order->tax;
+			$order       = OrderService::instance()->getOrder( $order_id );
+			$order_total = $order->getTotal();
+			$tax         = $order->getTax();
 
-			$items = maybe_unserialize( $order->cart_data );
+			$items = $order->getCartData();
 			//$cart_data = wpdmpp_get_cart_data();
 
 			if ( ! is_array( $items ) || count( $items ) == 0 ) {
@@ -879,7 +875,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				wp_die();
 			}
 
-			$order_title = $order->title;
+			$order_title = $order->getTitle();
 
 			do_action( "wpdm_before_placing_order", $order_id );
 
@@ -900,7 +896,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			} else {
 				// if order total is 0 then empty cart and redirect to home
-				Order::complete_order( $order_id );
+				OrderService::instance()->completeOrder( $order_id );
 				wpdmpp_empty_cart();
 				wpdmpp_js_redirect( wpdmpp_orders_page( 'id=' . $order_id ) );
 			}
@@ -910,13 +906,13 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			if ( ! is_user_logged_in() ) {
 				return;
 			}
-			$order = new Order( wpdm_query_var( 'clone_order', 'txt' ) );
-			if ( ! $order->order_id || (int) $order->uid !== get_current_user_id() ) {
+			$order = OrderService::instance()->getOrder( wpdm_query_var( 'clone_order', 'txt' ) );
+			if ( ! $order || ! $order->getOrderId() || (int) $order->getUserId() !== get_current_user_id() ) {
 				return;
 			}
 			WPDMPP()->cart->clear();
-			//wpdmdd($order->cart_data);
-			foreach ( $order->cart_data as $pid => $item ) {
+			//wpdmdd($order->getCartData());
+			foreach ( $order->getCartData() as $pid => $item ) {
 				WPDMPP()->cart->addItem( $pid, wpdm_valueof( $item, 'license/id' ) );
 			}
 			wpdmpp_redirect( wpdmpp_cart_url() );
@@ -967,11 +963,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			global $wpdmpp;
 			$wpdmpp->add_to_cart( $product_id );
 			$wpdmpp->create_order();
-			$order = new Order( Session::get( 'orderid' ) );
+			$order = OrderService::instance()->getOrder( Session::get( 'orderid' ) );
 
 			wpdmpp_calculate_discount();
-			$order->updateOrderItems( wpdmpp_get_cart_data(), Session::get( 'orderid' ) );
-			$order_total = $order->calcOrderTotal( Session::get( 'orderid' ) );
+			OrderService::instance()->saveOrderItems( wpdmpp_get_cart_data(), Session::get( 'orderid' ) );
+			$order_total = WPDMPP()->order->calcOrderTotal( Session::get( 'orderid' ) );
 
 			$tax = 0;
 
@@ -995,7 +991,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			$o->newOrder( wpdm_query_var( 'oid' ), 'Custom Order', $items, $total, 0, 'Completed', 'Completed', serialize( $cart_data ) );
 
-			Order::updateOrderItems( $cart_data, wpdm_query_var( 'oid' ) );
+			OrderService::instance()->saveOrderItems( $cart_data, wpdm_query_var( 'oid' ) );
 
 			$subtotal = wpdmpp_get_cart_subtotal();
 			if ( wpdmpp_tax_active() && Session::get( 'tax' ) ) {
@@ -1008,18 +1004,20 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			$grand_total = $order_total - (double) wpdm_valueof( $coupon, 'discount', 0 );
 
 			$grand_total = wpdmpp_price_format( $grand_total, false, false );
-			if ( is_user_logged_in() && $order->uid == 0 ) {
-				$order->set( 'uid', get_current_user_id() );
+			$update_data = array(
+				'subtotal'        => $subtotal,
+				'cart_discount'   => 0,
+				'payment_method'  => 'PayPal',
+				'coupon_discount' => $coupon['discount'],
+				'coupon_code'     => $coupon['code'],
+				'tax'             => $tax,
+				'order_notes'     => '',
+				'total'           => $grand_total,
+			);
+			if ( is_user_logged_in() && $order->getUserId() == 0 ) {
+				$update_data['uid'] = get_current_user_id();
 			}
-			$order->set( 'subtotal', $subtotal );
-			$order->set( 'cart_discount', 0 );
-			$order->set( 'payment_method', 'PayPal' );
-			$order->set( 'coupon_discount', $coupon['discount'] );
-			$order->set( 'coupon_code', $coupon['code'] );
-			$order->set( 'tax', $tax );
-			$order->set( 'order_notes', '' );
-			$order->set( 'total', $grand_total );
-			$order->save();
+			OrderService::instance()->updateOrder( $update_data, Session::get( 'orderid' ) );
 
 		}
 
@@ -1452,10 +1450,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		function wpdmpp_associate_invoice( $user_login, $user ) {
 			if ( isset( $_POST['invoice'] ) ) {
-				$order     = new Order();
-				$orderdata = $order->getOrder( sanitize_text_field( $_POST['invoice'] ) );
-				if ( $orderdata && intval( $orderdata->uid ) == 0 ) {
-					Order::Update( array( 'uid' => $user->ID ), sanitize_text_field( $_POST['invoice'] ) );
+				$orderdata = OrderService::instance()->getOrder( sanitize_text_field( $_POST['invoice'] ) );
+				if ( $orderdata && intval( $orderdata->getUserId() ) == 0 ) {
+					OrderService::instance()->updateOrder( array( 'uid' => $user->ID ), sanitize_text_field( $_POST['invoice'] ) );
 					do_action("wpdm_associate_invoice", $user->ID, $orderdata);
 				}
 			}
@@ -1468,10 +1465,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		function wpdmpp_associate_invoice_signup( $user_id ) {
 			if ( isset( $_POST['invoice'] ) ) {
-				$order     = new Order();
-				$orderdata = $order->getOrder( sanitize_text_field( $_POST['invoice'] ) );
-				if ( $orderdata && intval( $orderdata->uid ) == 0 ) {
-					Order::Update( array( 'uid' => $user_id ), sanitize_text_field( $_POST['invoice'] ) );
+				$orderdata = OrderService::instance()->getOrder( sanitize_text_field( $_POST['invoice'] ) );
+				if ( $orderdata && intval( $orderdata->getUserId() ) == 0 ) {
+					OrderService::instance()->updateOrder( array( 'uid' => $user_id ), sanitize_text_field( $_POST['invoice'] ) );
 					\WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $user_id );
 					do_action("wpdm_associate_invoice", $user_id, $orderdata);
 				}
@@ -1483,19 +1479,18 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		 */
 		function wpdmpp_resolveorder() {
 			$current_user = wp_get_current_user();
-			$order        = new Order();
-			$data         = $order->getOrder( sanitize_text_field( $_REQUEST['orderid'] ) );
+			$data         = OrderService::instance()->getOrder( sanitize_text_field( $_REQUEST['orderid'] ) );
 			if ( ! $data ) {
 				wp_send_json_error( array( 'message' => __( 'Order not found!', 'wpdm-premium-packages' ) ) );
 			}
-			if ( $data->uid != 0 ) {
-				if ( $data->uid == $current_user->ID ) {
+			if ( $data->getUserId() != 0 ) {
+				if ( $data->getUserId() == $current_user->ID ) {
 					wp_send_json_error( array( 'message' => __( 'The order is already linked to your account!', 'wpdm-premium-packages' ) ) );
 				} else {
 					wp_send_json_error( array( 'message' => __( 'The order is already linked to an account!', 'wpdm-premium-packages' ) ) );
 				}
 			}
-			Order::Update( array( 'uid' => $current_user->ID ), $data->order_id );
+			OrderService::instance()->updateOrder( array( 'uid' => $current_user->ID ), $data->getOrderId() );
 			\WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $current_user->ID );
 			wp_send_json_success( array( 'message' => __( 'Order linked successfully!', 'wpdm-premium-packages' ) ) );
 		}
@@ -1527,14 +1522,13 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 		function toggleAutoRenew() {
 			if ( isset( $_REQUEST['__arnonce'] ) && wp_verify_nonce( $_REQUEST['__arnonce'], NONCE_KEY ) ) {
-				$order = new Order( sanitize_text_field( $_REQUEST['orderid'] ) );
-				$renew = (int)$order->auto_renew === 1 ? 0 : 1;
-				$order->set( 'auto_renew', $renew );
-				$order->save();
+				$order = OrderService::instance()->getOrder( sanitize_text_field( $_REQUEST['orderid'] ) );
+				$renew = (int)$order->hasAutoRenew() === 1 ? 0 : 1;
+				OrderService::instance()->updateOrder( array( 'auto_renew' => $renew ), $order->getOrderId() );
 				$dt = array( 'renew' => $renew );
 				if ( $renew == 0 ) {
-					$dt['payment_method'] = $order->payment_method;
-					if ( PaymentService::instance()->cancelSubscription( $order->order_id ) ) {
+					$dt['payment_method'] = $order->getPaymentMethod();
+					if ( PaymentService::instance()->cancelSubscription( $order->getOrderId() ) ) {
 						$dt['canceled'] = 1;
 					}
 				}
@@ -1547,9 +1541,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		function toggleManualRenew() {
 			if ( isset( $_REQUEST['__mrnonce'] ) && wp_verify_nonce( $_REQUEST['__mrnonce'], NONCE_KEY ) ) {
 				$orderID = sanitize_text_field( $_REQUEST['orderid'] );
-				$mrenew  = (int) Order::getMeta( $orderID, 'manual_renew' );
+				$mrenew  = (int) OrderService::instance()->getMeta( $orderID, 'manual_renew' );
 				$mrenew  = $mrenew ? 0 : 1;
-				Order::updateMeta( $orderID, 'manual_renew', $mrenew );
+				OrderService::instance()->updateMeta( $orderID, 'manual_renew', $mrenew );
 				wp_send_json_success( array( 'mrenew' => $mrenew ) );
 			} else {
 				wp_send_json_error( array( 'message' => __( 'Session Expired!', 'wpdm-premium-packages' ) ) );
@@ -1558,18 +1552,18 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 		function cancel_subscription() {
 			if ( isset( $_REQUEST['__cansub'] ) && wp_verify_nonce( $_REQUEST['__cansub'], NONCE_KEY ) ) {
-				$order = new Order( sanitize_text_field( $_REQUEST['orderid'] ) );
+				$order = OrderService::instance()->getOrder( sanitize_text_field( $_REQUEST['orderid'] ) );
 				$renew = 0;
-				$order->set( 'auto_renew', $renew );
-				$order->save();
+				OrderService::instance()->updateOrder( array( 'auto_renew' => $renew ), $order->getOrderId() );
 				$dt = array( 'renew' => $renew );
-				$dt['payment_method'] = $order->payment_method;
-				if ( PaymentService::instance()->cancelSubscription( $order->order_id ) ) {
+				$dt['payment_method'] = $order->getPaymentMethod();
+				if ( PaymentService::instance()->cancelSubscription( $order->getOrderId() ) ) {
 					$dt['canceled'] = 1;
 				}
-				$message = "Subscription Canceled For Order# {$order->oid}<br/><a style='background-color:#19B999;border:none;border-radius:3px;color:#ffffff !important;display:inline-block;font-size:14px;font-weight:bold;outline:none!important;padding:5px 15px;margin:10px auto;text-decoration:none;' href='" . admin_url( "/edit.php?post_type=wpdmpro&page=orders&task=vieworder&id={$order->oid}" ) . "'>View Order</a>";
+				$oid     = $order->getOrderId();
+				$message = "Subscription Canceled For Order# {$oid}<br/><a style='background-color:#19B999;border:none;border-radius:3px;color:#ffffff !important;display:inline-block;font-size:14px;font-weight:bold;outline:none!important;padding:5px 15px;margin:10px auto;text-decoration:none;' href='" . admin_url( "/edit.php?post_type=wpdmpro&page=orders&task=vieworder&id={$oid}" ) . "'>View Order</a>";
 				$params  = array(
-					'subject'  => "Subscription Canceled: Order# {$order->oid}",
+					'subject'  => "Subscription Canceled: Order# {$oid}",
 					'to_email' => get_option( "admin_email" ),
 					'message'  => $message
 				);
@@ -1626,7 +1620,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$oids = array_map( 'sanitize_text_field', $oids );
 				foreach ( $oids as $oid ) {
 					if ( ! empty( $oid ) ) {
-						Order::expireOrder( $oid );
+						OrderService::instance()->expireOrder( $oid );
 					}
 				}
 			}

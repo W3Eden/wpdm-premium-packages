@@ -860,15 +860,15 @@ function wpdmpp_grand_total(){
 function wpdmpp_calculate_tax($orderid = ''){
     $cartsubtotal = wpdmpp_get_cart_subtotal();
     $tax_total = 0;
-    $order = new \WPDMPP\Libs\Order();
+    $orderService = \WPDMPP\Order\OrderService::instance();
 
     //echo '<pre>';print_r($_SESSION['orderid']);echo '</pre>';
 
     if($orderid == '' && !Session::get('orderid')) return 0;
     if($orderid == '' && Session::get('orderid')) $orderid = Session::get('orderid');
-    $order_info = $order->GetOrder($orderid);
+    $order_info = $orderService->getOrder($orderid);
     if(!is_object($order_info)) return 0;
-    $bdata = unserialize($order_info->billing_info);
+    $bdata = $order_info->getBillingInfo();
     $settings = maybe_unserialize(get_option('_wpdmpp_settings'));
 
     //echo '<pre>';print_r($bdata);echo '</pre>';
@@ -889,9 +889,9 @@ function wpdmpp_calculate_tax2(){
     $coupon = wpdmpp_get_cart_coupon();
     $cartdiscount = (double)wpdm_valueof($coupon, 'discount');
     $cartsubtotal -= $cartdiscount;
-    $order = new \WPDMPP\Libs\Order();
+    $orderService = \WPDMPP\Order\OrderService::instance();
 
-    $order_info = $order->GetOrder(Session::get('orderid'));
+    $order_info = $orderService->getOrder(Session::get('orderid'));
 
     if(get_wpdmpp_option('tax/enable') == 1){
         $rate = wpdmpp_tax_rate(sanitize_text_field(wpdm_query_var('country')), sanitize_text_field(wpdm_query_var('state')));
@@ -971,8 +971,8 @@ function wpdmpp_update_os(){
 
     $order_id = sanitize_text_field( $_POST['order_id'] );
     $status = sanitize_text_field( $_POST['status'] );
-    $order = new \WPDMPP\Libs\Order();
-    $order->Update( array( 'order_status' => $status ), $order_id );
+    $orderService = \WPDMPP\Order\OrderService::instance();
+    $orderService->updateOrder( array( 'order_status' => $status ), $order_id );
 
     $settings = maybe_unserialize(get_option('_wpdmpp_settings'));
     $siteurl = home_url("/");
@@ -1002,20 +1002,20 @@ function wpdmpp_update_ps(){
     if(!current_user_can(WPDMPP_MENU_ACCESS_CAP)) return;
     $order_id = sanitize_text_field( $_POST['order_id'] );
     $status = sanitize_text_field( $_POST['status'] );
-    $order = new \WPDMPP\Libs\Order();
-    $order->Update(array('payment_status' => $status ), $order_id );
+    $orderService = \WPDMPP\Order\OrderService::instance();
+    $orderService->updateOrder(array('payment_status' => $status ), $order_id );
     wp_die( esc_html__( 'Payment status updated', 'wpdm-premium-packages' ) );
 }
 
 function wpdmpp_pay_now($post_data){
-    $order = new \WPDMPP\Libs\Order();
-    $corder = $order->GetOrder($post_data['order_id']);
-    $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->payment_method ?: 'PayPal');
+    $orderService = \WPDMPP\Order\OrderService::instance();
+    $corder = $orderService->getOrder($post_data['order_id']);
+    $method = !empty($post_data['payment_method']) ? $post_data['payment_method'] : ($corder->getPaymentMethod() ?: 'PayPal');
 
     $result = \WPDMPP\Payment\PaymentService::instance()->processPayment(strtolower($method), [
-        'order_id'    => $corder->order_id,
-        'order_title' => 'WPMP Order# ' . $corder->order_id,
-        'amount'      => number_format($corder->total, 2, ".", ""),
+        'order_id'    => $corder->getOrderId(),
+        'order_title' => 'WPMP Order# ' . $corder->getOrderId(),
+        'amount'      => number_format($corder->getTotal(), 2, ".", ""),
     ]);
 
     if (!empty($result['redirect'])) {
@@ -1025,7 +1025,7 @@ function wpdmpp_pay_now($post_data){
 
 function wpdmpp_process_order(){
     $current_user = wp_get_current_user();
-    $order = new \WPDMPP\Libs\Order();
+    $orderService = \WPDMPP\Order\OrderService::instance();
 
     if(preg_match("@\/payment\/([^\/]+)\/([^\/]+)@is", $_SERVER['REQUEST_URI'], $process)){
         $gateway = $process[1];
@@ -1033,9 +1033,9 @@ function wpdmpp_process_order(){
         $invoice = sanitize_text_field( $_POST['invoice'] );
         $invoice = explode("_",$invoice);
         $invoice = array_shift($invoice);
-        $odata = $order->GetOrder($invoice);
+        $odata = $orderService->getOrder($invoice);
         if(!$odata) wp_die( esc_html__( 'ERROR: Order Not Found!', 'wpdm-premium-packages' ) );
-        $current_user = get_userdata($odata->uid);
+        $current_user = get_userdata($odata->getUserId());
         $uname = $current_user->display_name;
         $uid = $current_user->ID;
         $email = $current_user->user_email;
@@ -1050,7 +1050,7 @@ function wpdmpp_process_order(){
                 $logininfo = "Username: $uname<br/>Password: $password<br/>";
             }
 
-            $order->Update( array( 'order_status' => sanitize_text_field( $_POST['payment_status'] ), 'payment_status' => sanitize_text_field( $_POST['payment_status'] ), 'uid' => $uid ), $invoice );
+            $orderService->updateOrder( array( 'order_status' => sanitize_text_field( $_POST['payment_status'] ), 'payment_status' => sanitize_text_field( $_POST['payment_status'] ), 'uid' => $uid ), $invoice );
 
             $sitename = get_option('blogname');
 
