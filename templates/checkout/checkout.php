@@ -108,6 +108,9 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     'hasPayPal' => $has_paypal,
     'paypalClientId' => $paypal_client_id,
     'paypalMode' => $paypal_mode,
+    'isRecurring' => (function_exists('WPDMPP') && isset(WPDMPP()->cart)
+        && method_exists(WPDMPP()->cart, 'isRecurring')
+        && WPDMPP()->cart->isRecurring()),
     'requirePrivacy' => $require_privacy,
     'strings' => [
         'processing' => __('Processing...', 'wpdm-premium-packages'),

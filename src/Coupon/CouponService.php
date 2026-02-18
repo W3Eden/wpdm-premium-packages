@@ -690,7 +690,11 @@ class CouponService {
             $coupon->setProductId((int) $data['product_id']);
         }
         if (isset($data['allowed_emails'])) {
-            $coupon->setAllowedEmails($data['allowed_emails']);
+            $emails = $data['allowed_emails'];
+            if (is_string($emails)) {
+                $emails = !empty($emails) ? array_map('trim', explode(',', $emails)) : [];
+            }
+            $coupon->setAllowedEmails($emails);
         }
         if (isset($data['expire_date'])) {
             if (is_string($data['expire_date']) && !empty($data['expire_date'])) {

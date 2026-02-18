@@ -561,6 +561,10 @@ class Order implements \Countable, \IteratorAggregate {
         return $this->download || $this->orderStatus === self::STATUS_COMPLETED;
     }
 
+    public function getAutoRenew(): bool {
+        return $this->autoRenew;
+    }
+
     public function getIp(): string {
         return $this->ip;
     }

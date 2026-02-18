@@ -6,9 +6,11 @@
  * - GET  /checkout              - Get checkout data
  * - POST /checkout              - Process checkout
  * - POST /checkout/validate     - Validate billing info
- * - POST /checkout/paypal/create-order - Create PayPal order
- * - POST /checkout/paypal/capture      - Capture PayPal payment
- * - GET  /checkout/order/{id}   - Get order status
+ * - POST /checkout/paypal/create-order        - Create PayPal order
+ * - POST /checkout/paypal/capture             - Capture PayPal payment
+ * - POST /checkout/paypal/create-subscription - Create PayPal subscription
+ * - POST /checkout/paypal/activate-subscription - Activate PayPal subscription
+ * - GET  /checkout/order/{id}                 - Get order status
  *
  * @package WPDMPP\Api\Endpoints
  * @since 7.0.0
@@ -71,6 +73,33 @@ class CheckoutEndpoint {
             'permission_callback' => '__return_true',
             'args' => [
                 'paypal_order_id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'order_id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // PayPal - Create subscription
+        register_rest_route($namespace, '/checkout/paypal/create-subscription', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'paypalCreateSubscription'],
+            'permission_callback' => '__return_true',
+            'args' => $this->getBillingArgs(),
+        ]);
+
+        // PayPal - Activate subscription
+        register_rest_route($namespace, '/checkout/paypal/activate-subscription', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'paypalActivateSubscription'],
+            'permission_callback' => '__return_true',
+            'args' => [
+                'subscription_id' => [
                     'required' => true,
                     'type' => 'string',
                     'sanitize_callback' => 'sanitize_text_field',
@@ -438,6 +467,131 @@ class CheckoutEndpoint {
                 400,
                 ['status' => $capture_result['status'] ?? 'UNKNOWN']
             );
+
+        } catch (\Exception $e) {
+            return RestApi::error($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * PayPal: Create subscription (plan + product)
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function paypalCreateSubscription(\WP_REST_Request $request): \WP_REST_Response {
+        // Validate billing
+        $validation = $this->validateBillingData($request);
+        if (is_wp_error($validation)) {
+            return RestApi::error(
+                $validation->get_error_message(),
+                400,
+                ['errors' => $validation->get_error_data()]
+            );
+        }
+
+        // Check cart
+        $cart_items = \wpdmpp_get_cart_data();
+        if (empty($cart_items)) {
+            return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
+        }
+
+        // Create local order via OrderService
+        $billingInfo = [
+            'first_name' => $request->get_param('first_name'),
+            'last_name' => $request->get_param('last_name') ?: '',
+            'order_email' => $request->get_param('email'),
+        ];
+        $orderService = OrderService::instance();
+        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
+
+        if (!$order) {
+            return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $order_id = $order->getOrderId();
+        $order_total = $order->getTotal();
+
+        try {
+            $paypal = new PayPalGateway();
+            $interval = $paypal->calculateBillingInterval();
+
+            $productId = $paypal->createSubscriptionProduct($order->getTitle(), $order_id);
+            if (!$productId) {
+                return RestApi::error(__('Failed to create PayPal subscription product.', 'wpdm-premium-packages'), 500);
+            }
+
+            $planId = $paypal->createSubscriptionPlan($productId, (float) $order_total, $interval['count'], $interval['unit']);
+            if (!$planId) {
+                return RestApi::error(__('Failed to create PayPal subscription plan.', 'wpdm-premium-packages'), 500);
+            }
+
+            // Store plan_id in order meta
+            $orderService->getRepository()->updateMeta($order_id, 'paypal_plan_id', $planId);
+
+            return RestApi::success([
+                'order_id' => $order_id,
+                'plan_id' => $planId,
+            ]);
+
+        } catch (\Exception $e) {
+            return RestApi::error($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * PayPal: Activate subscription after approval
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function paypalActivateSubscription(\WP_REST_Request $request): \WP_REST_Response {
+        $subscription_id = $request->get_param('subscription_id');
+        $order_id = $request->get_param('order_id');
+
+        // Verify order exists
+        $orderService = OrderService::instance();
+        $order = $orderService->getOrder($order_id);
+
+        if (!$order) {
+            return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
+        }
+
+        try {
+            $paypal = new PayPalGateway();
+            $subscription = $paypal->verifySubscription($subscription_id);
+
+            if (!$subscription || !isset($subscription['status'])) {
+                return RestApi::error(__('Failed to verify subscription.', 'wpdm-premium-packages'), 400);
+            }
+
+            if ($subscription['status'] !== 'ACTIVE') {
+                return RestApi::error(
+                    sprintf(__('Subscription is not active. Status: %s', 'wpdm-premium-packages'), $subscription['status']),
+                    400
+                );
+            }
+
+            // Store subscription_id as trans_id on order
+            $orderService->updateOrder(['trans_id' => $subscription_id], $order_id);
+
+            // Complete the order
+            $orderService->completeOrder($order_id, true, 'PayPal');
+
+            // Set session for guest orders
+            Session::set('guest_order_init', uniqid(), 18000);
+            Session::set('guest_order', $order_id, 18000);
+
+            // Clear cart
+            WPDMPP()->cart->clear();
+
+            do_action('wpdmpp_payment_completed', $order_id);
+
+            return RestApi::success([
+                'order_id' => $order_id,
+                'subscription_id' => $subscription_id,
+                'redirect_url' => \wpdmpp_orders_page('id=' . $order_id),
+            ], __('Subscription activated successfully!', 'wpdm-premium-packages'));
 
         } catch (\Exception $e) {
             return RestApi::error($e->getMessage(), 500);

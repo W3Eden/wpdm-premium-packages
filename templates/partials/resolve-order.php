@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly
 }
 ?>
-<div class='card card-default'>
+<div class='card card-default mb-3'>
     <div class='card-header'><?php _e('If you do not see your order:', 'wpdm-premium-packages'); ?></div>
     <div class='card-body'>
         <form id='resolveorder' method='post'>

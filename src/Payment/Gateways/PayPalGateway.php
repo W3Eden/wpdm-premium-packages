@@ -590,6 +590,203 @@ class PayPalGateway extends AbstractGateway {
     }
 
     /**
+     * Calculate billing interval from order validity period setting
+     *
+     * Converts order_validity_period (days) to PayPal-compatible interval.
+     *
+     * @return array{unit: string, count: int}
+     */
+    public function calculateBillingInterval(): array {
+        $days = (int) get_wpdmpp_option('order_validity_period', 365, 'int');
+        $days = $days ?: 365;
+
+        if ($days % 365 === 0) {
+            return ['unit' => 'YEAR', 'count' => $days / 365];
+        }
+        if ($days % 30 === 0) {
+            return ['unit' => 'MONTH', 'count' => $days / 30];
+        }
+        if ($days % 7 === 0) {
+            return ['unit' => 'WEEK', 'count' => $days / 7];
+        }
+        return ['unit' => 'DAY', 'count' => $days];
+    }
+
+    /**
+     * Create a subscription product in PayPal
+     *
+     * @param string $name Product name
+     * @param string $requestId Unique request ID (e.g. order ID)
+     * @return string|null Product ID or null on failure
+     */
+    public function createSubscriptionProduct(string $name, string $requestId): ?string {
+        $accessToken = $this->getAccessToken();
+        if (!$accessToken) {
+            return null;
+        }
+
+        $apiDomain = $this->getApiDomain();
+        $url = "https://{$apiDomain}/v1/catalogs/products";
+
+        $payload = [
+            'name' => substr($name, 0, 127),
+            'description' => substr($name, 0, 256),
+            'type' => 'SERVICE',
+            'category' => 'SOFTWARE',
+            'home_url' => home_url('/'),
+        ];
+
+        $imageUrl = get_site_icon_url();
+        if ($imageUrl) {
+            $payload['image_url'] = $imageUrl;
+        }
+
+        $response = wp_remote_post($url, [
+            'timeout' => 90,
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'Authorization' => 'Bearer ' . $accessToken,
+                'PayPal-Request-Id' => 'WPDMPP-PROD-' . $requestId,
+            ],
+            'body' => wp_json_encode($payload),
+        ]);
+
+        if (is_wp_error($response)) {
+            $this->log('Failed to create subscription product', ['error' => $response->get_error_message()], 'error');
+            return null;
+        }
+
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        $code = wp_remote_retrieve_response_code($response);
+
+        if (($code !== 201 && $code !== 200) || empty($body['id'])) {
+            $this->log('Invalid subscription product response', ['code' => $code, 'body' => $body], 'error');
+            return null;
+        }
+
+        $this->log('Subscription product created', ['product_id' => $body['id']]);
+        return $body['id'];
+    }
+
+    /**
+     * Create a subscription plan in PayPal
+     *
+     * @param string $productId PayPal product ID
+     * @param float $price Subscription price
+     * @param int $intervalCount Billing interval count
+     * @param string $intervalUnit Billing interval unit (DAY, WEEK, MONTH, YEAR)
+     * @return string|null Plan ID or null on failure
+     */
+    public function createSubscriptionPlan(string $productId, float $price, int $intervalCount, string $intervalUnit): ?string {
+        $accessToken = $this->getAccessToken();
+        if (!$accessToken) {
+            return null;
+        }
+
+        $apiDomain = $this->getApiDomain();
+        $url = "https://{$apiDomain}/v1/billing/plans";
+
+        $currency = function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD';
+        $name = sprintf(__('Subscription - %s', 'wpdm-premium-packages'), get_bloginfo('name'));
+
+        $payload = [
+            'product_id' => $productId,
+            'name' => substr($name, 0, 127),
+            'description' => substr($name, 0, 256),
+            'billing_cycles' => [
+                [
+                    'frequency' => [
+                        'interval_unit' => $intervalUnit,
+                        'interval_count' => $intervalCount,
+                    ],
+                    'tenure_type' => 'REGULAR',
+                    'sequence' => 1,
+                    'total_cycles' => 0,
+                    'pricing_scheme' => [
+                        'fixed_price' => [
+                            'value' => number_format($price, 2, '.', ''),
+                            'currency_code' => $currency,
+                        ],
+                    ],
+                ],
+            ],
+            'payment_preferences' => [
+                'auto_bill_outstanding' => true,
+                'setup_fee_failure_action' => 'CONTINUE',
+                'payment_failure_threshold' => 5,
+            ],
+        ];
+
+        $response = wp_remote_post($url, [
+            'timeout' => 90,
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'Authorization' => 'Bearer ' . $accessToken,
+                'PayPal-Request-Id' => 'WPDMPP-PLAN-' . $productId . '-' . time(),
+                'Accept' => 'application/json',
+                'Prefer' => 'return=representation',
+            ],
+            'body' => wp_json_encode($payload),
+        ]);
+
+        if (is_wp_error($response)) {
+            $this->log('Failed to create subscription plan', ['error' => $response->get_error_message()], 'error');
+            return null;
+        }
+
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        $code = wp_remote_retrieve_response_code($response);
+
+        if (($code !== 201 && $code !== 200) || empty($body['id'])) {
+            $this->log('Invalid subscription plan response', ['code' => $code, 'body' => $body], 'error');
+            return null;
+        }
+
+        $this->log('Subscription plan created', ['plan_id' => $body['id'], 'price' => $price]);
+        return $body['id'];
+    }
+
+    /**
+     * Verify a subscription by ID
+     *
+     * @param string $subscriptionId PayPal subscription ID
+     * @return array|null Subscription details or null on failure
+     */
+    public function verifySubscription(string $subscriptionId): ?array {
+        $accessToken = $this->getAccessToken();
+        if (!$accessToken) {
+            return null;
+        }
+
+        $apiDomain = $this->getApiDomain();
+        $url = "https://{$apiDomain}/v1/billing/subscriptions/{$subscriptionId}";
+
+        $response = wp_remote_get($url, [
+            'timeout' => 90,
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'Authorization' => 'Bearer ' . $accessToken,
+            ],
+        ]);
+
+        if (is_wp_error($response)) {
+            $this->log('Failed to verify subscription', ['error' => $response->get_error_message()], 'error');
+            return null;
+        }
+
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        $code = wp_remote_retrieve_response_code($response);
+
+        if ($code !== 200 || empty($body['id'])) {
+            $this->log('Invalid subscription verification response', ['code' => $code], 'error');
+            return null;
+        }
+
+        $this->log('Subscription verified', ['subscription_id' => $subscriptionId, 'status' => $body['status'] ?? 'unknown']);
+        return $body;
+    }
+
+    /**
      * Test PayPal connection
      *
      * @return bool
@@ -643,47 +840,28 @@ class PayPalGateway extends AbstractGateway {
         $planId = '';
         if (function_exists('WPDMPP') && isset(WPDMPP()->cart) && method_exists(WPDMPP()->cart, 'isRecurring') && WPDMPP()->cart->isRecurring()) {
             $recurring = true;
-            // Create subscription plan via legacy PayPalAPI if available
-            if ($orderId && class_exists('\\WPDMPP\\PayPalAPI')) {
+            if ($orderId) {
                 $order = OrderService::instance()->getOrder($orderId);
                 if (!$order) {
                     return '';
                 }
-                $orderValidityPeriod = (int) get_wpdmpp_option('order_validity_period', 365, 'int');
-                $orderValidityPeriod = $orderValidityPeriod ?: 365;
-
-                $intervalCount = $orderValidityPeriod / 365;
-                $intervalUnit = 'YEAR';
-                if ($intervalCount < 1) {
-                    $intervalCount = $orderValidityPeriod / 30;
-                    $intervalUnit = 'MONTH';
-                }
-                if (!is_int($intervalCount)) {
-                    $intervalCount = $orderValidityPeriod / 7;
-                    $intervalUnit = 'WEEK';
-                }
-
-                if ($this->isSandbox()) {
-                    $paypalApi = new \WPDMPP\PayPalAPI('sandbox', get_wpdmpp_option('PayPal/client_id_sandbox'), get_wpdmpp_option('PayPal/client_secret_sandbox'));
-                } else {
-                    $paypalApi = new \WPDMPP\PayPalAPI('production', get_wpdmpp_option('PayPal/client_id'), get_wpdmpp_option('PayPal/client_secret'));
-                }
-
-                $orderTotal = $amount > 0 ? $amount : $order->getTotal();
-                $success = $paypalApi->createProduct($orderId, $order->getTitle(), $order->getTitle(), home_url('/'), '');
-                if ($success) {
-                    $paypalApi->createPlan($orderTotal, $intervalCount, $intervalUnit);
-                    $planId = $paypalApi->planID;
+                $interval = $this->calculateBillingInterval();
+                $productId = $this->createSubscriptionProduct($order->getTitle(), $orderId);
+                if ($productId) {
+                    $orderTotal = $amount > 0 ? $amount : $order->getTotal();
+                    $planId = $this->createSubscriptionPlan($productId, $orderTotal, $interval['count'], $interval['unit']);
                 }
             }
         }
 
+        $activateUrl = rest_url('wpdmpp/v1/checkout/paypal/activate-subscription');
+
         // Build SDK URL
         $sdkParams = 'client-id=' . esc_attr($clientId) . '&currency=' . esc_attr($currency);
         if (!$recurring) {
-            $sdkParams .= '&components=buttons,hosted-fields,funding-eligibility&vault=true';
+            $sdkParams .= '&components=buttons,hosted-fields,funding-eligibility&vault=true&intent=capture';
         } else {
-            $sdkParams .= '&vault=true';
+            $sdkParams .= '&vault=true&intent=subscription';
         }
         $sdkUrl = 'https://www.paypal.com/sdk/js?' . $sdkParams;
 
@@ -768,12 +946,20 @@ class PayPalGateway extends AbstractGateway {
                         return actions.subscription.create({ 'plan_id': <?php echo wp_json_encode($planId); ?> });
                     },
                     onApprove: function(data, actions) {
-                        var datax = jQuery('#payment_form').serialize();
                         $('#selected-payment-gateway-action').addClass('blockui');
                         $('#paymentform').append('<div class="alert alert-success">' + (typeof wpdmppIcons !== "undefined" ? wpdmppIcons.spinner : "") + ' <?php echo esc_js(__('Completing Order...', 'wpdm-premium-packages')); ?></div>');
-                        $.post('<?php echo esc_js(home_url('?action=wpdmpp-payment-notification&class=Paypal')); ?>&__jsvalidate=1&' + datax, data, function(res) {
-                            if (res.success === true) location.href = res.redirect;
-                            else { alert('Something is wrong!'); $('#selected-payment-gateway-action').removeClass('blockui'); }
+                        return fetch(<?php echo wp_json_encode($activateUrl); ?>, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
+                            body: JSON.stringify({ subscription_id: data.subscriptionID, order_id: <?php echo wp_json_encode($orderId); ?> })
+                        }).then(function(r) { return r.json(); }).then(function(result) {
+                            if (result.success) {
+                                var d = result.data || result;
+                                location.href = d.redirect_url || '<?php echo esc_js(home_url('/')); ?>';
+                            } else {
+                                alert(result.message || 'Something is wrong!');
+                                $('#selected-payment-gateway-action').removeClass('blockui');
+                            }
                         });
                     }
                 }).render('#wpdm-paypal-button-container');

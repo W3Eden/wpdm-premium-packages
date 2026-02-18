@@ -28,6 +28,7 @@ use WPDMPP\Admin\Order\OrderAdminService;
 use WPDMPP\Admin\Payout\PayoutAdminService;
 use WPDMPP\Admin\Customer\CustomerAdminService;
 use WPDMPP\Admin\Log\LogAdminService;
+use WPDMPP\Admin\Coupon\CouponAdminService;
 use WPDMPP\Admin\Package\PackageColumnsService;
 use WPDMPP\Admin\Order\OrderNoteTemplateService;
 use WPDMPP\Core\CurrencyService;
@@ -288,6 +289,10 @@ class Plugin {
         // Register customer admin AJAX handlers
         $customerAdmin = CustomerAdminService::getInstance();
         $customerAdmin->register();
+
+        // Register coupon admin AJAX handlers
+        $couponAdmin = CouponAdminService::getInstance();
+        $couponAdmin->register();
 
         // Register log admin AJAX handlers
         $logAdmin = $this->container->get(LogAdminService::class);

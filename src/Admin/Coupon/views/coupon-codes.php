@@ -194,7 +194,7 @@ if (!empty($where_values)) {
             else
                 $('.allc').removeAttr('checked');
         });
-        $('#delsel').on('click', function (e) {
+        $('#delsel, #apply').on('click', function (e) {
             e.preventDefault();
             if(!confirm('Are you sure?')) return false;
             $('.allc').each(function () {

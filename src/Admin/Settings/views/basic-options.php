@@ -1132,13 +1132,57 @@ $countries = $wpdb->get_results("select * from {$wpdb->prefix}ahm_country order 
             <div class="wpdmpp-divider"></div>
 
             <!-- Order Settings -->
-            <div class="wpdmpp-form-group">
-                <label class="wpdmpp-form-group__label"><?php _e('Order Validity Period', 'wpdm-premium-packages'); ?></label>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <input type="number" class="form-control" style="width: 120px;" name="_wpdmpp_settings[order_validity_period]" value="<?php echo esc_attr(isset($settings['order_validity_period']) ? $settings['order_validity_period'] : 365); ?>">
-                    <span style="color: #64748b; font-size: 13px;"><?php _e('Days', 'wpdm-premium-packages'); ?></span>
+            <div class="wpdmpp-toggle-option" style="flex-direction: column; align-items: stretch; gap: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div class="wpdmpp-toggle-option__info" style="padding-right: 0;">
+                        <h4 class="wpdmpp-toggle-option__label"><?php _e('Order Validity Period', 'wpdm-premium-packages'); ?></h4>
+                        <p class="wpdmpp-toggle-option__desc"><?php _e('How long customers can access purchased downloads after completing an order. After this period, the order expires and downloads become unavailable unless renewed.', 'wpdm-premium-packages'); ?></p>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <?php
+                    $validity_days = isset($settings['order_validity_period']) ? (int) $settings['order_validity_period'] : 365;
+                    // Determine best unit for display
+                    if ($validity_days > 0 && $validity_days % 365 === 0) {
+                        $display_value = $validity_days / 365;
+                        $display_unit = 'years';
+                    } elseif ($validity_days > 0 && $validity_days % 30 === 0) {
+                        $display_value = $validity_days / 30;
+                        $display_unit = 'months';
+                    } else {
+                        $display_value = $validity_days;
+                        $display_unit = 'days';
+                    }
+                    ?>
+                    <input type="number" min="0" step="1" class="form-control" style="width: 90px;" id="wpdmpp_validity_display" value="<?php echo esc_attr($display_value); ?>">
+                    <select class="form-control" style="width: 120px;" id="wpdmpp_validity_unit">
+                        <option value="days" <?php selected($display_unit, 'days'); ?>><?php _e('Days', 'wpdm-premium-packages'); ?></option>
+                        <option value="months" <?php selected($display_unit, 'months'); ?>><?php _e('Months', 'wpdm-premium-packages'); ?></option>
+                        <option value="years" <?php selected($display_unit, 'years'); ?>><?php _e('Years', 'wpdm-premium-packages'); ?></option>
+                    </select>
+                    <input type="hidden" name="_wpdmpp_settings[order_validity_period]" id="wpdmpp_validity_days" value="<?php echo esc_attr($validity_days); ?>">
+                    <span style="color: #94a3b8; font-size: 12px;" id="wpdmpp_validity_hint">(<?php echo esc_html($validity_days); ?> <?php _e('days', 'wpdm-premium-packages'); ?>)</span>
                 </div>
             </div>
+            <script>
+            jQuery(function($) {
+                var $display = $('#wpdmpp_validity_display'),
+                    $unit = $('#wpdmpp_validity_unit'),
+                    $hidden = $('#wpdmpp_validity_days'),
+                    $hint = $('#wpdmpp_validity_hint');
+                var multipliers = { days: 1, months: 30, years: 365 };
+
+                function updateDays() {
+                    var val = parseInt($display.val()) || 0;
+                    var days = val * multipliers[$unit.val()];
+                    $hidden.val(days);
+                    $hint.text('(' + days + ' <?php echo esc_js(__('days', 'wpdm-premium-packages')); ?>)');
+                }
+
+                $display.on('input change', updateDays);
+                $unit.on('change', updateDays);
+            });
+            </script>
 
             <div style="display: flex; gap: 20px;">
                 <div class="wpdmpp-form-group" style="width: 60%;">

@@ -107,7 +107,8 @@
             return;
         }
 
-        const sdkUrl = `https://www.paypal.com/sdk/js?client-id=${config.paypalClientId}&currency=${config.currencyCode}&intent=capture`;
+        const intent = config.isRecurring ? 'subscription' : 'capture';
+        const sdkUrl = `https://www.paypal.com/sdk/js?client-id=${config.paypalClientId}&currency=${config.currencyCode}&intent=${intent}`;
 
         loadScript(sdkUrl).then(() => {
             renderPayPalButtons();
@@ -145,7 +146,7 @@
         const container = document.getElementById('paypal-button-container');
         if (!container) return;
 
-        paypal.Buttons({
+        const buttonConfig = {
             style: {
                 layout: 'horizontal',
                 color: 'blue',
@@ -154,15 +155,100 @@
                 tagline: false
             },
 
-            // Create order
-            createOrder: function(data, actions) {
-                // Validate form first
+            // On cancel
+            onCancel: function(data) {
+                showLoading(false);
+                showAlert('warning', config.strings.paypalCancelled || 'Payment cancelled.');
+            },
+
+            // On error
+            onError: function(err) {
+                showLoading(false);
+                showAlert('error', config.strings.paypalError);
+                console.error('PayPal error:', err);
+            }
+        };
+
+        if (config.isRecurring) {
+            // Subscription flow
+            buttonConfig.createSubscription = function(data, actions) {
                 if (!validateForm()) {
                     return Promise.reject(new Error(config.strings.validationError));
                 }
 
                 showLoading(true);
+                const formData = getFormData();
 
+                return fetch(config.restUrl + '/paypal/create-subscription', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': config.restNonce
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (!result.success) {
+                        throw new Error(result.message || config.strings.error);
+                    }
+                    const d = result.data || result;
+                    currentOrderId = d.order_id;
+                    showLoading(false);
+                    return d.plan_id;
+                })
+                .catch(err => {
+                    showLoading(false);
+                    showAlert('error', err.message);
+                    throw err;
+                });
+            };
+
+            buttonConfig.onApprove = function(data, actions) {
+                showLoading(true, config.strings.processing);
+
+                return fetch(config.restUrl + '/paypal/activate-subscription', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': config.restNonce
+                    },
+                    body: JSON.stringify({
+                        subscription_id: data.subscriptionID,
+                        order_id: currentOrderId
+                    })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    showLoading(false);
+
+                    if (result.success) {
+                        const d = result.data || result;
+                        showAlert('success', result.message || 'Subscription activated!');
+                        const redirectUrl = d.redirect_url || result.redirect_url;
+                        if (redirectUrl) {
+                            setTimeout(() => {
+                                window.location.href = redirectUrl;
+                            }, 1000);
+                        }
+                    } else {
+                        showAlert('error', result.message || config.strings.paypalError);
+                    }
+                })
+                .catch(err => {
+                    showLoading(false);
+                    showAlert('error', config.strings.paypalError);
+                    console.error('PayPal subscription error:', err);
+                });
+            };
+        } else {
+            // One-time payment flow
+            buttonConfig.createOrder = function(data, actions) {
+                if (!validateForm()) {
+                    return Promise.reject(new Error(config.strings.validationError));
+                }
+
+                showLoading(true);
                 const formData = getFormData();
 
                 return fetch(config.restUrl + '/paypal/create-order', {
@@ -178,20 +264,18 @@
                     if (!result.success) {
                         throw new Error(result.message || config.strings.error);
                     }
-                    // Store local order ID for capture (data is nested in result.data)
-                    const data = result.data || result;
-                    currentOrderId = data.order_id;
-                    return data.paypal_order_id;
+                    const d = result.data || result;
+                    currentOrderId = d.order_id;
+                    return d.paypal_order_id;
                 })
                 .catch(err => {
                     showLoading(false);
                     showAlert('error', err.message);
                     throw err;
                 });
-            },
+            };
 
-            // On approve - capture payment
-            onApprove: function(data, actions) {
+            buttonConfig.onApprove = function(data, actions) {
                 showLoading(true, config.strings.processing);
 
                 return fetch(config.restUrl + '/paypal/capture', {
@@ -202,7 +286,7 @@
                     },
                     body: JSON.stringify({
                         paypal_order_id: data.orderID,
-                        order_id: currentOrderId // Use stored local order ID
+                        order_id: currentOrderId
                     })
                 })
                 .then(response => response.json())
@@ -210,10 +294,9 @@
                     showLoading(false);
 
                     if (result.success) {
-                        const data = result.data || result;
+                        const d = result.data || result;
                         showAlert('success', result.message || 'Payment completed!');
-                        // Redirect to order page
-                        const redirectUrl = data.redirect_url || result.redirect_url;
+                        const redirectUrl = d.redirect_url || result.redirect_url;
                         if (redirectUrl) {
                             setTimeout(() => {
                                 window.location.href = redirectUrl;
@@ -228,21 +311,10 @@
                     showAlert('error', config.strings.paypalError);
                     console.error('PayPal capture error:', err);
                 });
-            },
+            };
+        }
 
-            // On cancel
-            onCancel: function(data) {
-                showLoading(false);
-                showAlert('warning', config.strings.paypalCancelled || 'Payment cancelled.');
-            },
-
-            // On error
-            onError: function(err) {
-                showLoading(false);
-                showAlert('error', config.strings.paypalError);
-                console.error('PayPal error:', err);
-            }
-        }).render('#paypal-button-container');
+        paypal.Buttons(buttonConfig).render('#paypal-button-container');
 
         paypalButtonsRendered = true;
     }
