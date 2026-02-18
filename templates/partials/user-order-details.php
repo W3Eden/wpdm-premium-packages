@@ -309,7 +309,7 @@ SPEC;
         if ($order->getOrderStatus() == 'Expired') {
             $vdlink = $vdlink_expired;
             $pnow = $pnow_expired;
-            $order_specific_manual_renewal = (int)\WPDMPP\Order\OrderService::instance()->getMeta($order_id, 'manual_renew');
+            $order_specific_manual_renewal = (int)\WPDMPP\Order\OrderService::instance()->getMeta($order->getOrderId(), 'manual_renew');
             $disable_manual_renewal_period = ((int)get_wpdmpp_option('disable_manual_renewal_period', 90))*86400;
             $disable_manual_renewal_time = $order->getExpireDate() + $disable_manual_renewal_period;
             $manual_renewal_allowed = $disable_manual_renewal_time < time() && (int)get_wpdmpp_option('disable_manual_renew');
