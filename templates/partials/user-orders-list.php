@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 global $wpdb, $sap, $wpdmpp_settings, $current_user;
 $current_user = wp_get_current_user();
 $orderService   = \WPDMPP\Order\OrderService::instance();
-$myorders       = $orderService->getUserOrders($current_user->ID);
+$myorders       = $orderService->getRawUserOrders($current_user->ID);
 $order_notes    = '';
 $orderurl       = get_permalink(get_the_ID());
 $loginurl       = home_url("/wp-login.php?redirect_to=".urlencode($orderurl));

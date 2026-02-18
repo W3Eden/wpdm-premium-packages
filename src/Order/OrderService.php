@@ -223,6 +223,20 @@ class OrderService {
     }
 
     /**
+     * Get raw user orders as stdClass objects (for templates with direct property access)
+     */
+    public function getRawUserOrders(int $userId, bool $completedOnly = false): array {
+        global $wpdb;
+        $statusFilter = $completedOnly
+            ? "AND (order_status = 'Completed' OR order_status = 'Expired')"
+            : '';
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}ahm_orders WHERE uid = %d {$statusFilter} ORDER BY order_status DESC, date DESC",
+            $userId
+        ));
+    }
+
+    /**
      * Get orders with pagination
      *
      * @param array $args Query arguments

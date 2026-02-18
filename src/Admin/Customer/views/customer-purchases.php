@@ -5,7 +5,7 @@ $uid = wpdm_query_var('id', 'int');
 $customer = get_user_by('id', $uid);
 
 $orderService   = \WPDMPP\Order\OrderService::instance();
-$orders         = $orderService->getUserOrders($uid, true);
+$orders         = $orderService->getRawUserOrders($uid, true);
 
 $purchased_items = $orderService->getPurchasedItems(wpdm_query_var('id', 'int'));
 
