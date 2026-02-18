@@ -186,6 +186,22 @@ class OrderService {
     }
 
     /**
+     * Get an order as a raw database row (stdClass)
+     *
+     * Used by admin view templates that access order properties directly.
+     *
+     * @param string $orderId Order ID
+     * @return \stdClass|null
+     */
+    public function getRawOrder(string $orderId): ?\stdClass {
+        global $wpdb;
+        return $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s",
+            $orderId
+        ));
+    }
+
+    /**
      * Get an order by transaction ID
      *
      * @param string $transactionId Transaction ID

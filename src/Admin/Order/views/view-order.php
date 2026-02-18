@@ -7,7 +7,7 @@ use WPDMPP\UI\Icons;
 
 global $wpdb;
 
-$order = $orderObj->getOrder( $order_id );
+$order = $orderObj->getRawOrder( $order_id );
 
 $billing_info = maybe_unserialize($order->billing_info);
 
