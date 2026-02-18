@@ -21,6 +21,7 @@ use WPDM\__\FileSystem;
 use WPDM\__\Session;
 use WPDM\Package\FileList;
 use WPDMPP\Libs\Cart;
+use WPDMPP\Libs\Withdraws;
 use WPDMPP\Order\OrderService;
 use WPDMPP\Payment\PaymentService;
 
@@ -322,9 +323,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			//include_once( dirname( __FILE__ ) . "/includes/libs/DashboardWidgets.php" );
 			// OrderNoteTemplates.php removed — now handled by OrderNoteTemplateService registered in Plugin.php
 			//include_once( dirname( __FILE__ ) . "/includes/libs/OrderNoteTemplates.php" );
-			// Withdraws.php removed — now handled by PayoutService registered in Plugin.php
-			//include_once( dirname( __FILE__ ) . "/includes/libs/Withdraws.php" );
-			//$this->withdraws = new Withdraws();
+			// Withdraws bridge — delegates to PayoutService, needed by payout templates
+			include_once( dirname( __FILE__ ) . "/includes/libs/Withdraws.php" );
+			$this->withdraws = new Withdraws();
 
 			// CouponCodes.php removed — AJAX handlers migrated to cart-functions.php, service is CouponService in Plugin.php
 			//include_once( dirname( __FILE__ ) . "/includes/libs/CouponCodes.php" );
@@ -462,6 +463,8 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			//$purchased_items = $wpdb->get_results("select oi.*,o.currency, o.date as odate, o.order_status from {$wpdb->prefix}ahm_order_items oi,{$wpdb->prefix}ahm_orders o where o.order_id = oi.oid and o.uid = {$uid} and o.order_status IN ('Expired', 'Completed') order by `date` desc");
 
 			wpdmpp_expiry_check();
+
+			wp_enqueue_style( 'wpdmpp-dashboard', WPDMPP_BASE_URL . 'assets/css/wpdmpp-dashboard.css', [], WPDMPP_VERSION );
 
 			ob_start();
 			if ( isset( $params[2] ) && $params[1] == 'order' ) {
