@@ -241,7 +241,7 @@ SPEC;
 
                 if(is_array($usermeta)) extract($usermeta);
 
-                $order_cart_discount     = number_format($order->getDiscount(), 2, ".", "");
+                $order_cart_discount     = number_format($order->getCartDiscount(), 2, ".", "");
                 $order_total            = number_format($order->getTotal(), 2, ".", "");
                 $total                  = number_format($total, 2, ".", "");
                 ?>
