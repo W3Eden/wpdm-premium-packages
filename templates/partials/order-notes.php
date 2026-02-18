@@ -14,7 +14,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
     ?>
     <div id="all-notes">
         <?php
-        $order_notes = maybe_unserialize($order->order_notes);
+        $order_notes = $order->getNotes();
         if (isset($order_notes['messages'])) {
             foreach ($order_notes['messages'] as $time => $order_note) {
                 $copy = array();
@@ -32,8 +32,8 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
                         <div class="card-footer text-right">
                             <?php
                             foreach ($order_note['file'] as $id => $file) {
-                                $aid = \WPDM\__\Crypt::Encrypt($order->order_id . "|||" . $time . "|||" . $file); ?>
-                                <a href="<?php echo home_url("/?oid=" . $order->order_id . "&_atcdl=" . $aid); ?>"
+                                $aid = \WPDM\__\Crypt::Encrypt($order->getOrderId() . "|||" . $time . "|||" . $file); ?>
+                                <a href="<?php echo home_url("/?oid=" . $order->getOrderId() . "&_atcdl=" . $aid); ?>"
                                    style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 16); ?> <?php echo $file; ?>
                                 </a> &nbsp;
                             <?php } ?>
@@ -53,7 +53,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
     <form method="post" id="post-order-note">
 	    <?php wp_nonce_field(WPDM_PUB_NONCE, 'wpdmppasyncrequest'); ?>
         <input type="hidden" name="action" value="wpdmpp_add_order_note"/>
-        <input type="hidden" name="order_id" value="<?php echo $order->order_id; ?>"/>
+        <input type="hidden" name="order_id" value="<?php echo $order->getOrderId(); ?>"/>
         <div class="card card-default dashboard-panel mt-3">
             <textarea required id="order-note" name="note" class="form-control"
                       style="border: 0;box-shadow: none;min-height: 90px;max-width: 100%;min-width: 100%;padding: 10px"></textarea>
