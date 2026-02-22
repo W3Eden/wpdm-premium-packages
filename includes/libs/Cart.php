@@ -394,13 +394,10 @@ class Cart
     {
         $service = self::service();
         if ($service) {
-            $cart = $service->getCart();
-            if ($cart && method_exists($cart, 'isRecurring')) {
-                return (bool) $cart->isRecurring();
-            }
+            return $service->isRecurring();
         }
 
-        // Check items for recurring flag
+        // Fallback: check items for recurring flag
         $cart = $this->getCart();
         foreach ($cart as $item) {
             if (!empty($item['recurring']) || !empty($item['subscription'])) {
@@ -408,7 +405,7 @@ class Cart
             }
         }
 
-        return false;
+        return (bool) get_wpdmpp_option('auto_renew', 0);
     }
 
     /**

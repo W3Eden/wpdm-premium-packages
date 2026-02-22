@@ -296,10 +296,12 @@ class CheckoutEndpoint {
                 'order_id' => $order_id,
                 'billing'  => $request->get_param('billing') ?: [],
             ]);
-            if (!empty($result['redirect'])) {
-                $response_data['redirect_url'] = $result['redirect'];
+            if (!empty($result['redirect_url'])) {
                 $response_data['payment_type'] = 'redirect';
             }
+            // Merge gateway-specific data into response
+            unset($result['success']);
+            $response_data = array_merge($response_data, $result);
         }
 
         return RestApi::success($response_data, __('Order created successfully.', 'wpdm-premium-packages'));
@@ -641,9 +643,33 @@ class CheckoutEndpoint {
     private function formatPaymentMethods(): array {
         $service = PaymentService::instance();
         $gateways = $service->getGateways(true);
-        $formatted = [];
 
+        // Build gateway map keyed by settings key
+        $gatewayMap = [];
         foreach ($gateways as $gateway) {
+            $gatewayMap[$gateway->getSettingsKey()] = $gateway;
+        }
+
+        // Apply saved sort order from pmorders setting
+        $savedOrder = get_wpdmpp_option('pmorders', []);
+        if (!empty($savedOrder) && is_array($savedOrder) && count($savedOrder) >= count($gatewayMap)) {
+            $sorted = [];
+            foreach ($savedOrder as $key) {
+                if (isset($gatewayMap[$key])) {
+                    $sorted[$key] = $gatewayMap[$key];
+                }
+            }
+            // Append any gateways not in saved order
+            foreach ($gatewayMap as $key => $gw) {
+                if (!isset($sorted[$key])) {
+                    $sorted[$key] = $gw;
+                }
+            }
+            $gatewayMap = $sorted;
+        }
+
+        $formatted = [];
+        foreach ($gatewayMap as $gateway) {
             $settingsKey = $gateway->getSettingsKey();
             $method_data = [
                 'id' => $settingsKey,

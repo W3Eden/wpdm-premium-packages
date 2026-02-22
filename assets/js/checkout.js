@@ -108,7 +108,8 @@
         }
 
         const intent = config.isRecurring ? 'subscription' : 'capture';
-        const sdkUrl = `https://www.paypal.com/sdk/js?client-id=${config.paypalClientId}&currency=${config.currencyCode}&intent=${intent}`;
+        const vaultParam = config.isRecurring ? '&vault=true' : '';
+        const sdkUrl = `https://www.paypal.com/sdk/js?client-id=${config.paypalClientId}&components=buttons&currency=${config.currencyCode}&intent=${intent}${vaultParam}`;
 
         loadScript(sdkUrl).then(() => {
             renderPayPalButtons();
@@ -195,7 +196,7 @@
                     const d = result.data || result;
                     currentOrderId = d.order_id;
                     showLoading(false);
-                    return d.plan_id;
+                    return actions.subscription.create({ 'plan_id': d.plan_id });
                 })
                 .catch(err => {
                     showLoading(false);

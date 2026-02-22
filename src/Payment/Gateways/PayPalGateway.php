@@ -12,6 +12,7 @@ namespace WPDMPP\Payment\Gateways;
 
 use WPDMPP\Payment\AbstractGateway;
 use WPDMPP\Order\OrderService;
+use WPDMPP\Cart\CartService;
 use WPDM\__\Session;
 
 defined('ABSPATH') || exit;
@@ -242,7 +243,7 @@ class PayPalGateway extends AbstractGateway {
             . $this->heading(__('Webhook Configuration', 'wpdm-premium-packages'))
             . $this->readonlyField(
                 __('Webhook URL', 'wpdm-premium-packages'),
-                home_url('/?pmwebhook=Paypal'),
+                site_url('/wp-json/wpdmpp/v1/paypal/webhook'),
                 __('Add this URL to your PayPal app webhook settings. Click to copy.', 'wpdm-premium-packages')
             )
             . $this->panel($this->getWebhookPanelContent())
@@ -260,24 +261,130 @@ class PayPalGateway extends AbstractGateway {
             ? sprintf('%s WebHook is active (ID: %s)', \WPDMPP\UI\Icons::get('check-double', 14), esc_html($webhook->id))
             : \WPDMPP\UI\Icons::get('arrow-left', 14) . ' Save PayPal API info, then click the button to create webhook';
 
+        $nonce = wp_create_nonce('wpdmpp_paypal_create_webhook');
+        $ajaxUrl = esc_url(admin_url('admin-ajax.php'));
+
         return sprintf(
             '<div class="media">
                 <div class="pull-left">
                     <button id="wpdmpp-paypal-create-webhook"
                             type="button"
-                            class="btn btn-info"
-                            data-url="%s">
+                            class="btn btn-info">
                         %s
                     </button>
                 </div>
-                <div class="media-body text-right text-success" style="line-height: 34px;">
+                <div id="wpdmpp-paypal-webhook-status" class="media-body text-right text-success" style="line-height: 34px;">
                     %s
                 </div>
-            </div>',
-            esc_url(admin_url('admin-ajax.php?action=wpdmpp_create_pmwebhook&pm=Paypal')),
+            </div>
+            <script>
+            jQuery(function($) {
+                $("#wpdmpp-paypal-create-webhook").on("click", function() {
+                    var $btn = $(this), html = $btn.html();
+                    $btn.html((typeof wpdmppIcons !== "undefined" ? wpdmppIcons.spinner : "") + " Creating...").attr("disabled", true);
+                    $.post("%s", { action: "wpdmpp_paypal_create_webhook", nonce: "%s" }, function(res) {
+                        $btn.html(html).removeAttr("disabled");
+                        if (res.success) {
+                            $("#wpdmpp-paypal-webhook-status").html(\'%s \' + res.data.message);
+                        } else {
+                            $("#wpdmpp-paypal-webhook-status").removeClass("text-success").addClass("text-danger").html(res.data.message || "Failed");
+                        }
+                    }).fail(function() {
+                        $btn.html(html).removeAttr("disabled");
+                        $("#wpdmpp-paypal-webhook-status").removeClass("text-success").addClass("text-danger").html("Request failed");
+                    });
+                });
+            });
+            </script>',
             esc_html__('Create WebHook', 'wpdm-premium-packages'),
-            wp_kses_post($webhookStatus)
+            wp_kses_post($webhookStatus),
+            $ajaxUrl,
+            esc_js($nonce),
+            \WPDMPP\UI\Icons::get('check-double', 14)
         );
+    }
+
+    /**
+     * Register AJAX handler for creating PayPal webhook
+     */
+    public function registerWebhookAjax(): void {
+        add_action('wp_ajax_wpdmpp_paypal_create_webhook', [$this, 'ajaxCreateWebhook']);
+    }
+
+    /**
+     * AJAX handler: Create PayPal webhook via API
+     */
+    public function ajaxCreateWebhook(): void {
+        check_ajax_referer('wpdmpp_paypal_create_webhook', 'nonce');
+
+        if (!current_user_can(WPDMPP_ADMIN_CAP)) {
+            wp_send_json_error(['message' => __('Permission denied.', 'wpdm-premium-packages')]);
+        }
+
+        $accessToken = $this->getAccessToken();
+        if (!$accessToken) {
+            wp_send_json_error(['message' => __('Failed to authenticate with PayPal. Check your API credentials.', 'wpdm-premium-packages')]);
+        }
+
+        $apiDomain = $this->getApiDomain();
+        $webhookUrl = site_url('/wp-json/wpdmpp/v1/paypal/webhook');
+
+        // Delete existing webhook if present
+        $existingWebhook = json_decode(get_option('wpdmpp_paypal_webhook', '{}'));
+        if ($existingWebhook && isset($existingWebhook->id)) {
+            wp_remote_request("https://{$apiDomain}/v1/notifications/webhooks/{$existingWebhook->id}", [
+                'method'  => 'DELETE',
+                'timeout' => 90,
+                'headers' => [
+                    'Content-Type'  => 'application/json',
+                    'Authorization' => 'Bearer ' . $accessToken,
+                ],
+            ]);
+        }
+
+        // Create new webhook
+        $response = wp_remote_post("https://{$apiDomain}/v1/notifications/webhooks", [
+            'timeout' => 90,
+            'headers' => [
+                'Content-Type'  => 'application/json',
+                'Authorization' => 'Bearer ' . $accessToken,
+            ],
+            'body' => wp_json_encode([
+                'url'         => $webhookUrl,
+                'event_types' => [
+                    ['name' => 'PAYMENT.SALE.COMPLETED'],
+                    ['name' => 'BILLING.SUBSCRIPTION.CANCELLED'],
+                    ['name' => 'BILLING.SUBSCRIPTION.SUSPENDED'],
+                    ['name' => 'BILLING.SUBSCRIPTION.UPDATED'],
+                    ['name' => 'BILLING.SUBSCRIPTION.EXPIRED'],
+                    ['name' => 'CHECKOUT.ORDER.APPROVED'],
+                ],
+            ]),
+        ]);
+
+        if (is_wp_error($response)) {
+            $this->log('Failed to create webhook', ['error' => $response->get_error_message()], 'error');
+            wp_send_json_error(['message' => $response->get_error_message()]);
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $code = wp_remote_retrieve_response_code($response);
+        $data = json_decode($body);
+
+        if ($code !== 201 && $code !== 200) {
+            $errorMsg = isset($data->message) ? $data->message : __('Failed to create webhook.', 'wpdm-premium-packages');
+            $this->log('Webhook creation failed', ['code' => $code, 'body' => $body], 'error');
+            wp_send_json_error(['message' => $errorMsg]);
+        }
+
+        update_option('wpdmpp_paypal_webhook', $body, true);
+
+        $this->log('PayPal webhook created', ['webhook_id' => $data->id ?? 'unknown']);
+
+        wp_send_json_success([
+            'message'    => __('WebHook created successfully!', 'wpdm-premium-packages'),
+            'webhook_id' => $data->id ?? '',
+        ]);
     }
 
     /**
@@ -838,7 +945,7 @@ class PayPalGateway extends AbstractGateway {
         // Check for recurring/subscription
         $recurring = false;
         $planId = '';
-        if (function_exists('WPDMPP') && isset(WPDMPP()->cart) && method_exists(WPDMPP()->cart, 'isRecurring') && WPDMPP()->cart->isRecurring()) {
+        if (CartService::instance()->isRecurring()) {
             $recurring = true;
             if ($orderId) {
                 $order = OrderService::instance()->getOrder($orderId);
@@ -861,7 +968,7 @@ class PayPalGateway extends AbstractGateway {
         if (!$recurring) {
             $sdkParams .= '&components=buttons,hosted-fields,funding-eligibility&vault=true&intent=capture';
         } else {
-            $sdkParams .= '&vault=true&intent=subscription';
+            $sdkParams .= '&components=buttons&vault=true&intent=subscription';
         }
         $sdkUrl = 'https://www.paypal.com/sdk/js?' . $sdkParams;
 

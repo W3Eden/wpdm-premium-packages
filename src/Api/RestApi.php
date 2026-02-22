@@ -18,6 +18,7 @@ use WPDMPP\Api\Endpoints\LicenseEndpoint;
 use WPDMPP\Api\Endpoints\ProductEndpoint;
 use WPDMPP\Api\Endpoints\CustomerEndpoint;
 use WPDMPP\Api\Endpoints\InvoiceEndpoint;
+use WPDMPP\Api\Endpoints\PayPalWebhookEndpoint;
 
 defined('ABSPATH') || exit;
 
@@ -77,6 +78,10 @@ class RestApi {
         // Register invoice endpoints
         $invoice = new InvoiceEndpoint();
         $invoice->register();
+
+        // Register PayPal webhook endpoint
+        $paypalWebhook = new PayPalWebhookEndpoint();
+        $paypalWebhook->register();
 
         // Allow extensions to register endpoints
         do_action('wpdmpp_register_rest_routes', $this);

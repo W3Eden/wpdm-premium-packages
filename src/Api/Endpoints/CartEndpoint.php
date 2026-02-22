@@ -239,7 +239,6 @@ class CartEndpoint {
             'is_empty' => $cart->isEmpty(),
             'is_locked' => $cart->isLocked(),
             'is_recurring' => $this->cartService->isRecurring(),
-            'checkout_url' => function_exists('wpdmpp_checkout_page') ? wpdmpp_checkout_page() : '',
             'cart_url' => function_exists('wpdmpp_cart_page') ? wpdmpp_cart_page() : '',
             'currency' => $this->getCurrencyData(),
         ]);
@@ -473,7 +472,7 @@ class CartEndpoint {
             'total_formatted' => $this->formatPrice($cart->getTotal()),
             'is_empty' => $cart->isEmpty(),
             'cart_url' => function_exists('wpdmpp_cart_page') ? wpdmpp_cart_page() : '',
-            'checkout_url' => function_exists('wpdmpp_checkout_page') ? wpdmpp_checkout_page() : '',
+            'checkout_url' => function_exists('wpdmpp_cart_page') ? wpdmpp_cart_page() : '',
         ]);
     }
 

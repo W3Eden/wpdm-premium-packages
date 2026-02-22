@@ -56,6 +56,23 @@ $paymentService = \WPDMPP\Payment\PaymentService::instance();
 $payment_methods = $paymentService->getPaymentMethodNames(true);
 $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
 
+// Apply saved sort order
+if (!empty($settings['pmorders']) && is_array($settings['pmorders']) && count($settings['pmorders']) >= count($payment_methods)) {
+    $sorted = [];
+    foreach ($settings['pmorders'] as $key) {
+        if (in_array($key, $payment_methods, true)) {
+            $sorted[] = $key;
+        }
+    }
+    // Append any methods not in saved order
+    foreach ($payment_methods as $m) {
+        if (!in_array($m, $sorted, true)) {
+            $sorted[] = $m;
+        }
+    }
+    $payment_methods = $sorted;
+}
+
 // Check for PayPal
 $has_paypal = in_array('PayPal', $payment_methods);
 $paypal_client_id = '';
@@ -108,9 +125,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     'hasPayPal' => $has_paypal,
     'paypalClientId' => $paypal_client_id,
     'paypalMode' => $paypal_mode,
-    'isRecurring' => (function_exists('WPDMPP') && isset(WPDMPP()->cart)
-        && method_exists(WPDMPP()->cart, 'isRecurring')
-        && WPDMPP()->cart->isRecurring()),
+    'isRecurring' => \WPDMPP\Cart\CartService::instance()->isRecurring(),
     'requirePrivacy' => $require_privacy,
     'strings' => [
         'processing' => __('Processing...', 'wpdm-premium-packages'),

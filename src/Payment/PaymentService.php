@@ -29,6 +29,13 @@ class PaymentService {
     private array $gatewayClasses = [];
 
     /**
+     * Whether external gateway filters have been applied
+     *
+     * @var bool
+     */
+    private bool $filtersApplied = false;
+
+    /**
      * Singleton instance
      *
      * @var PaymentService|null
@@ -58,15 +65,25 @@ class PaymentService {
      * Register default payment gateways
      */
     private function registerDefaultGateways(): void {
-        // Register built-in gateways
         $this->gatewayClasses = [
             'paypal' => Gateways\PayPalGateway::class,
             'cash' => Gateways\CashGateway::class,
             'cheque' => Gateways\ChequeGateway::class,
             'testpay' => Gateways\TestPayGateway::class,
         ];
+    }
 
-        // Allow extensions to register additional gateways
+    /**
+     * Apply external gateway filters (deferred until first access)
+     *
+     * This is deferred because add-on plugins (e.g. wpdmpp-stripe) may not
+     * be loaded yet when PaymentService is first instantiated.
+     */
+    private function applyGatewayFilters(): void {
+        if ($this->filtersApplied) {
+            return;
+        }
+        $this->filtersApplied = true;
         $this->gatewayClasses = apply_filters('wpdmpp_payment_gateways', $this->gatewayClasses);
     }
 
@@ -87,6 +104,7 @@ class PaymentService {
      * @return PaymentGatewayInterface|null
      */
     public function getGateway(string $id): ?PaymentGatewayInterface {
+        $this->applyGatewayFilters();
         $id = strtolower($id); // Normalize to lowercase
 
         // Return cached instance
@@ -113,6 +131,7 @@ class PaymentService {
      * @return array<string, PaymentGatewayInterface>
      */
     public function getGateways(bool $enabledOnly = false): array {
+        $this->applyGatewayFilters();
         // Instantiate all gateways
         foreach ($this->gatewayClasses as $id => $className) {
             if (!isset($this->gateways[$id]) && class_exists($className)) {
@@ -283,11 +302,17 @@ class PaymentService {
     }
 
     /**
-     * Register webhook listener and payNow AJAX handler
+     * Register webhook listener and AJAX handlers
      */
     public function register(): void {
         add_action('init', [$this, 'webHookListener']);
         add_action('wp_ajax_wpdmpp_payment_intent', [$this, 'payNow']);
+
+        // Register gateway-specific AJAX handlers
+        $paypal = $this->getGateway('paypal');
+        if ($paypal && method_exists($paypal, 'registerWebhookAjax')) {
+            $paypal->registerWebhookAjax();
+        }
     }
 
     /**

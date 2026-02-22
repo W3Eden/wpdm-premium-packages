@@ -20,7 +20,16 @@ global $payment_methods;
     <?php
     $settings           = maybe_unserialize(get_option('_wpdmpp_settings'));
     $payment_methods    = apply_filters('payment_method', $payment_methods);
-    $payment_methods    = isset($settings['pmorders']) && count($settings['pmorders']) == count($payment_methods) ? $settings['pmorders'] : $payment_methods;
+    if (!empty($settings['pmorders']) && is_array($settings['pmorders'])) {
+        $sorted = [];
+        foreach ($settings['pmorders'] as $pm) {
+            if (in_array($pm, $payment_methods, true)) $sorted[] = $pm;
+        }
+        foreach ($payment_methods as $pm) {
+            if (!in_array($pm, $sorted, true)) $sorted[] = $pm;
+        }
+        $payment_methods = $sorted;
+    }
     $index = 0;
     foreach ($payment_methods as $payment_method) {
 

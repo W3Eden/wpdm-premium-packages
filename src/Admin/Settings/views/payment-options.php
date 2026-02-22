@@ -3,13 +3,22 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 global $payment_methods;
 $payment_methods = apply_filters('payment_method', $payment_methods);
-$xpayment_methods = $payment_methods;
-$payment_methods = count(get_wpdmpp_option('pmorders', array())) == count($payment_methods) ? get_wpdmpp_option('pmorders') : $payment_methods;
-$new_pgs = array_diff($xpayment_methods, $payment_methods);
-if(is_array($new_pgs) && count($new_pgs) > 0){
-    foreach ($new_pgs as $new_pg){
-        $payment_methods[] = $new_pg;
+$saved_order = get_wpdmpp_option('pmorders', []);
+if (!empty($saved_order) && is_array($saved_order)) {
+    // Build sorted list from saved order, keeping only currently registered methods
+    $sorted = [];
+    foreach ($saved_order as $pm) {
+        if (in_array($pm, $payment_methods, true)) {
+            $sorted[] = $pm;
+        }
     }
+    // Append any new methods not in saved order
+    foreach ($payment_methods as $pm) {
+        if (!in_array($pm, $sorted, true)) {
+            $sorted[] = $pm;
+        }
+    }
+    $payment_methods = $sorted;
 }
 $settings['currency_position'] = isset($settings['currency_position']) ? $settings['currency_position'] : 'before';
 ?>
