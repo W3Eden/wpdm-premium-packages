@@ -622,13 +622,59 @@ class OrderService {
     /**
      * Add a note to an order
      *
+     * Stores the note directly in the order_notes DB column under messages[$timestamp].
+     *
      * @param string $orderId Order ID
      * @param string $note    Note content
-     * @param string $author  Note author
-     * @return bool
+     * @param array  $options {
+     *     Optional. Note options.
+     *     @type array  $files    Attached filenames.
+     *     @type bool   $admin    Send copy to admin.
+     *     @type bool   $seller   Send copy to seller.
+     *     @type bool   $customer Send copy to customer.
+     *     @type string $author   Author display name (defaults to current user).
+     * }
+     * @return array|false The stored note data on success, false on failure
      */
-    public function addNote(string $orderId, string $note, string $author = ''): bool {
-        return $this->repository->addNote($orderId, $note, $author);
+    public function addNote(string $orderId, string $note, array $options = []) {
+        global $wpdb;
+
+        $data = ['note' => $note];
+
+        if (!empty($options['files']))    $data['file']     = $options['files'];
+        if (!empty($options['admin']))    $data['admin']    = 1;
+        if (!empty($options['seller']))   $data['seller']   = 1;
+        if (!empty($options['customer'])) $data['customer'] = 1;
+
+        $data['by'] = !empty($options['author'])
+            ? $options['author']
+            : wp_get_current_user()->display_name;
+        $data['uid'] = get_current_user_id();
+
+        $time = time();
+        $data['date'] = $time;
+
+        // Read existing order_notes
+        $order_row = $wpdb->get_row($wpdb->prepare(
+            "SELECT order_notes FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s", $orderId
+        ));
+        $meta = $order_row ? maybe_unserialize($order_row->order_notes) : [];
+        if (!is_array($meta)) $meta = [];
+
+        $meta['messages'][$time] = $data;
+
+        $result = $wpdb->update(
+            $wpdb->prefix . 'ahm_orders',
+            ['order_notes' => maybe_serialize($meta)],
+            ['order_id' => $orderId]
+        );
+
+        if ($result === false) {
+            return false;
+        }
+
+        $data['time'] = $time;
+        return $data;
     }
 
     /**

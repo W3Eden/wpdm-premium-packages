@@ -323,6 +323,13 @@ class Order implements \Countable, \IteratorAggregate {
         $order->ip = $row['IP'] ?? '';
         $order->ipn = $row['ipn'] ?? '';
 
+        // Handle serialized order notes
+        $notes = $row['order_notes'] ?? '';
+        if (is_string($notes)) {
+            $notes = maybe_unserialize($notes);
+        }
+        $order->notes = is_array($notes) ? $notes : [];
+
         // Handle serialized meta data
         $metaData = $row['meta_data'] ?? '';
         if (is_string($metaData)) {

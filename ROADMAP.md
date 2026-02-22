@@ -1,8 +1,8 @@
 # WPDM Premium Packages - Development Roadmap
 
 > **Current Version:** 6.2.0 → 7.0.0
-> **Last Updated:** February 9, 2026
-> **Status:** Active Development (Admin modules standalone, Legacy cleanup ~85% complete)
+> **Last Updated:** February 20, 2026
+> **Status:** Active Development (Admin modules standalone, Legacy cleanup ~85% complete, Frontend dashboard redesign in progress)
 
 ---
 
@@ -166,6 +166,28 @@ WPDM Premium Packages is a mature e-commerce solution for selling digital produc
 - [ ] PDF invoice generation
 
 ### 3.4 Customer Dashboard Redesign
+- [x] **Orders List Template Redesign** ✅ (Feb 2026 - `templates/partials/user-orders-list.php`)
+  - [x] Modern card-based layout with BEM naming (`wpdmpp-ol__*`)
+  - [x] Filter tabs by order status (All, Completed, Processing, Expired, Cancelled)
+  - [x] Status badges with color-coded indicators
+  - [x] Responsive design with mobile breakpoints
+  - [x] Inline SVG icons via `\WPDMPP\UI\Icons` class (no Font Awesome dependency)
+- [x] **Order Details Template Redesign** ✅ (Feb 2026 - `templates/partials/user-order-details.php`)
+  - [x] 3 summary cards with colored icon circles (Status, Date, Payment Method)
+  - [x] Status-aware icon colors (green=completed, yellow=processing, blue=expired, red=cancelled/refunded)
+  - [x] Financial totals integrated inside items table (not separate floating box)
+  - [x] Conditional coupon/tax rows (only show when > 0)
+  - [x] 3-card subscription grid (Auto Renew, Next Renew Date, Renew Cycle) with action button below
+  - [x] Inline SVG icons via `\WPDMPP\UI\Icons` class
+- [x] **Dashboard Stylesheet** ✅ (Feb 2026 - `assets/css/wpdmpp-dashboard.css`, 1244 lines)
+  - [x] CSS custom properties with WPDM global variable fallbacks (`--o-primary: var(--color-primary, #6366f1)`)
+  - [x] Dark mode support via `.wpdmpp-dark` class + `prefers-color-scheme: dark`
+  - [x] Responsive breakpoints at 640px and 480px
+- [x] **UI Icons System** ✅ (Feb 2026 - `src/UI/Icons.php`, 227 lines)
+  - [x] Centralized Lucide SVG icon helper (`\WPDMPP\UI\Icons::get()`)
+  - [x] 50+ icons: trash, edit, search, check, calendar, credit-card, download, etc.
+  - [x] Configurable size, stroke width, CSS class
+  - [x] No external icon library dependency
 - [ ] Modern Vue.js-based dashboard (like WP Outreach)
 - [ ] Quick reorder functionality
 - [ ] Download history with version tracking

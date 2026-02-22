@@ -933,19 +933,6 @@ $countries = $wpdb->get_results("select * from {$wpdb->prefix}ahm_country order 
                 ?>
             </div>
 
-            <div class="wpdmpp-form-group">
-                <label class="wpdmpp-form-group__label"><?php _e('Checkout Layout', 'wpdm-premium-packages'); ?></label>
-                <div class="wpdmpp-radio-group">
-                    <label>
-                        <input type="radio" name="_wpdmpp_settings[checkout_page_style]" value="" <?php checked(get_wpdmpp_option('checkout_page_style'), ''); ?>>
-                        <?php _e('Single Column', 'wpdm-premium-packages'); ?>
-                    </label>
-                    <label>
-                        <input type="radio" name="_wpdmpp_settings[checkout_page_style]" value="-2col" <?php checked(get_wpdmpp_option('checkout_page_style'), '-2col'); ?>>
-                        <?php _e('2 Columns Extended', 'wpdm-premium-packages'); ?>
-                    </label>
-                </div>
-            </div>
 
             <div class="wpdmpp-form-group">
                 <label class="wpdmpp-form-group__label"><?php _e('Orders Page', 'wpdm-premium-packages'); ?></label>

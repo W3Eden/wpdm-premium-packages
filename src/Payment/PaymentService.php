@@ -467,7 +467,7 @@ class PaymentService {
             $billing['email'] = isset($billing['email']) ? $billing['email'] : $current_user->user_email;
         }
 
-        $checkout_page = get_wpdmpp_option('checkout_page_style', '-2col', 'username');
+        $checkout_page = '-2col';
         if ($billing_required) {
             include \WPDM\__\Template::locate("checkout-cart{$checkout_page}/checkout-billing-info.php", WPDMPP_BASE_DIR . 'includes/libs/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK);
         } else {

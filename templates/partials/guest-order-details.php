@@ -222,7 +222,7 @@ SPEC;
                 $vdlink_expired = sprintf(__("If you want to get continuous support and update for another %d days", "wpdm-premium-packages"), $wpdmpp_settings['order_validity_period']);
                 $pnow = __("Pay Now", "wpdm-premium-packages");
                 $pnow_expired = __("Renew Now", "wpdm-premium-packages");
-                $cart_discount_formatted = number_format($order->getDiscount(), 2, ".", "");
+                $cart_discount_formatted = number_format($order->getTotalDiscount(), 2, ".", "");
                 $order_total_formatted = number_format($order->getTotal(), 2, ".", "");
 
                 ?>

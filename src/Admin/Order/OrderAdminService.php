@@ -455,56 +455,55 @@ class OrderAdminService
     }
 
     /**
-     * Add order note
+     * Add order note (admin AJAX handler)
      */
     public function addNote(): void
     {
         __::isAuthentic('wpdmppasyncrequest', WPDM_PUB_NONCE, 'read');
-        global $wpdb;
+
         $id = sanitize_text_field($_REQUEST['order_id']);
         $note = wp_kses($_REQUEST['note'], array('strong' => array(), 'b' => array(), 'br' => array(), 'p' => array(), 'hr' => array(), 'a' => array('href' => array(), 'title' => array())));
         $note = wpdm_escs($note);
-        $data = array('note' => $note);
-        if (isset($_REQUEST['admin'])) $data['admin'] = 1;
-        if (isset($_REQUEST['seller'])) $data['seller'] = 1;
-        if (isset($_REQUEST['customer'])) $data['customer'] = 1;
-        if (isset($_REQUEST['file'])) $data['file'] = wpdm_sanitize_array($_REQUEST['file']);
 
-        $orderService = OrderService::instance();
-        $notes = $orderService->getMeta($id, '__notes') ?: [];
-        $data['date'] = time();
-        $data['author'] = wp_get_current_user()->display_name;
-        $notes[] = $data;
-        $noteStored = $orderService->updateMeta($id, '__notes', $notes);
+        $options = [];
+        if (isset($_REQUEST['admin']))    $options['admin']    = true;
+        if (isset($_REQUEST['seller']))   $options['seller']   = true;
+        if (isset($_REQUEST['customer'])) $options['customer'] = true;
+        if (isset($_REQUEST['file']))     $options['files']    = wpdm_sanitize_array($_REQUEST['file']);
 
-        if ($noteStored) {
+        $data = OrderService::instance()->addNote($id, $note, $options);
 
-            $copy = array();
-            if (isset($data['admin'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Admin &nbsp; ';
-            if (isset($data['seller'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Seller &nbsp; ';
-            if (isset($data['customer'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Customer &nbsp; ';
-            $copy = implode("", $copy);
-            ?>
-
-            <div class="panel panel-default card mb-3">
-                <div class="panel-body card-body">
-                    <?php $note = wpautop(strip_tags(stripcslashes($data['note']), "<a><strong><b><img>"));
-                    echo preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a target="_blank" href="\1">\1</a>', $note); ?>
-                </div>
-                <?php if (isset($_REQUEST['file'])) { ?>
-                    <div class="panel-footer card-footer text-right">
-                        <?php foreach ($_REQUEST['file'] as $file) { ?>
-                            <a href="#" style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 14); ?> <?php echo esc_attr($file); ?></a> &nbsp;
-                        <?php } ?>
-                    </div>
-                <?php } ?>
-                <div class="panel-footer card-footer text-right"><small><em><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo date(get_option('date_format') . " h:i", time()); ?></em></small>
-                    <div class="pull-left"><small><em><?php if ($copy != '') echo "Copy sent to " . $copy; ?></em></small></div>
-                </div>
-            </div>
-        <?php } else {
+        if ($data === false) {
             echo "error";
+            return;
         }
+
+        $time = $data['time'];
+
+        // Admin Bootstrap markup
+        $copy = array();
+        if (isset($data['admin'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Admin &nbsp; ';
+        if (isset($data['seller'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Seller &nbsp; ';
+        if (isset($data['customer'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Customer &nbsp; ';
+        $copy = implode("", $copy);
+        ?>
+        <div class="panel panel-default card mb-3">
+            <div class="panel-body card-body">
+                <?php $noteHtml = wpautop(strip_tags(stripcslashes($data['note']), "<a><strong><b><img>"));
+                echo preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a target="_blank" href="\1">\1</a>', $noteHtml); ?>
+            </div>
+            <?php if (isset($data['file']) && is_array($data['file'])) { ?>
+                <div class="panel-footer card-footer text-right">
+                    <?php foreach ($data['file'] as $file) { ?>
+                        <a href="#" style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 14); ?> <?php echo esc_attr($file); ?></a> &nbsp;
+                    <?php } ?>
+                </div>
+            <?php } ?>
+            <div class="panel-footer card-footer text-right"><small><em><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo date(get_option('date_format') . " h:i", $time); ?></em></small>
+                <div class="pull-left"><small><em><?php if ($copy != '') echo "Copy sent to " . $copy; ?></em></small></div>
+            </div>
+        </div>
+        <?php
     }
 
     /**

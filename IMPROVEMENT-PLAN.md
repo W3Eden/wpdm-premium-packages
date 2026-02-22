@@ -2,8 +2,8 @@
 
 **Version:** 6.2.0 → 7.0.0
 **Created:** 2026-01-15
-**Last Updated:** 2026-02-09
-**Status:** Phase 4 In Progress (Admin modules + GatewayFormBuilder + Legacy cleanup ~85% complete)
+**Last Updated:** 2026-02-20
+**Status:** Phase 4 Complete, Phase 4.6 Frontend Dashboard Redesign In Progress
 
 ---
 
@@ -770,6 +770,51 @@ class RestApi {
 - [x] Updated `view-order.php` — 5 JS AJAX calls changed from `wpdmpp_async_request` to direct action hooks
 - [x] Updated `order-notes.php` (admin + frontend) — form action changed to `wpdmpp_add_order_note`
 - [x] All new services registered in `Plugin.php::initAdminServices()` via `register()` pattern
+
+### 4.6 Frontend Dashboard Redesign ✅ IN PROGRESS (Feb 2026)
+
+**Goal:** Modernize the customer-facing order management pages with a clean, icon-driven design using BEM CSS naming, inline SVG icons, and CSS custom properties with dark mode support.
+
+**New files created:**
+
+| File | Lines | Purpose |
+|------|-------|---------|
+| `src/UI/Icons.php` | 227 | Centralized Lucide SVG icon helper (`\WPDMPP\UI\Icons::get()`) |
+| `assets/css/wpdmpp-dashboard.css` | 1244 | Combined stylesheet for orders list + order details pages |
+
+**Templates redesigned:**
+
+| Template | Lines | Key Changes |
+|----------|-------|-------------|
+| `templates/partials/user-orders-list.php` | 342 | Card-based order list with filter tabs, status badges, BEM naming (`wpdmpp-ol__*`) |
+| `templates/partials/user-order-details.php` | 653 | 3 summary cards with colored icon circles, integrated financial totals, 3-card subscription grid, BEM naming (`wpdmpp-od__*`) |
+
+**UI Icon System (`src/UI/Icons.php`):**
+- Namespace: `WPDMPP\UI`
+- 50+ Lucide SVG icons (trash, edit, search, check, calendar, credit-card, download, etc.)
+- Usage: `\WPDMPP\UI\Icons::get('calendar', 18)` → returns inline SVG string
+- Configurable: size, stroke width, CSS class
+- No external icon library dependency (no Font Awesome needed on frontend)
+
+**CSS Architecture (`assets/css/wpdmpp-dashboard.css`):**
+- CSS custom properties with WPDM global variable fallbacks:
+  ```css
+  --o-primary: var(--color-primary, #6366f1);
+  --o-success: var(--color-success, #10b981);
+  --o-warning: #f59e0b;
+  --o-danger: #ef4444;
+  ```
+- Dark mode via `.wpdmpp-dark` class + `prefers-color-scheme: dark` media query
+- BEM naming for both pages: `.wpdmpp-ol__*` (orders list) and `.wpdmpp-od__*` (order details)
+- Responsive breakpoints at 640px and 480px
+- Enqueued at `wpdm-premium-packages.php:467`
+
+**Order Details Design Decisions:**
+- 3 summary cards (not 4) — Total moved into financial totals section
+- Icon circles with status-aware colors: green=completed, yellow=processing, blue=expired, red=cancelled/refunded
+- Financial totals integrated at bottom of items table (not floating separate box)
+- Coupon discount and tax rows only shown when value > 0
+- Subscription section: 3 equal cards in grid + action button below (not inline with data)
 
 ---
 

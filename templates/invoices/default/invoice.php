@@ -103,7 +103,7 @@ $vat_label          = __('Tax', 'wpdm-premium-packages');
 
 $ordertotal         = number_format($order->getTotal(), 2);
 $unit_prices        = [];
-$cart_discount      = number_format($order->getDiscount(), 2);
+$cart_discount      = number_format($order->getTotalDiscount(), 2);
 $tax                = number_format($order->getTax(), 2);
 
 $item_table         = <<<OTH

@@ -33,6 +33,18 @@ $dark_class   = $color_scheme === 'dark' ? ' wpdmpp-dark' : '';
 $wpdmpp_settings['order_validity_period'] = (int)($wpdmpp_settings['order_validity_period'] ?? 0) > 0 ? (int)$wpdmpp_settings['order_validity_period'] : 365;
 $usermeta = maybe_unserialize(get_user_meta($current_user->ID, 'user_billing_shipping', true));
 if(is_array($usermeta)) extract($usermeta);
+
+// Subscription data (computed early for header buttons)
+$has_auto_renew = isset($wpdmpp_settings['auto_renew']) && $wpdmpp_settings['auto_renew'] == 1;
+$auto_renew_active = false;
+$renew_count = 0;
+if ($has_auto_renew) {
+    $auto_renew_active = (int)$order->getAutoRenew() === 1;
+    $renew_count = (int) $wpdb->get_var( $wpdb->prepare(
+        "SELECT COUNT(ID) FROM {$wpdb->prefix}ahm_order_renews WHERE order_id = %s",
+        $order_id
+    ) );
+}
 ?>
 
 <div class="wpdmpp-order-detail<?php echo $dark_class; ?>" id="wpdmpp-od-root"<?php if ($color_scheme === 'system') echo ' data-cs="system"'; ?>>
@@ -69,75 +81,75 @@ if(is_array($usermeta)) extract($usermeta);
         <span class="wpdmpp-status wpdmpp-status--<?php echo esc_attr($status_key); ?>"><?php echo esc_html($order_status); ?></span>
     </div>
     <div class="wpdmpp-od__actions">
-        <button id="od-fullwidth-view" class="wpdmpp-btn wpdmpp-btn--sm" title="<?php esc_attr_e('Toggle Full-Width', 'wpdm-premium-packages'); ?>"><?php echo \WPDMPP\UI\Icons::get('expand', 14); ?></button>
         <?php if ( $is_completed ) : ?>
             <button type="button" class="wpdmpp-btn wpdmpp-btn--sm" onclick="WPDM.popupWindow('<?php echo esc_js(home_url("/?id={$order_id}&wpdminvoice=1")); ?>', 'Invoice', 800, 810)">
                 <?php echo \WPDMPP\UI\Icons::get('file-text', 14); ?> <?php _e('Invoice', 'wpdm-premium-packages'); ?>
             </button>
+        <?php endif; ?>
+        <?php if ($has_auto_renew && $is_completed) : ?>
+            <?php if ($auto_renew_active) : ?>
+                <button id="btn-cansub" class="wpdmpp-btn wpdmpp-btn--danger wpdmpp-btn--sm"><?php _e('Cancel Subscription', 'wpdm-premium-packages'); ?></button>
+            <?php else : ?>
+                <button id="btn-actsub" class="wpdmpp-btn wpdmpp-btn--sm"><?php _e('Activate', 'wpdm-premium-packages'); ?></button>
+            <?php endif; ?>
         <?php endif; ?>
         <?php echo $extbtns; ?>
     </div>
 </div>
 
 <?php // ── Summary Cards ── ?>
+<?php
+$status_icon_map = [
+    'completed'  => 'check-circle',
+    'processing' => 'clock',
+    'expired'    => 'times-circle',
+    'cancelled'  => 'close',
+    'refunded'   => 'redo',
+];
+$status_icon = $status_icon_map[$status_key] ?? 'circle-dot';
+?>
 <div class="wpdmpp-od__summary">
     <div class="wpdmpp-od__card">
-        <div class="wpdmpp-od__card-label"><?php _e('Status', 'wpdm-premium-packages'); ?></div>
-        <div class="wpdmpp-od__card-value">
-            <span class="wpdmpp-status wpdmpp-status--<?php echo esc_attr($status_key); ?>"><?php echo esc_html($order_status); ?></span>
+        <div class="wpdmpp-od__card-icon wpdmpp-od__card-icon--<?php echo esc_attr($status_key); ?>"><?php echo \WPDMPP\UI\Icons::get($status_icon, 18); ?></div>
+        <div class="wpdmpp-od__card-body">
+            <div class="wpdmpp-od__card-label"><?php _e('Order Status', 'wpdm-premium-packages'); ?></div>
+            <div class="wpdmpp-od__card-value"><?php echo esc_html($order_status); ?></div>
         </div>
     </div>
     <div class="wpdmpp-od__card">
-        <div class="wpdmpp-od__card-label"><?php _e('Order Date', 'wpdm-premium-packages'); ?></div>
-        <div class="wpdmpp-od__card-value"><?php echo wp_date(get_option('date_format'), $order->getDate()); ?></div>
+        <div class="wpdmpp-od__card-icon"><?php echo \WPDMPP\UI\Icons::get('calendar', 18); ?></div>
+        <div class="wpdmpp-od__card-body">
+            <div class="wpdmpp-od__card-label"><?php _e('Order Date', 'wpdm-premium-packages'); ?></div>
+            <div class="wpdmpp-od__card-value"><?php echo wp_date(get_option('date_format'), $order->getDate()); ?></div>
+        </div>
     </div>
     <div class="wpdmpp-od__card">
-        <div class="wpdmpp-od__card-label"><?php _e('Payment Method', 'wpdm-premium-packages'); ?></div>
-        <div class="wpdmpp-od__card-value"><?php echo esc_html(WPDMPP()->payment->getGatewayTitle($order->getPaymentMethod())); ?></div>
-    </div>
-    <div class="wpdmpp-od__card">
-        <div class="wpdmpp-od__card-label"><?php _e('Total', 'wpdm-premium-packages'); ?></div>
-        <div class="wpdmpp-od__card-value" style="font-variant-numeric:tabular-nums"><?php echo wpdmpp_price_format($order->getTotal(), $currency_sign); ?></div>
+        <div class="wpdmpp-od__card-icon"><?php echo \WPDMPP\UI\Icons::get('credit-card', 18); ?></div>
+        <div class="wpdmpp-od__card-body">
+            <div class="wpdmpp-od__card-label"><?php _e('Payment Method', 'wpdm-premium-packages'); ?></div>
+            <div class="wpdmpp-od__card-value"><?php echo esc_html(WPDMPP()->payment->getGatewayTitle($order->getPaymentMethod())); ?></div>
+        </div>
     </div>
 </div>
 
 <?php // ── Subscription Info ── ?>
-<?php if(isset($wpdmpp_settings['auto_renew']) && $wpdmpp_settings['auto_renew'] == 1) :
-    $auto_renew_active = (int)$order->getAutoRenew() === 1;
-    $renew_count = (int) $wpdb->get_var( $wpdb->prepare(
-        "SELECT COUNT(ID) FROM {$wpdb->prefix}ahm_order_renews WHERE order_id = %s",
-        $order_id
-    ) );
-?>
+<?php if($has_auto_renew) : ?>
 <div class="wpdmpp-od__subscription">
-    <div class="wpdmpp-od__sub-item">
+    <div class="wpdmpp-od__sub-card">
         <div class="wpdmpp-od__sub-label"><?php _e('Auto Renew', 'wpdm-premium-packages'); ?></div>
         <div class="wpdmpp-od__sub-value">
             <span id="wpdmpp-csstatus" class="wpdmpp-renew-badge <?php echo $auto_renew_active ? 'wpdmpp-renew-badge--active' : 'wpdmpp-renew-badge--inactive'; ?>">
-                <?php echo \WPDMPP\UI\Icons::get($auto_renew_active ? 'sync' : 'toggle-off', 12); ?>
                 <?php echo $auto_renew_active ? __('Active', 'wpdm-premium-packages') : __('Inactive', 'wpdm-premium-packages'); ?>
             </span>
         </div>
     </div>
-    <div class="wpdmpp-od__sub-item">
-        <div class="wpdmpp-od__sub-label"><?php echo $auto_renew_active ? __('Next Renew', 'wpdm-premium-packages') : __('Expiry', 'wpdm-premium-packages'); ?></div>
+    <div class="wpdmpp-od__sub-card">
+        <div class="wpdmpp-od__sub-label"><?php echo $auto_renew_active ? __('Next Renew Date', 'wpdm-premium-packages') : __('Expiry Date', 'wpdm-premium-packages'); ?></div>
         <div class="wpdmpp-od__sub-value"><?php echo wp_date(get_option('date_format'), $order->getExpireDate()); ?></div>
     </div>
-    <div class="wpdmpp-od__sub-item">
+    <div class="wpdmpp-od__sub-card">
         <div class="wpdmpp-od__sub-label"><?php _e('Renew Cycle', 'wpdm-premium-packages'); ?></div>
         <div class="wpdmpp-od__sub-value"><?php echo $renew_count; ?></div>
-    </div>
-    <div class="wpdmpp-od__sub-item">
-        <div class="wpdmpp-od__sub-label">&nbsp;</div>
-        <div class="wpdmpp-od__sub-value">
-            <?php if($is_completed): ?>
-                <?php if($auto_renew_active): ?>
-                    <button id="btn-cansub" class="wpdmpp-btn wpdmpp-btn--danger wpdmpp-btn--sm"><?php _e('Cancel Subscription', 'wpdm-premium-packages'); ?></button>
-                <?php else: ?>
-                    <button id="btn-actsub" class="wpdmpp-btn wpdmpp-btn--sm"><?php _e('Activate', 'wpdm-premium-packages'); ?></button>
-                <?php endif; ?>
-            <?php endif; ?>
-        </div>
     </div>
 </div>
 <?php endif; ?>
@@ -147,18 +159,11 @@ if(is_array($usermeta)) extract($usermeta);
     <h3 class="wpdmpp-od__section-title"><?php echo \WPDMPP\UI\Icons::get('shopping-bag', 18); ?> <?php _e("Order Items", "wpdm-premium-packages"); ?></h3>
     <div class="wpdmpp-od__items-wrap">
 
-        <?php // Grid header
-        $has_discount_class = ($coupon_discount > 0 || $role_discount > 0) ? ' has-discount' : '';
-        $has_download_class = $is_completed ? ' has-download' : '';
-        ?>
-        <div class="wpdmpp-od__items-head<?php echo $has_discount_class . $has_download_class; ?>">
+        <div class="wpdmpp-od__items-head<?php echo $is_completed ? ' has-download' : ''; ?>">
             <div><?php _e("Product", "wpdm-premium-packages"); ?></div>
-            <div style="text-align:center"><?php _e("Qty", "wpdm-premium-packages"); ?></div>
-            <div class="wpdmpp-od__col-right"><?php _e("Price", "wpdm-premium-packages"); ?></div>
-            <?php if($coupon_discount > 0 || $role_discount > 0): ?>
-                <div class="wpdmpp-od__col-right"><?php _e("Discount", "wpdm-premium-packages"); ?></div>
-            <?php endif; ?>
-            <div class="wpdmpp-od__col-right"><?php _e("Total", "wpdm-premium-packages"); ?></div>
+            <div><?php _e("Price", "wpdm-premium-packages"); ?></div>
+            <div><?php _e("License", "wpdm-premium-packages"); ?></div>
+            <div><?php _e("Total", "wpdm-premium-packages"); ?></div>
             <?php if($is_completed): ?>
                 <div class="wpdmpp-od__col-right"><?php _e("Download", "wpdm-premium-packages"); ?></div>
             <?php endif; ?>
@@ -175,24 +180,23 @@ if(is_array($usermeta)) extract($usermeta);
 
             $discount_r     = $item['role_discount'];
             $prices         = 0;
-            $variations     = "";
             $discount       = $discount_r;
 
             $itotal         = number_format(((($item['price'] + $prices) * $item['quantity']) - $discount - $item['coupon_discount']), 2, ".", "");
             $total          += $itotal;
             $download_link  = \WPDMPP\WPDMPremiumPackage::customerDownloadURL($item['pid'], $order_id);
-            $licenseurl     = home_url("/?task=getlicensekey&file={$item['pid']}&oid={$order_id}");
 
             $license = maybe_unserialize($item['license']);
-            $license_label = isset($license['info'], $license['info']['name'])
-                ? '<span class="ttip color-purple" title="'.esc_html($license['info']['description']).'">'.sprintf(__("%s License","wpdm-premium-packages"), $license['info']['name']).'</span>'
+
+            $license_label = isset($license, $license['name'])
+                ? esc_html($license['name'])
                 : '';
 
             // License key button
-            $licenseg = "&mdash;";
+            $licenseg = "";
             if (get_post_meta($item['pid'], '__wpdm_enable_license_key', true) == 1 && $is_completed) {
                 $key_icon = \WPDMPP\UI\Icons::get('key', 14);
-                $licenseg = '<a id="lic_'.$item['pid'].'_'.$order_id.'_btn" onclick="return getkey(\''.$item['pid'].'\',\''.$order_id.'\', \'#\'+this.id);" class="wpdmpp-btn wpdmpp-btn--xs wpdmpp-btn--primary" data-placement="top" data-toggle="popover" href="#">'.$key_icon.'</a>';
+                $licenseg = '<a id="lic_'.$item['pid'].'_'.$order_id.'_btn" onclick="return getkey(\''.$item['pid'].'\',\''.$order_id.'\', \'#\'+this.id);" class="wpdmpp-od__license-btn" data-placement="top" data-toggle="popover" href="#">'.$key_icon.'</a>';
             }
 
             // Files
@@ -236,36 +240,28 @@ if(is_array($usermeta)) extract($usermeta);
                 ($file_count > 1 && !(int)get_wpdmpp_option('disable_multi_file_download', 0))
                 || $file_count === 1
             );
+
+            $has_download_class = $is_completed ? ' has-download' : '';
         ?>
 
-        <div class="wpdmpp-od__item<?php echo $has_discount_class . $has_download_class; ?>">
+        <div class="wpdmpp-od__item<?php echo $has_download_class; ?>">
             <div class="wpdmpp-od__item-product">
                 <div class="wpdmpp-od__item-thumb"><?php WPDMPP()->cart->itemThumb($item, true, ['style' => 'width: 40px']) ?></div>
                 <div class="wpdmpp-od__item-info">
                     <div class="wpdmpp-od__item-name"><?php WPDMPP()->cart->itemLink($item) ?></div>
-                    <div class="wpdmpp-od__item-meta">
-                        <?php WPDMPP()->cart->itemInfo($item); ?>
-                        <?php if($license_label): ?> <?php echo $license_label; ?><?php endif; ?>
-                    </div>
-                    <div class="wpdmpp-od__item-license" id="lic_<?php echo $item['pid'].'_'.$order_id; ?>"><?php echo $licenseg; ?></div>
+                    <?php if($license_label): ?>
+                        <div class="wpdmpp-od__item-meta"><?php echo $license_label; ?></div>
+                    <?php elseif($item['quantity'] > 1): ?>
+                        <div class="wpdmpp-od__item-meta"><?php printf(__('Qty: %d', 'wpdm-premium-packages'), $item['quantity']); ?></div>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <div class="wpdmpp-od__item-qty"><?php echo $item['quantity']; ?></div>
             <div class="wpdmpp-od__item-price"><?php echo wpdmpp_price_format($item['price'], $currency_sign, true); ?></div>
 
-            <?php if($coupon_discount > 0 || $role_discount > 0): ?>
-                <div class="wpdmpp-od__item-price">
-                    <?php
-                    $item_discount = floatval($item['coupon_discount']) + floatval($discount);
-                    if($item_discount > 0) {
-                        echo '&minus; ' . wpdmpp_price_format(number_format($item_discount, 2), $currency_sign, true);
-                    } else {
-                        echo '&mdash;';
-                    }
-                    ?>
-                </div>
-            <?php endif; ?>
+            <div class="wpdmpp-od__item-license" id="lic_<?php echo $item['pid'].'_'.$order_id; ?>">
+                <?php echo $licenseg ?: '&mdash;'; ?>
+            </div>
 
             <div class="wpdmpp-od__item-total"><?php echo WPDMPP()->order->itemCost($item, $currency_sign); ?></div>
 
@@ -312,28 +308,29 @@ if(is_array($usermeta)) extract($usermeta);
         <?php endif;
 
         endforeach; ?>
-    </div>
-</div>
 
-<?php // ── Financial Totals ── ?>
-<div class="wpdmpp-od__totals">
-    <div class="wpdmpp-od__totals-inner">
-        <div class="wpdmpp-od__total-row">
-            <span><?php _e("Subtotal", "wpdm-premium-packages"); ?></span>
-            <span><?php echo wpdmpp_price_format($order->getSubtotal(), $currency_sign); ?></span>
-        </div>
-        <div class="wpdmpp-od__total-row">
-            <span><?php _e("Coupon Discount", "wpdm-premium-packages"); ?></span>
-            <span>&minus; <?php echo wpdmpp_price_format($order->getCouponDiscount(), $currency_sign); ?></span>
-        </div>
-        <div class="wpdmpp-od__total-row">
-            <span><?php _e("Tax", "wpdm-premium-packages"); ?></span>
-            <span>+ <?php echo wpdmpp_price_format($order->getTax(), $currency_sign); ?></span>
-        </div>
-        <hr class="wpdmpp-od__total-divider">
-        <div class="wpdmpp-od__total-row wpdmpp-od__total-row--grand">
-            <span><?php _e("Total", "wpdm-premium-packages"); ?></span>
-            <span><?php echo wpdmpp_price_format($order->getTotal(), $currency_sign); ?></span>
+        <?php // ── Financial Totals ── ?>
+        <div class="wpdmpp-od__totals">
+            <div class="wpdmpp-od__total-row">
+                <span><?php _e("Subtotal", "wpdm-premium-packages"); ?></span>
+                <span><?php echo wpdmpp_price_format($order->getSubtotal(), $currency_sign); ?></span>
+            </div>
+            <?php if(floatval($order->getCouponDiscount()) > 0): ?>
+            <div class="wpdmpp-od__total-row">
+                <span><?php _e("Coupon Discount", "wpdm-premium-packages"); ?></span>
+                <span>&minus; <?php echo wpdmpp_price_format($order->getCouponDiscount(), $currency_sign); ?></span>
+            </div>
+            <?php endif; ?>
+            <?php if(floatval($order->getTax()) > 0): ?>
+            <div class="wpdmpp-od__total-row">
+                <span><?php _e("Tax", "wpdm-premium-packages"); ?></span>
+                <span>+ <?php echo wpdmpp_price_format($order->getTax(), $currency_sign); ?></span>
+            </div>
+            <?php endif; ?>
+            <div class="wpdmpp-od__total-row wpdmpp-od__total-row--grand">
+                <span><?php _e("Total", "wpdm-premium-packages"); ?></span>
+                <span><?php echo wpdmpp_price_format($order->getTotal(), $currency_sign); ?></span>
+            </div>
         </div>
     </div>
 </div>
@@ -407,12 +404,19 @@ if(is_array($usermeta)) extract($usermeta);
     <div id="all-notes">
     <?php
     $order_notes = $order->getNotes();
+    $order_uid = (int) $order->getUserId();
     if (isset($order_notes['messages'])) :
         foreach ($order_notes['messages'] as $time => $order_note) :
             $copy = array();
             if (isset($order_note['admin'])) $copy[] = 'Admin';
             if (isset($order_note['seller'])) $copy[] = 'Seller';
             if (isset($order_note['customer'])) $copy[] = 'Customer';
+
+            // Show "Customer" for order owner's notes, "Seller" for admin/seller notes
+            $note_sender = (isset($order_note['uid']) && (int) $order_note['uid'] === $order_uid)
+                || (!isset($order_note['uid']) && isset($order_note['by']) && $order_note['by'] === $current_user->display_name)
+                ? __('Customer', 'wpdm-premium-packages')
+                : __('Seller', 'wpdm-premium-packages');
     ?>
     <div class="wpdmpp-od__note">
         <div class="wpdmpp-od__note-body">
@@ -431,15 +435,12 @@ if(is_array($usermeta)) extract($usermeta);
         <?php endif; ?>
         <div class="wpdmpp-od__note-footer">
             <div class="wpdmpp-od__note-meta">
-                <span class="wpdmpp-od__note-meta-item"><?php echo \WPDMPP\UI\Icons::get('pencil', 12); ?> <?php echo esc_html($order_note['by']); ?></span>
+                <span class="wpdmpp-od__note-meta-item"><?php echo \WPDMPP\UI\Icons::get('pencil', 12); ?> <?php echo esc_html($note_sender); ?></span>
                 <span class="wpdmpp-od__note-meta-item"><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo wp_date(get_option('date_format') . " h:i", $time); ?></span>
+                <?php if (!empty($copy)): ?>
+                <span class="wpdmpp-od__note-meta-item"><?php _e('Sent to:', 'wpdm-premium-packages'); ?> <?php echo esc_html(implode(', ', $copy)); ?></span>
+                <?php endif; ?>
             </div>
-            <?php if (!empty($copy)): ?>
-            <div class="wpdmpp-od__note-copy">
-                <span><?php _e('Sent to:', 'wpdm-premium-packages'); ?></span>
-                <?php echo esc_html(implode(', ', $copy)); ?>
-            </div>
-            <?php endif; ?>
         </div>
     </div>
     <?php endforeach;
@@ -447,26 +448,24 @@ if(is_array($usermeta)) extract($usermeta);
     </div>
 
     <form method="post" id="post-order-note">
-        <?php wp_nonce_field(WPDM_PUB_NONCE, 'wpdmppasyncrequest'); ?>
-        <input type="hidden" name="action" value="wpdmpp_add_order_note"/>
         <input type="hidden" name="order_id" value="<?php echo esc_attr($order_id); ?>"/>
 
         <div class="wpdmpp-od__note-form">
             <textarea required id="order-note" name="note" placeholder="<?php esc_attr_e('Write a note...', 'wpdm-premium-packages'); ?>"></textarea>
 
-            <div class="wpdmpp-od__note-upload" id="wpdm-upload-ui">
-                <div id="wpdm-drag-drop-area">
-                    <button id="wpdm-browse-button" type="button" class="wpdmpp-btn wpdmpp-btn--sm">
-                        <?php echo \WPDMPP\UI\Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager"); ?>
-                    </button>
-                    <div class="progress" id="wmprogressbar">
-                        <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width:0%;line-height:20px;background-color:var(--o-primary,#6366f1)"></div>
-                        <div style="font-size:8px;position:absolute;line-height:20px;height:20px;width:100%;z-index:999;text-align:center;color:#ffffff;letter-spacing:1px">
-                            <?php _e('UPLOADING...', 'download-manager'); ?> <span id="wmloaded">0</span>%
-                        </div>
+            <div class="wpdmpp-od__note-upload" id="wpdmpp-note-upload-ui">
+                <input type="file" id="wpdmpp-note-file-input" style="display:none"
+                       accept="<?php echo esc_attr('.' . str_replace(',', ',.', get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))); ?>" />
+                <label for="wpdmpp-note-file-input" id="wpdmpp-note-browse-btn" class="wpdmpp-btn wpdmpp-btn--sm" style="cursor:pointer;margin:0">
+                    <?php echo \WPDMPP\UI\Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager"); ?>
+                </label>
+                <div class="progress" id="wpdmpp-note-progressbar" style="display:none">
+                    <div id="wpdmpp-note-progress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width:0%;line-height:20px;background-color:var(--o-primary,#6366f1)"></div>
+                    <div style="font-size:8px;position:absolute;line-height:20px;height:20px;width:100%;z-index:999;text-align:center;color:#ffffff;letter-spacing:1px">
+                        <?php _e('UPLOADING...', 'download-manager'); ?> <span id="wpdmpp-note-loaded">0</span>%
                     </div>
                 </div>
-                <div id="filelist" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+                <div id="wpdmpp-note-filelist" style="display:flex;gap:6px;flex-wrap:wrap"></div>
             </div>
 
             <div class="wpdmpp-od__note-footer-bar">
@@ -484,28 +483,21 @@ if(is_array($usermeta)) extract($usermeta);
     </form>
 
     <?php
-    // Plupload configuration
-    $plupload_init = array(
-        'runtimes' => 'html5,silverlight,flash,html4',
-        'browse_button' => 'wpdm-browse-button',
-        'container' => 'wpdm-upload-ui',
-        'drop_element' => 'wpdm-drag-drop-area',
-        'file_data_name' => 'attach_file',
-        'multiple_queues' => false,
+    // File upload configuration (native HTML5)
+    $upload_config = array(
         'url' => admin_url('admin-ajax.php'),
-        'flash_swf_url' => includes_url('js/plupload/plupload.flash.swf'),
-        'silverlight_xap_url' => includes_url('js/plupload/plupload.silverlight.xap'),
-        'filters' => array(array('title' => __('Allowed Files'), 'extensions' => get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))),
-        'multipart' => true,
-        'urlstream_upload' => true,
-        'multipart_params' => array(
+        'params' => array(
             '_ajax_nonce' => wp_create_nonce(NONCE_KEY),
             'action' => 'wpdm_frontend_file_upload',
             'section' => 'wpdm_order_note',
         ),
+        'max_size' => wp_max_upload_size(),
     );
-    $plupload_init['max_file_size'] = wp_max_upload_size() . 'b';
-    $plupload_init = apply_filters('plupload_init', $plupload_init);
+    // REST API config for note submission
+    $rest_config = array(
+        'url' => esc_url_raw(rest_url('wpdmpp/v1/orders/' . $order_id . '/note')),
+        'nonce' => wp_create_nonce('wp_rest'),
+    );
     ?>
 </div>
 <?php endif; ?>
@@ -514,14 +506,6 @@ if(is_array($usermeta)) extract($usermeta);
 
 <script>
 jQuery(function($){
-
-    // Fullwidth toggle
-    var fullwidth = 0;
-    $('body').on('click','#od-fullwidth-view', function(){
-        fullwidth = fullwidth === 0 ? 1 : 0;
-        $('#wpdm-dashboard-sidebar').toggle();
-        $('#wpdm-dashboard-contents').toggleClass('col-md-9 col-md-12');
-    });
 
     // File panel toggle
     $('body').on('click', '.wpdmpp-od__toggle-files', function(){
@@ -565,77 +549,128 @@ jQuery(function($){
     <?php endif; ?>
 
     <?php if((int)get_wpdmpp_option('disable_order_notes', 0) === 0): ?>
-    // Add note AJAX
-    $('#post-order-note').submit(function(){
-        $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::spinner(14); ?> <?php echo esc_js(__('Adding...', 'wpdm-premium-packages')); ?>');
-        $(this).ajaxSubmit({
-            url: '<?php echo admin_url('/admin-ajax.php'); ?>',
-            success: function(res){
-                $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::get('plus-circle', 14); ?> <?php echo esc_js(__('Add Note', 'wpdm-premium-packages')); ?>');
-                $('#filelist').html('');
-                if(res !== 'error'){
-                    $('#all-notes').append(res);
-                    $('#order-note').val('');
-                } else {
-                    WPDM.dialog.error('<?php echo esc_js(__('Error', 'wpdm-premium-packages')); ?>', '<?php echo esc_js(__('Something went wrong. Please try again.', 'wpdm-premium-packages')); ?>');
-                }
+    var uploadConfig = <?php echo json_encode($upload_config); ?>;
+    var restConfig = <?php echo json_encode($rest_config); ?>;
+    var closeIcon = <?php echo json_encode(\WPDMPP\UI\Icons::get('close', 14)); ?>;
+
+    // Show selected file name after the button
+    $('#wpdmpp-note-file-input').on('change', function(){
+        var file = this.files[0];
+        $('#wpdmpp-note-filelist').html('');
+        if(!file) return;
+        if(file.size > uploadConfig.max_size){
+            WPDM.dialog.error('<?php echo esc_js(__('Upload Error', 'wpdm-premium-packages')); ?>', '<?php echo esc_js(__('File exceeds maximum upload size.', 'wpdm-premium-packages')); ?>');
+            this.value = '';
+            return;
+        }
+        var ID = Date.now();
+        $('#wpdmpp-note-filelist').html("<span id='file_" + ID + "' class='atcf'><a href='#' rel='#file_" + ID + "' class='del-file' style='color:var(--o-danger,#ef4444)'>" + closeIcon + "</a> " + file.name + "</span>");
+    });
+
+    // Remove selected file
+    $(document).on('click', '#wpdmpp-note-filelist .del-file', function(e){
+        e.preventDefault();
+        $('#wpdmpp-note-file-input').val('');
+        $(this).closest('.atcf').remove();
+    });
+
+    // Upload file then submit note
+    function uploadFileThenSubmit($form) {
+        var fileInput = document.getElementById('wpdmpp-note-file-input');
+        var file = fileInput && fileInput.files[0];
+
+        if(!file) {
+            submitNote($form);
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('attach_file', file);
+        for(var key in uploadConfig.params){
+            formData.append(key, uploadConfig.params[key]);
+        }
+
+        $('#wpdmpp-note-browse-btn').hide();
+        $('#wpdmpp-note-progressbar').show();
+        $('#wpdmpp-note-progress').css('width', '0%');
+        $('#wpdmpp-note-loaded').html('0');
+
+        var xhr = new XMLHttpRequest();
+        xhr.upload.addEventListener('progress', function(e){
+            if(e.lengthComputable){
+                var pct = Math.round(e.loaded / e.total * 100);
+                $('#wpdmpp-note-progress').css('width', pct + '%');
+                $('#wpdmpp-note-loaded').html(pct);
             }
         });
-        return false;
-    });
-
-    // Plupload init
-    var uploader = new plupload.Uploader(<?php echo json_encode($plupload_init); ?>);
-
-    uploader.bind('Init', function(up){
-        var uploaddiv = $('#wpdm-upload-ui');
-        if(up.features.dragdrop){
-            uploaddiv.addClass('drag-drop');
-            $('#wpdm-drag-drop-area')
-                .bind('dragover.wp-uploader', function(){ uploaddiv.addClass('drag-over'); })
-                .bind('dragleave.wp-uploader, drop.wp-uploader', function(){ uploaddiv.removeClass('drag-over'); });
-        } else {
-            uploaddiv.removeClass('drag-drop');
-            $('#wpdm-drag-drop-area').unbind('.wp-uploader');
-        }
-    });
-
-    uploader.init();
-
-    uploader.bind('Error', function(uploader, error){
-        WPDM.dialog.error('<?php echo esc_js(__('Upload Error', 'wpdm-premium-packages')); ?>', error.message);
-        $('#wmprogressbar').hide();
-        $('#wpdm-browse-button').show();
-    });
-
-    uploader.bind('FilesAdded', function(up, files){
-        $('#wpdm-browse-button').hide();
-        $('#wmprogressbar').show();
-        plupload.each(files, function(file){
-            $('#wmprogress').css('width', file.percent + '%');
-            $('#wmloaded').html(file.percent);
-            jQuery('#filelist').append('<div class="file" id="' + file.id + '"><b>' + file.name + '</b> (<span>' + plupload.formatSize(0) + '</span>/' + plupload.formatSize(file.size) + ')</div>');
+        xhr.addEventListener('load', function(){
+            $('#wpdmpp-note-progressbar').hide();
+            $('#wpdmpp-note-browse-btn').show();
+            if(xhr.status === 200){
+                var parts = xhr.responseText.split('|||');
+                var filename = parts[1] || file.name;
+                $('#wpdmpp-note-filelist').html("<input type='hidden' name='file[]' value='" + filename + "' />");
+                submitNote($form);
+            } else {
+                resetNoteButton();
+                WPDM.dialog.error('<?php echo esc_js(__('Upload Error', 'wpdm-premium-packages')); ?>', '<?php echo esc_js(__('Something went wrong. Please try again.', 'wpdm-premium-packages')); ?>');
+            }
         });
-        up.refresh();
-        up.start();
-    });
+        xhr.addEventListener('error', function(){
+            $('#wpdmpp-note-progressbar').hide();
+            $('#wpdmpp-note-browse-btn').show();
+            resetNoteButton();
+            WPDM.dialog.error('<?php echo esc_js(__('Upload Error', 'wpdm-premium-packages')); ?>', '<?php echo esc_js(__('Something went wrong. Please try again.', 'wpdm-premium-packages')); ?>');
+        });
 
-    uploader.bind('UploadProgress', function(up, file){
-        $('#wmprogress').css('width', file.percent + '%');
-        $('#wmloaded').html(file.percent);
-        jQuery('#' + file.id + ' span').html(plupload.formatSize(parseInt(file.size * file.percent / 100)));
-    });
+        xhr.open('POST', uploadConfig.url, true);
+        xhr.send(formData);
+    }
 
-    uploader.bind('FileUploaded', function(up, file, data){
-        data = data.response.split('|||');
-        $('#wmprogressbar').hide();
-        $('#wpdm-browse-button').show();
-        jQuery('#' + file.id).remove();
-        var d = new Date();
-        var ID = d.getTime();
-        var filename = data[1];
-        var fileinfo = "<span id='file_" + ID + "' class='atcf'><a href='#' rel='#file_" + ID + "' class='del-file' style='color:var(--o-danger,#ef4444)'><?php echo \WPDMPP\UI\Icons::get('close', 14); ?></a> <input type='hidden' name='file[]' value='" + filename + "' />" + filename + "</span>";
-        jQuery('#filelist').prepend(fileinfo);
+    function submitNote($form) {
+        var body = { note: $('#order-note').val() };
+        var files = [];
+        $form.find('input[name="file[]"]').each(function(){ files.push($(this).val()); });
+        if(files.length) body.file = files;
+        if($form.find('input[name="admin"]').is(':checked')) body.admin = true;
+        if($form.find('input[name="seller"]').is(':checked')) body.seller = true;
+        if($form.find('input[name="customer"]').is(':checked')) body.customer = true;
+
+        fetch(restConfig.url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': restConfig.nonce
+            },
+            body: JSON.stringify(body)
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+            resetNoteButton();
+            $('#wpdmpp-note-filelist').html('');
+            $('#wpdmpp-note-file-input').val('');
+            if(res.success && res.data && res.data.html){
+                $('#all-notes').append(res.data.html);
+                $('#order-note').val('');
+            } else {
+                WPDM.dialog.error('<?php echo esc_js(__('Error', 'wpdm-premium-packages')); ?>', res.message || '<?php echo esc_js(__('Something went wrong. Please try again.', 'wpdm-premium-packages')); ?>');
+            }
+        })
+        .catch(function(){
+            resetNoteButton();
+            WPDM.dialog.error('<?php echo esc_js(__('Error', 'wpdm-premium-packages')); ?>', '<?php echo esc_js(__('Something went wrong. Please try again.', 'wpdm-premium-packages')); ?>');
+        });
+    }
+
+    function resetNoteButton() {
+        $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::get('plus-circle', 14); ?> <?php echo esc_js(__('Add Note', 'wpdm-premium-packages')); ?>');
+    }
+
+    // Form submit handler
+    $('#post-order-note').submit(function(){
+        $('#add-note-button').html('<?php echo \WPDMPP\UI\Icons::spinner(14); ?> <?php echo esc_js(__('Adding...', 'wpdm-premium-packages')); ?>');
+        uploadFileThenSubmit($(this));
+        return false;
     });
     <?php endif; ?>
 

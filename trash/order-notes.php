@@ -55,8 +55,7 @@ if((int)get_wpdmpp_option('disable_order_notes', 0) === 0) {
         <input type="hidden" name="action" value="wpdmpp_add_order_note"/>
         <input type="hidden" name="order_id" value="<?php echo $order->getOrderId(); ?>"/>
         <div class="card card-default dashboard-panel mt-3">
-            <textarea required id="order-note" name="note" class="form-control"
-                      style="border: 0;box-shadow: none;min-height: 90px;max-width: 100%;min-width: 100%;padding: 10px"></textarea>
+            <textarea required id="order-note" name="note" class="form-control"></textarea>
 
             <div id="wpdm-upload-ui" class="card-footer image-selector-panel">
                 <div id="filelist" class="pull-right"></div>

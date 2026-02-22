@@ -97,6 +97,42 @@ class OrderEndpoint {
             ],
         ]);
 
+        // POST /orders/{id}/note - Add note to order (user-facing)
+        register_rest_route($namespace, '/orders/(?P<id>[a-zA-Z0-9]+)/note', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'addNote'],
+            'permission_callback' => [$this, 'checkOrderAccess'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'note' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_textarea_field',
+                ],
+                'file' => [
+                    'type' => 'array',
+                    'default' => [],
+                    'items' => ['type' => 'string'],
+                ],
+                'admin' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+                'seller' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+                'customer' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+            ],
+        ]);
+
         // GET /orders/{id}/downloads - Get download links for order
         register_rest_route($namespace, '/orders/(?P<id>[a-zA-Z0-9]+)/downloads', [
             'methods' => \WP_REST_Server::READABLE,
@@ -422,6 +458,82 @@ class OrderEndpoint {
     }
 
     /**
+     * Add note to order (user-facing)
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function addNote(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId = $request->get_param('id');
+        $note = $request->get_param('note');
+        $files = $request->get_param('file') ?: [];
+
+        // Sanitize files array
+        $files = array_map('sanitize_file_name', $files);
+
+        $result = $this->orderService->addNote($orderId, $note, [
+            'files'    => $files,
+            'admin'    => $request->get_param('admin'),
+            'seller'   => $request->get_param('seller'),
+            'customer' => $request->get_param('customer'),
+        ]);
+
+        if ($result === false) {
+            return RestApi::error(__('Failed to add note.', 'wpdm-premium-packages'), 500);
+        }
+
+        $time = $result['time'];
+        $data = $result;
+
+        // Build BEM HTML matching user-order-details.php note markup
+        $copy = [];
+        if (isset($data['admin']))    $copy[] = 'Admin';
+        if (isset($data['seller']))   $copy[] = 'Seller';
+        if (isset($data['customer'])) $copy[] = 'Customer';
+
+        // Determine sender label: "Customer" for order owner, "Seller" for admin/seller
+        $order = $this->orderService->getOrder($orderId);
+        $orderUid = $order ? (int) $order->getUserId() : 0;
+        $noteSender = ((int) ($data['uid'] ?? 0) === $orderUid && $orderUid > 0)
+            ? __('Customer', 'wpdm-premium-packages')
+            : __('Seller', 'wpdm-premium-packages');
+
+        ob_start();
+        ?>
+        <div class="wpdmpp-od__note">
+            <div class="wpdmpp-od__note-body">
+                <?php echo strip_tags(wpautop(stripslashes_deep($data['note'])), "<a><strong><b><img><br><p>"); ?>
+            </div>
+            <?php if (isset($data['file']) && is_array($data['file'])) : ?>
+            <div class="wpdmpp-od__note-attachments">
+                <?php foreach ($data['file'] as $file) :
+                    $aid = \WPDM\__\Crypt::Encrypt($orderId . "|||" . $time . "|||" . $file);
+                ?>
+                    <a href="<?php echo esc_url(home_url("/?oid=" . $orderId . "&_atcdl=" . $aid)); ?>">
+                        <?php echo \WPDMPP\UI\Icons::get('paperclip', 13); ?> <?php echo esc_html($file); ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <div class="wpdmpp-od__note-footer">
+                <div class="wpdmpp-od__note-meta">
+                    <span class="wpdmpp-od__note-meta-item"><?php echo \WPDMPP\UI\Icons::get('pencil', 12); ?> <?php echo esc_html($noteSender); ?></span>
+                    <span class="wpdmpp-od__note-meta-item"><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo wp_date(get_option('date_format') . " h:i", $time); ?></span>
+                    <?php if (!empty($copy)): ?>
+                    <span class="wpdmpp-od__note-meta-item"><?php _e('Sent to:', 'wpdm-premium-packages'); ?> <?php echo esc_html(implode(', ', $copy)); ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <?php
+        $html = ob_get_clean();
+
+        return RestApi::success([
+            'html' => $html,
+        ], __('Note added successfully.', 'wpdm-premium-packages'));
+    }
+
+    /**
      * Admin: Get all orders
      *
      * @param \WP_REST_Request $request
@@ -589,9 +701,9 @@ class OrderEndpoint {
         $orderId = $request->get_param('id');
         $note = $request->get_param('note');
 
-        $result = $this->orderService->addNote($orderId, $note);
+        $result = $this->orderService->addNote($orderId, $note, []);
 
-        if (!$result) {
+        if ($result === false) {
             return RestApi::error(__('Failed to add note.', 'wpdm-premium-packages'), 500);
         }
 

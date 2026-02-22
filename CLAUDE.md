@@ -7,7 +7,7 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 **Version:** 7.0.0+
 **Text Domain:** `wpdm-premium-packages`
 **Admin Capability:** `WPDMPP_ADMIN_CAP`
-**Last Updated:** February 9, 2026
+**Last Updated:** February 20, 2026
 
 ---
 
@@ -111,6 +111,8 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │           ├── CashGateway.php          # Cash/offline payment
 │           ├── ChequeGateway.php        # Cheque payment
 │           └── TestPayGateway.php       # Test/development gateway
+│   └── UI/                              # Frontend UI utilities (Feb 2026)
+│       └── Icons.php                    # Centralized Lucide SVG icon helper (50+ icons)
 │
 ├── includes/                         # Legacy codebase (with bridge to new)
 │   ├── libs/
@@ -143,8 +145,17 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │
 ├── assets/
 │   ├── css/
+│   │   └── wpdmpp-dashboard.css     # Frontend dashboard styles (orders list + order details)
 │   ├── js/
 │   └── images/
+│
+├── templates/
+│   ├── partials/
+│   │   ├── user-orders-list.php     # Orders list page (redesigned Feb 2026)
+│   │   ├── user-order-details.php   # Order details page (redesigned Feb 2026)
+│   │   └── order-notes.php          # Order notes partial
+│   └── checkout-modern/
+│       └── checkout.php             # Single-page AJAX checkout ✅
 │
 └── wpdm-premium-packages.php         # Main plugin file
 ```
@@ -898,6 +909,85 @@ public static function webHookListener($payment_method = '') {
 1. **Verify gateway is enabled** in settings
 2. **Check `isEnabled()` method** returns true
 3. **Register gateway** via `wpdmpp_payment_gateways` filter
+
+---
+
+## Frontend Dashboard (Feb 2026)
+
+### UI Icons System
+
+**File:** `src/UI/Icons.php` (227 lines)
+**Namespace:** `WPDMPP\UI`
+
+Centralized inline SVG icon helper using Lucide icon paths. No external icon library needed on the frontend.
+
+```php
+use WPDMPP\UI\Icons;
+
+// Basic usage — returns SVG string
+echo Icons::get('calendar', 18);        // 18px calendar icon
+echo Icons::get('credit-card', 16);     // 16px credit card icon
+echo Icons::get('check-circle', 24);    // 24px check circle icon
+
+// With custom CSS class
+echo Icons::get('download', 20, 'my-class');
+
+// Available icons (50+): trash, edit, pencil, plus, save, search, close,
+// check, check-circle, times-circle, copy, download, file, calendar,
+// credit-card, shopping-cart, user, settings, clock, redo, circle-dot,
+// chevron-down, chevron-right, arrow-left, eye, eye-off, filter, etc.
+```
+
+### Dashboard Stylesheet
+
+**File:** `assets/css/wpdmpp-dashboard.css` (1244 lines)
+**Enqueued at:** `wpdm-premium-packages.php:467`
+
+Combined CSS for both orders list and order details pages with:
+- CSS custom properties that fall back to WPDM global variables:
+  ```css
+  --o-primary: var(--color-primary, #6366f1);
+  --o-primary-rgb: var(--color-primary-rgb, 99, 102, 241);
+  --o-success: var(--color-success, #10b981);
+  --o-success-rgb: var(--color-success-rgb, 16, 185, 129);
+  ```
+- Dark mode via `.wpdmpp-dark` class + `@media (prefers-color-scheme: dark)`
+- BEM naming: `.wpdmpp-ol__*` (orders list), `.wpdmpp-od__*` (order details)
+- Responsive breakpoints at 640px and 480px
+
+### Orders List Template
+
+**File:** `templates/partials/user-orders-list.php` (342 lines)
+**BEM prefix:** `wpdmpp-ol__`
+
+- Filter tabs: All / Completed / Processing / Expired / Cancelled
+- Card-based order layout with status badge, items list, total
+- Icons via `\WPDMPP\UI\Icons::get()`
+- Overridable via `wpdm_tpl_path()`
+
+### Order Details Template
+
+**File:** `templates/partials/user-order-details.php` (653 lines)
+**BEM prefix:** `wpdmpp-od__`
+
+Key sections:
+1. **Summary Cards** (3 columns): Status (with status-aware icon color), Date, Payment Method — each with colored icon circle
+2. **Subscription Section** (if applicable): 3-card grid (Auto Renew, Next Renew Date, Renew Cycle) with action button below
+3. **Order Items Table**: Product name, license, quantity, price
+4. **Financial Totals** (integrated at bottom of items): Subtotal, Coupon Discount (conditional), Tax (conditional), Grand Total
+5. **Downloads Section**: Download links for purchased items
+6. **Order Notes**: Note submission form and list
+
+**Status icon color mapping:**
+```php
+$status_icon_map = [
+    'completed'  => 'check-circle',  // green
+    'processing' => 'clock',         // yellow
+    'expired'    => 'times-circle',  // blue
+    'cancelled'  => 'close',         // red
+    'refunded'   => 'redo',          // red
+];
+```
 
 ---
 
