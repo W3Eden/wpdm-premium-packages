@@ -106,6 +106,18 @@ $subtotal = wpdmpp_get_cart_subtotal();
 $discount = wpdmpp_get_cart_discount();
 $total = wpdmpp_get_cart_total();
 
+// Detect trial membership in cart
+$checkout_trial_days = 0;
+$checkout_full_price = 0;
+foreach ($cart_items as $_cid => $_citem) {
+    $_cinfo = isset($_citem['info']) ? $_citem['info'] : [];
+    if (!empty($_cinfo['trial_days']) && (int) $_cinfo['trial_days'] > 0) {
+        $checkout_trial_days = (int) $_cinfo['trial_days'];
+        $checkout_full_price = isset($_cinfo['full_price']) ? (float) $_cinfo['full_price'] : 0;
+        break;
+    }
+}
+
 // Enqueue checkout assets (with cache buster for development)
 $asset_version = WPDMPP_VERSION . '.2';
 wp_enqueue_style('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/css/checkout.css', [], $asset_version);
@@ -303,9 +315,16 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                 <!-- Items -->
                 <div class="wpdmpp-checkout__items">
                     <?php foreach ($cart_items as $pid => $item):
-                        if (!$pid || get_post_type($pid) !== 'wpdmpro') continue;
-                        $post = get_post($pid);
-                        if (!$post) continue;
+                        $is_dynamic = (isset($item['product_type']) && $item['product_type'] === 'dynamic') || wpdm_valueof($item, 'type') === 'dynamic';
+
+                        if (!$is_dynamic) {
+                            if (!$pid || get_post_type($pid) !== 'wpdmpro') continue;
+                            $post = get_post($pid);
+                            if (!$post) continue;
+                            $item_name = $post->post_title;
+                        } else {
+                            $item_name = isset($item['product_name']) ? $item['product_name'] : (isset($item['name']) ? $item['name'] : __('Item', 'wpdm-premium-packages'));
+                        }
 
                         $quantity = isset($item['quantity']) ? (int) $item['quantity'] : 1;
                         $price = isset($item['price']) ? (float) $item['price'] : 0;
@@ -314,13 +333,15 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                         $line_total = $unit_price * $quantity;
 
                         // Get thumbnail
-                        $thumbnail_url = get_the_post_thumbnail_url($pid, 'thumbnail');
-                        if (!$thumbnail_url) {
-                            $icon = get_post_meta($pid, '__wpdm_icon', true);
-                            $thumbnail_url = $icon ?: '';
+                        $thumbnail_url = '';
+                        if (!$is_dynamic) {
+                            $thumbnail_url = get_the_post_thumbnail_url($pid, 'thumbnail');
+                            if (!$thumbnail_url) {
+                                $icon = get_post_meta($pid, '__wpdm_icon', true);
+                                $thumbnail_url = $icon ?: '';
+                            }
                         }
                     ?>
-                    <?php $is_dynamic = wpdm_valueof($item, 'type') === 'dynamic'; ?>
                     <div class="wpdmpp-checkout__item" data-product-id="<?php echo esc_attr($pid); ?>">
                         <?php if ($thumbnail_url): ?>
                         <img src="<?php echo esc_url($thumbnail_url); ?>" alt="" class="wpdmpp-checkout__item-image">
@@ -332,8 +353,18 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                         </div>
                         <?php endif; ?>
                         <div class="wpdmpp-checkout__item-info">
-                            <span class="wpdmpp-checkout__item-name"><?php echo esc_html($post->post_title); ?></span>
+                            <span class="wpdmpp-checkout__item-name"><?php echo esc_html($item_name); ?></span>
+                            <?php
+                            // Check for membership trial info
+                            $item_info = isset($item['info']) ? $item['info'] : [];
+                            $is_trial = !empty($item_info['trial_days']) && (int) $item_info['trial_days'] > 0;
+                            $trial_days = $is_trial ? (int) $item_info['trial_days'] : 0;
+
+                            if ($is_trial): ?>
+                            <span class="wpdmpp-checkout__item-trial"><?php printf(esc_html__('%d-day free trial', 'wpdm-premium-packages'), $trial_days); ?></span>
+                            <?php else: ?>
                             <span class="wpdmpp-checkout__item-qty"><?php printf(__('Qty: %d', 'wpdm-premium-packages'), $quantity); ?></span>
+                            <?php endif; ?>
                             <?php
                             $license_label = '';
                             if (!empty($item['license'])) {
@@ -350,7 +381,18 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                             <span class="wpdmpp-checkout__item-license"><?php echo esc_html($license_label); ?></span>
                             <?php endif; ?>
                         </div>
+                        <?php if ($is_trial):
+                            $full_price = isset($item_info['full_price']) ? (float) $item_info['full_price'] : 0;
+                        ?>
+                        <span class="wpdmpp-checkout__item-price wpdmpp-checkout__item-price--trial">
+                            <span style="color:#10b981;font-weight:600;font-size:13px;"><?php esc_html_e('Free', 'wpdm-premium-packages'); ?></span>
+                            <?php if ($full_price > 0): ?>
+                            <span style="font-size:11px;color:#94a3b8;display:block;"><?php echo esc_html(sprintf(__('then %s', 'wpdm-premium-packages'), $currency . number_format($full_price, 2))); ?></span>
+                            <?php endif; ?>
+                        </span>
+                        <?php else: ?>
                         <span class="wpdmpp-checkout__item-price"><?php echo esc_html($currency . number_format($line_total, 2)); ?></span>
+                        <?php endif; ?>
                         <?php if (!$is_dynamic): ?>
                         <button type="button" class="wpdmpp-checkout__item-edit" title="<?php esc_attr_e('Edit', 'wpdm-premium-packages'); ?>">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -382,12 +424,12 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                 </div>
 
                 <?php
-                // Coupon
+                // Coupon (hidden for trial checkouts)
                 $cart_coupon = wpdmpp_get_cart_coupon();
                 $applied_coupon_code = is_array($cart_coupon) && !empty($cart_coupon['code']) ? $cart_coupon['code'] : '';
                 ?>
                 <!-- Coupon Section -->
-                <div class="wpdmpp-checkout__coupon" id="checkout-coupon">
+                <div class="wpdmpp-checkout__coupon" id="checkout-coupon" <?php if ($checkout_trial_days > 0) echo 'style="display:none;"'; ?>>
                     <?php if ($applied_coupon_code): ?>
                     <div class="wpdmpp-checkout__coupon-badge" id="coupon-badge">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -420,6 +462,22 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
 
                 <!-- Totals -->
                 <div class="wpdmpp-checkout__totals">
+                    <?php if ($checkout_trial_days > 0): ?>
+                    <div class="wpdmpp-checkout__total-row">
+                        <span><?php _e('Due today', 'wpdm-premium-packages'); ?></span>
+                        <span id="checkout-subtotal" style="color:#10b981;font-weight:600;"><?php esc_html_e('Free', 'wpdm-premium-packages'); ?></span>
+                    </div>
+                    <?php if ($checkout_full_price > 0): ?>
+                    <div class="wpdmpp-checkout__total-row" style="font-size:13px;color:#64748b;">
+                        <span><?php printf(esc_html__('After %d-day trial', 'wpdm-premium-packages'), $checkout_trial_days); ?></span>
+                        <span><?php echo esc_html($currency . number_format($checkout_full_price, 2)); ?></span>
+                    </div>
+                    <?php endif; ?>
+                    <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--total">
+                        <span><?php _e('Total', 'wpdm-premium-packages'); ?></span>
+                        <span id="checkout-total" style="color:#10b981;font-weight:700;"><?php echo esc_html($currency . '0.00'); ?></span>
+                    </div>
+                    <?php else: ?>
                     <div class="wpdmpp-checkout__total-row">
                         <span><?php _e('Subtotal', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-subtotal"><?php echo esc_html($currency . number_format($subtotal, 2)); ?></span>
@@ -432,6 +490,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                         <span><?php _e('Total', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-total"><?php echo esc_html($currency . number_format($total, 2)); ?></span>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Security Badge -->

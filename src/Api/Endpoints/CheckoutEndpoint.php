@@ -24,6 +24,7 @@ use WPDMPP\Order\OrderService;
 use WPDMPP\Payment\PaymentService;
 use WPDMPP\Payment\Gateways\PayPalGateway;
 use WPDM\__\Session;
+use WPDMPP\Cart\CartService;
 
 defined('ABSPATH') || exit;
 
@@ -518,12 +519,27 @@ class CheckoutEndpoint {
             $paypal = new PayPalGateway();
             $interval = $paypal->calculateBillingInterval();
 
+            // Check cart items for trial/membership metadata
+            $trialDays = 0;
+            $fullPrice = 0;
+            $cart = CartService::instance()->getCart();
+            foreach ($cart as $item) {
+                $info = $item->getInfo();
+                if (!empty($info['trial_days'])) {
+                    $trialDays = (int) $info['trial_days'];
+                    $fullPrice = (float) ($info['full_price'] ?? 0);
+                    break;
+                }
+            }
+
             $productId = $paypal->createSubscriptionProduct($order->getTitle(), $order_id);
             if (!$productId) {
                 return RestApi::error(__('Failed to create PayPal subscription product.', 'wpdm-premium-packages'), 500);
             }
 
-            $planId = $paypal->createSubscriptionPlan($productId, (float) $order_total, $interval['count'], $interval['unit']);
+            // For trial subscriptions, use full price as recurring amount (not $0 order total)
+            $recurringPrice = $trialDays > 0 && $fullPrice > 0 ? $fullPrice : (float) $order_total;
+            $planId = $paypal->createSubscriptionPlan($productId, $recurringPrice, $interval['count'], $interval['unit'], $trialDays);
             if (!$planId) {
                 return RestApi::error(__('Failed to create PayPal subscription plan.', 'wpdm-premium-packages'), 500);
             }

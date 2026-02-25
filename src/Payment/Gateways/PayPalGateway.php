@@ -784,7 +784,7 @@ class PayPalGateway extends AbstractGateway {
      * @param string $intervalUnit Billing interval unit (DAY, WEEK, MONTH, YEAR)
      * @return string|null Plan ID or null on failure
      */
-    public function createSubscriptionPlan(string $productId, float $price, int $intervalCount, string $intervalUnit): ?string {
+    public function createSubscriptionPlan(string $productId, float $price, int $intervalCount, string $intervalUnit, int $trialDays = 0): ?string {
         $accessToken = $this->getAccessToken();
         if (!$accessToken) {
             return null;
@@ -796,27 +796,49 @@ class PayPalGateway extends AbstractGateway {
         $currency = function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD';
         $name = sprintf(__('Subscription - %s', 'wpdm-premium-packages'), get_bloginfo('name'));
 
+        $billingCycles = [];
+
+        // Add trial billing cycle if applicable (sequence 1 = first)
+        if ($trialDays > 0) {
+            $billingCycles[] = [
+                'frequency' => [
+                    'interval_unit' => 'DAY',
+                    'interval_count' => $trialDays,
+                ],
+                'tenure_type' => 'TRIAL',
+                'sequence' => 1,
+                'total_cycles' => 1,
+                'pricing_scheme' => [
+                    'fixed_price' => [
+                        'value' => '0.00',
+                        'currency_code' => $currency,
+                    ],
+                ],
+            ];
+        }
+
+        // Regular billing cycle
+        $billingCycles[] = [
+            'frequency' => [
+                'interval_unit' => $intervalUnit,
+                'interval_count' => $intervalCount,
+            ],
+            'tenure_type' => 'REGULAR',
+            'sequence' => $trialDays > 0 ? 2 : 1,
+            'total_cycles' => 0,
+            'pricing_scheme' => [
+                'fixed_price' => [
+                    'value' => number_format($price, 2, '.', ''),
+                    'currency_code' => $currency,
+                ],
+            ],
+        ];
+
         $payload = [
             'product_id' => $productId,
             'name' => substr($name, 0, 127),
             'description' => substr($name, 0, 256),
-            'billing_cycles' => [
-                [
-                    'frequency' => [
-                        'interval_unit' => $intervalUnit,
-                        'interval_count' => $intervalCount,
-                    ],
-                    'tenure_type' => 'REGULAR',
-                    'sequence' => 1,
-                    'total_cycles' => 0,
-                    'pricing_scheme' => [
-                        'fixed_price' => [
-                            'value' => number_format($price, 2, '.', ''),
-                            'currency_code' => $currency,
-                        ],
-                    ],
-                ],
-            ],
+            'billing_cycles' => $billingCycles,
             'payment_preferences' => [
                 'auto_bill_outstanding' => true,
                 'setup_fee_failure_action' => 'CONTINUE',
@@ -953,10 +975,25 @@ class PayPalGateway extends AbstractGateway {
                     return '';
                 }
                 $interval = $this->calculateBillingInterval();
+
+                // Check cart items for trial/membership metadata
+                $trialDays = 0;
+                $fullPrice = 0;
+                $cart = CartService::instance()->getCart();
+                foreach ($cart as $item) {
+                    $info = $item->getInfo();
+                    if (!empty($info['trial_days'])) {
+                        $trialDays = (int) $info['trial_days'];
+                        $fullPrice = (float) ($info['full_price'] ?? 0);
+                        break;
+                    }
+                }
+
                 $productId = $this->createSubscriptionProduct($order->getTitle(), $orderId);
                 if ($productId) {
-                    $orderTotal = $amount > 0 ? $amount : $order->getTotal();
-                    $planId = $this->createSubscriptionPlan($productId, $orderTotal, $interval['count'], $interval['unit']);
+                    // For trial subscriptions, use full price as recurring amount (not $0 order total)
+                    $orderTotal = $trialDays > 0 && $fullPrice > 0 ? $fullPrice : ($amount > 0 ? $amount : $order->getTotal());
+                    $planId = $this->createSubscriptionPlan($productId, $orderTotal, $interval['count'], $interval['unit'], $trialDays);
                 }
             }
         }

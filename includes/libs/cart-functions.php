@@ -626,6 +626,17 @@ function wpdmpp_calculate_discount(){
 
             if(!is_array($cart_items[$pid])) $cart_items[$pid] = array();
             $cart_items[$pid]['ID'] = $pid;
+
+            // Dynamic items (e.g. membership plans) — skip post meta lookups
+            $is_dynamic = (isset($item['product_type']) && $item['product_type'] === 'dynamic') || (isset($item['type']) && $item['type'] === 'dynamic');
+            if ($is_dynamic) {
+                $cart_items[$pid]['post_title'] = isset($item['product_name']) ? $item['product_name'] : (isset($item['name']) ? $item['name'] : '');
+                $cart_items[$pid]['prices'] = 0;
+                $cart_items[$pid]['discount_amount'] = 0;
+                $cart_items[$pid]['coupon_amount'] = 0;
+                continue;
+            }
+
             $cart_items[$pid]['post_title'] = get_the_title($pid);
             $prices = 0;
             $variations = "";
@@ -786,6 +797,10 @@ function wpdmpp_get_cart_discount(){
     $discount_r = 0;
 
     foreach($cart_items as $pid => $item){
+        // Skip dynamic items (e.g. membership plans) — no role/product discount applies
+        $is_dynamic = (isset($item['product_type']) && $item['product_type'] === 'dynamic') || (isset($item['type']) && $item['type'] === 'dynamic');
+        if ($is_dynamic) continue;
+
         $opt = get_post_meta($pid,'wpdmpp_list_opts',true);
         $prices = 0;
         $lprices = array();
@@ -824,6 +839,7 @@ function wpdmpp_get_cart_discount(){
             }
         }}
 
+        if( !is_array($discount) ) $discount = [];
         if( ! isset( $discount[$role] ) || ! is_numeric( $discount[$role] ) ) $discount[$role] = 0;
 
         if(!empty($lprices)):

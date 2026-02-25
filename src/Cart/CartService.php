@@ -211,10 +211,9 @@ class CartService {
 
         $isRecurring = !empty($extras['recurring']);
 
-        // If recurring, clear cart and lock it
+        // If recurring, clear cart (lock after adding item)
         if ($isRecurring) {
             $cart->clear();
-            $cart->lock();
             $cart->setRecurring(true);
         } elseif ($cart->isLocked()) {
             return $cart;
@@ -235,6 +234,12 @@ class CartService {
         ]);
 
         $cart->addItem($item);
+
+        // Lock after adding item so addItem() doesn't reject it
+        if ($isRecurring) {
+            $cart->lock();
+        }
+
         $this->saveCart($cart);
 
         do_action('wpdmpp_dynamic_item_added', $itemId, $item, $cart);
