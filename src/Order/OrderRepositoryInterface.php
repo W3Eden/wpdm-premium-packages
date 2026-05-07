@@ -176,7 +176,7 @@ interface OrderRepositoryInterface {
      * @param string $invoice        Invoice reference
      * @return bool
      */
-    public function addRenewal(string $orderId, float $total, string $subscriptionId = '', string $invoice = ''): bool;
+    public function addRenewal(string $orderId, float $total, string $subscriptionId = '', string $invoice = '', int $date = 0): bool;
 
     /**
      * Get total orders count

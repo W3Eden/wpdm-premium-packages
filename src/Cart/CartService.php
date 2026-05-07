@@ -194,6 +194,9 @@ class CartService {
 
         do_action('wpdmpp_item_added_to_cart', $productId, $item, $cart);
 
+        // Try auto-applying a coupon if none is applied
+        $this->tryAutoApplyCoupon();
+
         return $cart;
     }
 
@@ -371,6 +374,33 @@ class CartService {
             'message' => sprintf(__('Coupon applied! You saved %s', 'wpdm-premium-packages'), wpdmpp_price_format($discount)),
             'discount' => $discount,
         ];
+    }
+
+    /**
+     * Try to auto-apply the best available coupon to the cart
+     *
+     * Called after cart changes (item added/removed). Skips if a coupon
+     * is already applied or the cart is empty.
+     *
+     * @return void
+     */
+    public function tryAutoApplyCoupon(): void {
+        $cart = $this->getCart();
+
+        // Skip if cart is empty or already has a coupon
+        if ($cart->isEmpty() || $cart->getCouponCode() !== '') {
+            return;
+        }
+
+        $couponService = \WPDMPP\Coupon\CouponService::getInstance();
+        $bestCoupon = $couponService->findBestAutoApplyCoupon(
+            (float) $cart->getSubtotal(),
+            $cart->toLegacy()
+        );
+
+        if ($bestCoupon) {
+            $this->applyCoupon($bestCoupon->getCode());
+        }
     }
 
     /**

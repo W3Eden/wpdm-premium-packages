@@ -799,7 +799,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				$billing_required = $paymentService->needsBillingForm( $method );
 				$billing          = array();
 				if ( is_user_logged_in() ) {
-					$billing = \WPDMPP\Customer\BillingInfoService::getInstance()->get( get_current_user_id() );
+					$billing = \WPDMPP\Customer\BillingInfoService::getInstance()->getBillingInfo( get_current_user_id() );
 				}
 				$customForm = $paymentService->getGatewayCheckoutForm( $method );
 				if ( $customForm !== '' ) {
@@ -1064,6 +1064,10 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				'jquery-form'
 			) );
 			wp_localize_script( 'wpdm-pp-js', 'wpdmppIcons', \WPDMPP\UI\Icons::toJson( 16 ) );
+			wp_localize_script( 'wpdm-pp-js', 'wpdmppApi', [
+				'root'  => esc_url_raw( rest_url( 'wpdmpp/v1/' ) ),
+				'nonce' => wp_create_nonce( 'wp_rest' ),
+			] );
 			if ( ! isset( $settings['disable_fron_end_css'] ) || (int) $settings['disable_fron_end_css'] === 0 ) {
 				wp_enqueue_style( 'wpdmpp-front', WPDMPP_BASE_URL . 'assets/css/wpdmpp.css', 999999 );
 			}
@@ -1091,6 +1095,10 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				wp_enqueue_style( 'wpdmpp-admin', WPDMPP_BASE_URL . 'assets/css/wpdmpp-admin.min.css' );
 				wp_enqueue_script( 'wpdmpp-admin-js', WPDMPP_BASE_URL . 'assets/js/wpdmpp-admin.js', array( 'jquery' ) );
 				wp_localize_script( 'wpdmpp-admin-js', 'wpdmppIcons', \WPDMPP\UI\Icons::toJson( 16 ) );
+				wp_localize_script( 'wpdmpp-admin-js', 'wpdmppApi', [
+					'root'  => esc_url_raw( rest_url( 'wpdmpp/v1/' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+				] );
 
 				// Load Download Manager Scripts
 				//wp_enqueue_style('wpdm-admin-bootstrap', WPDM_BASE_URL . 'assets/bootstrap3/css/bootstrap.css');

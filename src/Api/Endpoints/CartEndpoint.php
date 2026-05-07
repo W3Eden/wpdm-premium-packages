@@ -232,6 +232,9 @@ class CartEndpoint {
      * @return \WP_REST_Response
      */
     public function getCart(\WP_REST_Request $request): \WP_REST_Response {
+        // Auto-apply coupon if eligible
+        $this->cartService->tryAutoApplyCoupon();
+
         $cart = $this->cartService->getCart();
 
         return RestApi::success([

@@ -196,7 +196,7 @@ $status_icon = $status_icon_map[$status_key] ?? 'circle-dot';
             $licenseg = "";
             if (get_post_meta($item['pid'], '__wpdm_enable_license_key', true) == 1 && $is_completed) {
                 $key_icon = \WPDMPP\UI\Icons::get('key', 14);
-                $licenseg = '<a id="lic_'.$item['pid'].'_'.$order_id.'_btn" onclick="return getkey(\''.$item['pid'].'\',\''.$order_id.'\', \'#\'+this.id);" class="wpdmpp-od__license-btn" data-placement="top" data-toggle="popover" href="#">'.$key_icon.'</a>';
+                $licenseg = '<a id="lic_'.$item['pid'].'_'.$order_id.'_btn" onclick="return getkey(\''.$item['pid'].'\',\''.$order_id.'\', \'#\'+this.id);" class="wpdmpp-od__license-btn" href="#">'.$key_icon.'</a>';
             }
 
             // Files

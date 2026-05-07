@@ -142,6 +142,12 @@ class CronJobService
             return;
         }
 
+        // Check if the cron_jobs table has the required columns (added in DM v7.0.1 migration)
+        // If not, skip new cron scheduling — legacy WP cron will handle these jobs
+        if (!$this->isTableSchemaReady()) {
+            return;
+        }
+
         // Make sure handlers are registered first
         if (empty($this->handlers)) {
             $this->registerHandlers();
@@ -161,6 +167,27 @@ class CronJobService
         if (!$this->isJobScheduled('wpdmpp_daily_sales_summary')) {
             DailySalesSummaryJob::schedule();
         }
+    }
+
+    /**
+     * Check if ahm_cron_jobs table has the required columns for the new cron system
+     *
+     * @return bool
+     */
+    private function isTableSchemaReady(): bool
+    {
+        global $wpdb;
+
+        static $ready = null;
+
+        if ($ready !== null) {
+            return $ready;
+        }
+
+        $result = $wpdb->get_results("SHOW COLUMNS FROM `{$wpdb->prefix}ahm_cron_jobs` LIKE 'status'");
+        $ready = !empty($result);
+
+        return $ready;
     }
 
     /**

@@ -115,32 +115,79 @@ $sbilling =  array
 
     jQuery(function($){
 
+        // Scheme-relative REST URL inherits the page protocol (avoids HTTP/HTTPS mixed-content/CORS).
+        var _wpdmppSearchUrl   = <?php echo wp_json_encode( wp_make_link_relative( wpdm_rest_url( 'search' ) ) ); ?>;
+        // Pre-rendered SVG icon. Kept in a JS var so the SVG's double-quoted attributes
+        // don't terminate the surrounding JS string literal (parse error).
+        var _wpdmppPlusIcon    = <?php echo wp_json_encode( Icons::get( 'plus-circle', 16, 'color-green' ) ); ?>;
+        var _wpdmppSearchTimer = null;
+        var _wpdmppSearchXhr   = null;
+
+        function _wpdmppEscape(s) {
+            return $('<div/>').text(s == null ? '' : String(s)).html();
+        }
+
+        function _wpdmppRowHtml(pid, license, index, label) {
+            return '<div class="list-group-item">' +
+                '<a style="opacity:1;margin-right:-5px;transform:scale(1.4)" href="#"' +
+                ' data-pid="' + _wpdmppEscape(pid) + '"' +
+                ' data-license="' + _wpdmppEscape(license) + '"' +
+                ' data-index="' + _wpdmppEscape(index) + '"' +
+                ' class="pull-right insert-pid">' + _wpdmppPlusIcon + '</a>' +
+                label + '</div>';
+        }
+
         function search_product()
         {
-            $.get('<?= wpdm_rest_url('search') ?>', { search: $('#srcp').val(), premium: 1 }, function (res) {
-                //res = JSON.parse(res);
-                $('#productlist').html("");
+            var keyword = ($('#srcp').val() || '').trim();
+            $('#productlist').html('');
+            if (keyword.length < 1) return;
 
-                $(res.packages).each(function( i, package ) {
-                    var licenses = package.licenses;
-                    if(!licenses) {
-                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + "</div>");
+            if (_wpdmppSearchXhr && _wpdmppSearchXhr.readyState !== 4) {
+                _wpdmppSearchXhr.abort();
+            }
+
+            _wpdmppSearchXhr = $.ajax({
+                url: _wpdmppSearchUrl,
+                method: 'GET',
+                dataType: 'json',
+                data: { search: keyword, premium: 1 },
+                success: function (res) {
+                    var pkgs = (res && res.packages) ? res.packages : [];
+                    var $list = $('#productlist').html('');
+                    if (!pkgs.length) {
+                        $list.append('<div class="list-group-item text-muted">' + <?php echo wp_json_encode( __( 'No matching products found.', 'wpdm-premium-packages' ) ); ?> + '</div>');
+                        return;
                     }
-                    else {
-                        $.each(licenses, function(licid, license) {
-                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
-                        });
-                    }
-                });
+                    $.each(pkgs, function (i, pkg) {
+                        var licenses = pkg.licenses;
+                        var title    = _wpdmppEscape(pkg.post_title);
+                        if (!licenses) {
+                            $list.append(_wpdmppRowHtml(pkg.ID, '', i, title));
+                        } else {
+                            $.each(licenses, function (licid, license) {
+                                var label = title + ' &mdash; <span class="text-info">' + _wpdmppEscape(license.name) + '</span>';
+                                $list.append(_wpdmppRowHtml(pkg.ID, licid, i, label));
+                            });
+                        }
+                    });
+                },
+                error: function (xhr, status) {
+                    if (status === 'abort') return;
+                    var msg = <?php echo wp_json_encode( __( 'Search failed:', 'wpdm-premium-packages' ) ); ?>;
+                    $('#productlist').html('<div class="list-group-item text-danger">' + msg + ' ' + _wpdmppEscape(xhr.statusText || status) + '</div>');
+                }
             });
         }
 
-        $('body').on('keyup', '#srcp', function () {
-            search_product();
+        // Debounce keystrokes so we don't flood the server while the user types.
+        $('body').on('input keyup', '#srcp', function () {
+            clearTimeout(_wpdmppSearchTimer);
+            _wpdmppSearchTimer = setTimeout(search_product, 200);
         });
 
 
-        $('#admin-cart-body').html('<tr><td colspan="4"><?php echo Icons::spinner(14); ?> Fetching Cart...</td></tr>');
+        $('#admin-cart-body').html(<?php echo wp_json_encode( '<tr><td colspan="4">' . Icons::spinner(14) . ' Fetching Cart...</td></tr>' ); ?>);
         $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html'}, function (res) {
             $('#admin-cart-body').html(res.cart_html);
             $('#ototal').html(res.cart_total);
@@ -150,7 +197,7 @@ $sbilling =  array
             e.preventDefault();
             e.stopImmediatePropagation();
 
-            $(this).html("<?php echo Icons::spinner(16); ?>");
+            $(this).html(<?php echo wp_json_encode( Icons::spinner(16) ); ?>);
 
             //wpdmpp_admin_cart.push($(this).data('pid')."|".$(this).data('license'));
 
@@ -158,9 +205,13 @@ $sbilling =  array
 
             var $this = $(this);
             $.get('<?= home_url('/') ?>', {addtocart: $(this).data('pid'), license: $(this).data('license'), custom_order: 1}, function (res) {
-                $('#admin-cart-body').html(res.cart_html);
-                $('#ototal').html(res.cart_total);
-                $this.html("<?php echo Icons::get('check-circle', 16, 'color-green'); ?>");
+                //$('#admin-cart-body').html(res.cart_html);
+                //$('#ototal').html(res.cart_total);
+                $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html'}, function (res) {
+                    $('#admin-cart-body').html(res.cart_html);
+                    $('#ototal').html(res.cart_total);
+                });
+                $this.html(<?php echo wp_json_encode( Icons::get('check-circle', 16, 'color-green') ); ?>);
             });
 
 
@@ -176,7 +227,7 @@ $sbilling =  array
                     callback: function () {
                         var modal = this;
                         $.get(ajaxurl, {action: 'wpdmpp_empty_cart'}, function (){
-                            $('#admin-cart-body').html('<tr><td colspan="4"><?php echo Icons::get('shopping-cart', 14); ?> <?php _e('Cart is empty', 'wpdm-premium-packages'); ?></td></tr>');
+                            $('#admin-cart-body').html(<?php echo wp_json_encode( '<tr><td colspan="4">' . Icons::get('shopping-cart', 14) . ' ' . __( 'Cart is empty', 'wpdm-premium-packages' ) . '</td></tr>' ); ?>);
                             modal.modal('hide');
                         });
                     }

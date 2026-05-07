@@ -1050,116 +1050,212 @@ function wpdmpp_admin_footer() {
         return;
     }
     ?>
+    <style>
+        /* Distinctive style on the WP "Add New"-shaped button — same size & radius, just styled. */
+        .wpbtn-pay-link.page-title-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #10b981;
+            border-color: #059669;
+            color: #ffffff !important;
+            text-shadow: none;
+            box-shadow: 0 1px 0 #047857;
+        }
+        .wpbtn-pay-link.page-title-action:hover,
+        .wpbtn-pay-link.page-title-action:focus {
+            background: #059669;
+            border-color: #047857;
+            color: #ffffff !important;
+            box-shadow: 0 1px 0 #065f46;
+        }
+        .wpbtn-pay-link.page-title-action:focus { outline: none; box-shadow: 0 0 0 1px #fff, 0 0 0 3px rgba(16, 185, 129, 0.55); }
+        .wpbtn-pay-link.page-title-action:active { background: #047857; border-color: #065f46; box-shadow: inset 0 1px 0 #065f46; }
+        .wpbtn-pay-link.page-title-action svg    { width: 14px; height: 14px; flex: 0 0 14px; }
+
+        .wpdmpp-pay-link__hint        { color: #64748b; font-size: 12px; margin: 4px 0 0; }
+        .wpdmpp-pay-link__link-row    { display: flex; align-items: stretch; gap: 0; }
+        .wpdmpp-pay-link__link-row input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+        .wpdmpp-pay-link__copied      { color: var(--color-success, #10b981); font-weight: 600; }
+        #modal-pay-link .modal-dialog { max-width: 520px; }
+        #modal-pay-link .form-group   { margin-bottom: 14px; }
+        #modal-pay-link .modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+    </style>
     <script>
         jQuery(function ($) {
-            let $body = $('body');
+            var $body  = $('body');
+            var BASE   = <?php echo wp_json_encode( home_url( '/' ) ); ?>;
+            var STR    = {
+                created:    <?php echo wp_json_encode( __( 'Payment link sent successfully.', 'wpdm-premium-packages' ) ); ?>,
+                failed:     <?php echo wp_json_encode( __( 'Failed to send payment link.', 'wpdm-premium-packages' ) ); ?>,
+                copied:     <?php echo wp_json_encode( __( 'Copied!', 'wpdm-premium-packages' ) ); ?>,
+                createBtn:  <?php echo wp_json_encode( __( 'Create Pay Link', 'wpdm-premium-packages' ) ); ?>
+            };
 
-            $('.page-title-action').after('<button data-toggle="modal" data-target="#modal-pay-link" type="button" class="page-title-action wpbtn-success wpbtn-pay-link"><?php echo __( 'Create Pay Link', WPDM_TEXT_DOMAIN ) ?></button>');
+            // Inject the toolbar button. Building via DOM API keeps the label safe even if
+            // the translation contains apostrophes that would otherwise break a JS string literal.
+            // The icon HTML is server-rendered (Lucide SVG via Icons::get) and JSON-encoded.
+            var PLINK_ICON = <?php echo wp_json_encode( \WPDMPP\UI\Icons::get( 'credit-card', 14 ) ); ?>;
+            $('.page-title-action').first().each(function () {
+                $('<button/>', {
+                    type:    'button',
+                    'class': 'page-title-action wpbtn-pay-link'
+                })
+                .append($(PLINK_ICON))
+                .append($('<span/>').text(STR.createBtn))
+                .insertAfter(this);
+            });
 
-            $body.on('keyup', '.pla', function () {
-                let price = parseFloat($('#plprice').val());
-                let title = $('#pltitle').val();
-                let desc = $('#pldesc').val();
-                let rec = $('#plrec').is(':checked') ? 1 : 0;
-                let plinnk = "<?= home_url( '/?addtocart=dynamic&price=' ) ?>" + price + '&name=' + title + '&desc=' + desc + '&recurring=0';
-                $('#plink').val(plinnk);
+            // Bind the click manually so we don't depend on Bootstrap's data-toggle scanner
+            // running on this generic edit.php page.
+            $body.on('click', '.wpbtn-pay-link', function (e) {
+                e.preventDefault();
+                var $modal = $('#modal-pay-link');
+                if (typeof $modal.modal === 'function') {
+                    $modal.modal('show');
+                } else {
+                    // Fallback: plain CSS show.
+                    $modal.addClass('in').css({ display: 'block' });
+                    if (!$('.modal-backdrop.wpdmpp-pl-bd').length) {
+                        $('<div class="modal-backdrop fade in wpdmpp-pl-bd"/>').appendTo('body');
+                    }
+                }
+                setTimeout(function () { $('#plprice').trigger('focus'); }, 100);
+            });
+
+            // Manual close fallback (only fires if Bootstrap modal API is missing).
+            $body.on('click', '#modal-pay-link [data-dismiss="modal"], .modal-backdrop.wpdmpp-pl-bd', function () {
+                var $modal = $('#modal-pay-link');
+                if (typeof $modal.modal !== 'function') {
+                    $modal.removeClass('in').css({ display: 'none' });
+                    $('.modal-backdrop.wpdmpp-pl-bd').remove();
+                }
+            });
+
+            function buildLink() {
+                var price = parseFloat($('#plprice').val());
+                if (!(price > 0)) return '';
+                var qs = $.param({
+                    addtocart: 'dynamic',
+                    price:     price,
+                    name:      $('#pltitle').val() || '',
+                    desc:      $('#pldesc').val() || '',
+                    recurring: 0
+                });
+                return BASE + '?' + qs;
+            }
+
+            $body.on('input keyup change', '.pla', function () {
+                $('#plink').val(buildLink());
+            });
+
+            $body.on('click', '#plcopy', function (e) {
+                e.preventDefault();
+                var link = $('#plink').val();
+                if (!link) return;
+                var done = function () {
+                    var $hint = $('#plcopy-hint').text(STR.copied).addClass('wpdmpp-pay-link__copied');
+                    clearTimeout($hint.data('t'));
+                    $hint.data('t', setTimeout(function () { $hint.text('').removeClass('wpdmpp-pay-link__copied'); }, 1800));
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(link).then(done, done);
+                } else {
+                    var $tmp = $('<textarea/>').val(link).appendTo('body').select();
+                    try { document.execCommand('copy'); } catch (err) {}
+                    $tmp.remove();
+                    done();
+                }
             });
 
             $body.on('submit', '#sendplink', function (e) {
                 e.preventDefault();
-                let $plform = $(this);
+                var $form = $(this);
+                // Make sure the link field is current right before submission.
+                $('#plink').val(buildLink());
                 WPDM.blockUI('#sendplink');
-                $plform.ajaxSubmit({
-                    url: ajaxurl,
-                    success: function ($) {
-                        WPDM.notify('<?= __( 'Payment link has been send successfully', WPDMPP_TEXT_DOMAIN ) ?>', 'success', 'top-center', 6000);
-                        WPDM.unblockUI('#sendplink');
+                $.ajax({
+                    url:      ajaxurl,
+                    method:   'POST',
+                    dataType: 'json',
+                    data:     $form.serialize()
+                }).done(function (res) {
+                    var data = (res && res.data) || {};
+                    if (res && res.success) {
+                        WPDM.notify(data.message || STR.created, 'success', 'top-center', 5000);
+                        $('#sendplink')[0].reset();
+                        $('#plink').val('');
+                        var $modal = $('#modal-pay-link');
+                        if (typeof $modal.modal === 'function') {
+                            $modal.modal('hide');
+                        } else {
+                            $modal.removeClass('in').css({ display: 'none' });
+                            $('.modal-backdrop.wpdmpp-pl-bd').remove();
+                        }
+                    } else {
+                        WPDM.notify(data.message || STR.failed, 'danger', 'top-center', 6000);
                     }
+                }).fail(function (xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) || STR.failed;
+                    WPDM.notify(msg, 'danger', 'top-center', 6000);
+                }).always(function () {
+                    WPDM.unblockUI('#sendplink');
                 });
             });
-
-
         });
     </script>
 
     <div class="w3eden">
-        <div class="modal fade" tabindex="-1" role="dialog" id="modal-pay-link">
-            <div class="modal-dialog" role="document" style="width: 400px">
+        <div class="modal fade" tabindex="-1" role="dialog" id="modal-pay-link" aria-labelledby="modal-pay-link-title">
+            <div class="modal-dialog" role="document">
                 <form method="post" id="sendplink">
-                    <?php wp_nonce_field( WPDM_PUB_NONCE, 'plinknonce' ) ?>
+                    <?php wp_nonce_field( 'wpdmpp_email_payment_link', '__wpdmpp_payment_link_nonce' ); ?>
                     <input type="hidden" name="action" value="wpdmpp_email_payment_link"/>
                     <div class="modal-content">
                         <div class="modal-header">
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
-                                        aria-hidden="true">&times;</span></button>
-                            <h4 class="modal-title"><?= __( 'Create Payment Link', WPDMPP_TEXT_DOMAIN ); ?></h4>
+                            <h4 class="modal-title" id="modal-pay-link-title"><?php esc_html_e( 'Create Payment Link', 'wpdm-premium-packages' ); ?></h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Close', 'wpdm-premium-packages' ); ?>"><span aria-hidden="true">&times;</span></button>
                         </div>
                         <div class="modal-body">
-                            <div class="panel panel-default">
-                                <div class="panel-heading"><?= __( 'Payment Link Options', WPDMPP_TEXT_DOMAIN ) ?></div>
-                                <div class="panel-body">
-                                    <div class="form-group">
-                                        <label><?= __( 'Price', WPDMPP_TEXT_DOMAIN ) ?></label>
-                                        <input required="required" step="0.01" min="0" type="number"
-                                               class="form-control pla" id="plprice" name="price"/>
-                                    </div>
-                                    <div class="form-group">
-                                        <label><?= __( 'Title', WPDMPP_TEXT_DOMAIN ) ?></label>
-                                        <input required="required" type="text"
-                                               placeholder="<?= __( 'Reason form payment', WPDMPP_TEXT_DOMAIN ) ?>"
-                                               name="name" class="form-control pla" id="pltitle"/>
-                                    </div>
-                                    <div class="form-group">
-                                        <label><?= __( 'Description', WPDMPP_TEXT_DOMAIN ) ?></label>
-                                        <input type="text"
-                                               placeholder="<?= __( 'You may add more details about this payment', WPDMPP_TEXT_DOMAIN ) ?>"
-                                               name="desc" class="form-control pla" id="pldesc"/>
-                                    </div>
-                                    <!--<div class="form-group">
-                            <label><input type="checkbox" value="1" id="plrec" /> <?/*= __('Recurring Payment', WPDMPP_TEXT_DOMAIN) */ ?></label>
-                        </div>-->
-                                </div>
+                            <div class="form-group">
+                                <label for="plprice"><?php esc_html_e( 'Price', 'wpdm-premium-packages' ); ?> <span class="text-danger">*</span></label>
+                                <input required step="0.01" min="0.01" type="number" class="form-control pla" id="plprice" name="price" placeholder="0.00"/>
                             </div>
                             <div class="form-group">
-                                <div class="panel panel-default">
-                                    <div class="panel-heading"><?= __( 'Generated Payment Link', WPDMPP_TEXT_DOMAIN ) ?></div>
-                                    <div class="panel-body">
-                                        <div class="input-group">
-                                            <input type="text" readonly="readonly" class="form-control bg-white"
-                                                   id="plink"/>
-                                            <div class="input-group-btn">
-                                                <button onclick="WPDM.copy('plink');" type="button"
-                                                        class="btn btn-info"><?php echo \WPDMPP\UI\Icons::get('copy', 16); ?></button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                <label for="pltitle"><?php esc_html_e( 'Title', 'wpdm-premium-packages' ); ?> <span class="text-danger">*</span></label>
+                                <input required type="text" name="name" class="form-control pla" id="pltitle" placeholder="<?php esc_attr_e( 'Reason for payment', 'wpdm-premium-packages' ); ?>"/>
                             </div>
                             <div class="form-group">
-                                <div class="panel panel-default">
-                                    <div class="panel-heading"><?= __( 'Email Payment Link', WPDMPP_TEXT_DOMAIN ) ?></div>
-                                    <div class="panel-body">
-                                        <div class="form-group">
-                                            <label><?= __( 'Note:', WPDMPP_TEXT_DOMAIN ) ?></label>
-                                            <textarea
-                                                    placeholder="<?= esc_attr__( 'Write something about this payment request', WPDMPP_TEXT_DOMAIN ) ?>"
-                                                    class="form-control" name="msg"></textarea>
-                                        </div>
-                                        <div class="input-group">
-                                            <input name="emails" type="text"
-                                                   placeholder="<?= esc_attr__( 'Email(s)', WPDMPP_TEXT_DOMAIN ) ?>"
-                                                   class="form-control" id="plink"/>
-                                            <div class="input-group-btn">
-                                                <button type="submit" class="btn btn-info" id="send-plink"><?php echo \WPDMPP\UI\Icons::get('mail', 14); ?> <?= __( 'Send', WPDMPP_TEXT_DOMAIN ); ?>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <em class="note"><?= __( 'Multiple emails separate by comma', WPDMPP_TEXT_DOMAIN ) ?></em>
-                                    </div>
+                                <label for="pldesc"><?php esc_html_e( 'Description', 'wpdm-premium-packages' ); ?></label>
+                                <input type="text" name="desc" class="form-control pla" id="pldesc" placeholder="<?php esc_attr_e( 'Additional details (optional)', 'wpdm-premium-packages' ); ?>"/>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="plink"><?php esc_html_e( 'Generated Payment Link', 'wpdm-premium-packages' ); ?></label>
+                                <div class="wpdmpp-pay-link__link-row">
+                                    <input type="text" readonly class="form-control bg-white" id="plink" placeholder="<?php esc_attr_e( 'Enter a price above to generate a link', 'wpdm-premium-packages' ); ?>"/>
+                                    &nbsp;<button type="button" id="plcopy" class="btn btn-secondary" title="<?php esc_attr_e( 'Copy', 'wpdm-premium-packages' ); ?>"><?php echo \WPDMPP\UI\Icons::get( 'copy', 12 ); ?></button>
                                 </div>
+                                <p class="wpdmpp-pay-link__hint" id="plcopy-hint"></p>
+                            </div>
+
+                            <hr/>
+
+                            <div class="form-group">
+                                <label for="plmsg"><?php esc_html_e( 'Note', 'wpdm-premium-packages' ); ?></label>
+                                <textarea id="plmsg" name="msg" class="form-control" rows="3" placeholder="<?php esc_attr_e( 'Write something about this payment request', 'wpdm-premium-packages' ); ?>"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="plemails"><?php esc_html_e( 'Recipient Email', 'wpdm-premium-packages' ); ?></label>
+                                <input id="plemails" name="emails" type="email" class="form-control" placeholder="<?php esc_attr_e( 'customer@example.com', 'wpdm-premium-packages' ); ?>"/>
+                                <p class="wpdmpp-pay-link__hint"><?php esc_html_e( 'The link and details will be emailed to this address.', 'wpdm-premium-packages' ); ?></p>
                             </div>
                         </div>
-
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-default" data-dismiss="modal"><?php esc_html_e( 'Cancel', 'wpdm-premium-packages' ); ?></button>
+                            <button type="submit" class="btn btn-primary" id="send-plink"><?php echo \WPDMPP\UI\Icons::get( 'mail', 14 ); ?> <?php esc_html_e( 'Send Payment Link', 'wpdm-premium-packages' ); ?></button>
+                        </div>
                     </div><!-- /.modal-content -->
                 </form>
             </div><!-- /.modal-dialog -->
@@ -1445,48 +1541,6 @@ function wpdmpp_validate_download( $package ) {
     return $package;
 
 }
-
-/**
- * Assign an order to specific user
- */
-function wpdmpp_assign_user_2order() {
-    if ( ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( $_REQUEST['__nonce'], NONCE_KEY ) ) {
-        Messages::error( __( 'Unauthorized Operation!', 'wpdm-premium-packages' ), 1 );
-    }
-    $wpdmpp_settings = get_option( '_wpdmpp_settings' );
-    if ( isset( $_REQUEST['assignuser'] ) && isset( $_REQUEST['order'] ) ) {
-        if ( is_email( $_REQUEST['assignuser'] ) ) {
-            $u = get_user_by( 'email', sanitize_email( $_REQUEST['assignuser'] ) );
-        } else {
-            $u = get_user_by( 'login', sanitize_text_field( $_REQUEST['assignuser'] ) );
-        }
-        if ( is_object( $u ) && isset( $u->ID ) ) {
-            $orderService = \WPDMPP\Order\OrderService::instance();
-            $oid   = esc_attr( $_REQUEST['order'] );
-            $orderService->updateOrder( array( 'uid' => $u->ID ), sanitize_text_field( $oid ) );
-            $logo   = isset( $settings['logo_url'] ) && $wpdmpp_settings['logo_url'] != "" ? "<img src='{$wpdmpp_settings['logo_url']}' alt='" . get_bloginfo( 'name' ) . "'/>" : get_bloginfo( 'name' );
-            $params = array(
-                    'date'            => wp_date( get_option( 'date_format' ), time() ),
-                    'homeurl'         => home_url( '/' ),
-                    'sitename'        => get_bloginfo( 'name' ),
-                    'order_link'      => "<a href='" . wpdmpp_orders_page( 'id=' . $oid ) . "'>" . wpdmpp_orders_page( 'id=' . $oid ) . "</a>",
-                    'register_link'   => "<a href='" . wpdmpp_orders_page( 'orderid=' . $oid ) . "'>" . wpdmpp_orders_page( 'orderid=' . $oid ) . "</a>",
-                    'name'            => $u->user_login,
-                    'orderid'         => $oid,
-                    'to_email'        => $u->user_email,
-                    'order_url'       => wpdmpp_orders_page( 'id=' . $oid ),
-                    'order_url_admin' => admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . $oid ),
-                    'img_logo'        => $logo
-            );
-            \WPDMPP\Customer\CustomerService::getInstance()->addCustomer( $u );
-            \WPDM\__\Email::send( "purchase-confirmation", $params );
-            wp_die( '<div class="color-green" style="padding: 7px 15px;margin: 0;border-radius: 2px">' . sprintf( esc_html__( 'Order Is Linked to %s', 'wpdm-premium-packages' ), esc_html( $_REQUEST['assignuser'] ) ) . '</div>' );
-        } else {
-            wp_die( '<div class="alert alert-danger" style="padding: 7px 15px;background: rgba(255,0,23,0.05);margin: 0;border-radius: 2px">' . esc_html__( 'User Not Found!', 'wpdm-premium-packages' ) . '</div>' );
-        }
-    }
-}
-
 
 function wpdmpp_download_order_note_attachment() {
     global $current_user;

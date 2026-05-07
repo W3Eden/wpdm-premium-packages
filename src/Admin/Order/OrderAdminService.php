@@ -72,7 +72,7 @@ class OrderAdminService
         add_action('wp_ajax_wpdmpp_update_order_status', [$this, 'updateOrderStatus']);
         add_action('wp_ajax_wpdmpp_update_payment_method', [$this, 'updatePaymentMethod']);
         add_action('wp_ajax_wpdmpp_update_payment_status', [$this, 'updatePaymentStatus']);
-        add_action('wp_ajax_wpdmpp_add_order_note', [$this, 'addNote']);
+        // Note: wpdmpp_add_order_note migrated to REST API (wpdmpp/v1/admin/orders/{id}/note)
         add_action('wp_ajax_wpdmpp_order_confirmation_email', [$this, 'orderConfirmationEmail']);
 
         // Migrated from CustomActions::execute()
@@ -223,7 +223,7 @@ class OrderAdminService
     public function changeTransactionId(): void
     {
         global $wpdb;
-        __::isAuthentic('wpdmppasyncrequest', WPDM_PRI_NONCE, WPDM_MENU_ACCESS_CAP);
+        __::isAuthentic('ctinonce', WPDM_PRI_NONCE, WPDM_MENU_ACCESS_CAP);
 
         $wpdb->update("{$wpdb->prefix}ahm_orders", array('trans_id' => sanitize_text_field($_POST['trans_id'])), array('order_id' => sanitize_text_field($_POST['order_id'])));
 
@@ -245,11 +245,14 @@ class OrderAdminService
             $orderService = OrderService::instance();
             $order = $orderService->getOrder($order_id);
             $renewdate = wpdm_query_var('renewdate', 'txt');
-            $renewdate_timestamp = strtotime(sanitize_text_field($renewdate));
+            $renewdate_timestamp = strtotime($renewdate);
             if ($renewdate_timestamp === false) {
                 $renewdate_timestamp = time();
             }
-            $orderService->renewOrder($order_id, $order ? $order->getTransactionId() : '', false, $renewdate_timestamp);
+            //wpdmdd($renewdate, $renewdate_timestamp);
+            $_renewdate = $orderService->renewOrder($order_id, $order ? $order->getTransactionId() : '', false, $renewdate_timestamp);
+
+            $display_date = wp_date(get_option('date_format')." ".get_option('time_format'), $_renewdate);
         } else {
             $expiredate = wpdm_query_var('expiredate', 'txt');
             $expiredate_timestamp = strtotime(sanitize_text_field($expiredate));
@@ -257,11 +260,11 @@ class OrderAdminService
                 $expiredate_timestamp = time() + (365 * 86400);
             }
             $wpdb->update("{$wpdb->prefix}ahm_orders", array('expire_date' => $expiredate_timestamp), array('order_id' => $order_id));
+            $display_date = $expiredate;
         }
 
         do_action("wpdmpp_admin_order_expiry_updated", $order_id);
 
-        $display_date = wpdm_query_var('expiredate', 'txt') ?: wpdm_query_var('renewdate', 'txt');
         wp_send_json(array('msg' => __('Order expiry date updated', "wpdm-premium-packages"), 'date' => sanitize_text_field($display_date)));
     }
 
@@ -279,7 +282,13 @@ class OrderAdminService
 
             $sup_period = get_wpdmpp_option('order_validity_period', 365) * 86400;
             $newExpireDate = $order ? $order->getExpireDate() - $sup_period : 0;
-            $orderService->updateOrder(array('expire_date' => $newExpireDate, 'order_status' => 'Expired', 'payment_status' => 'Expired'), $renew->order_id);
+            $orderData = [ 'expire_date' => $newExpireDate ];
+            $newExpireDateTS = strtotime($newExpireDate);
+            if($newExpireDateTS < time()) {
+                $orderData['order_status'] = 'Expired';
+                $orderData['payment_status'] = 'Expired';
+            }
+            $orderService->updateOrder($orderData, $renew->order_id);
 
             wp_send_json(array('msg' => 'Deleted', 'success' => 1));
         }

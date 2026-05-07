@@ -39,10 +39,7 @@ if(isset($order_notes['messages'])){
 }
 ?>
 </div>
-<form method="post" id="post-order-note">
-    <?php wp_nonce_field(WPDM_PUB_NONCE, 'wpdmppasyncrequest'); ?>
-    <input type="hidden" name="action" value="wpdmpp_add_order_note" />
-    <input type="hidden" name="order_id" value="<?php echo $order->order_id; ?>" />
+<form method="post" id="post-order-note" data-order-id="<?php echo esc_attr($order->order_id); ?>">
     <div class="panel panel-default dashboard-panel">
         <textarea id="order-note" name="note" class="form-control" style="border: 0;box-shadow: none;min-height: 90px;max-width: 100%;min-width: 100%;padding: 10px"></textarea>
 
@@ -178,12 +175,12 @@ if(isset($order_notes['messages'])){
             </div>
         </div>
         <div class="panel-footer text-right">
-            <button type='button' id="sgc" class='btn btn-sm btn-secondary ttip' title="<?php _e('Spell and Grammar Check', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('check-double', 14); ?></button>
-            <button type='button' id="air" class='btn btn-sm btn-secondary ttip' title="<?php _e('Reply with AI', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('settings', 14); ?></button>
-            <button type='button' id="art" class='btn btn-sm btn-secondary ttip' title="<?php _e('Re-articulate', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('edit', 14); ?></button>
+            <button type='button' id="sgc" class='btn btn-sm btn-secondary ttip' title="<?php _e('Spell and Grammar Check', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('check-double', 12); ?></button>
+            <button type='button' id="air" class='btn btn-sm btn-secondary ttip' title="<?php _e('Reply with AI', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('settings', 12); ?></button>
+            <button type='button' id="art" class='btn btn-sm btn-secondary ttip' title="<?php _e('Re-articulate', WPDMPP_TEXT_DOMAIN); ?>"><?php echo Icons::get('edit', 12); ?></button>
 
             <button data-toggle='modal' data-target='#ontmodal' type='button' class='btn btn-sm btn-info'><?php _e('Templates', WPDMPP_TEXT_DOMAIN); ?></button>
-            <button class="btn btn-primary btn-sm" id="add-note-button" type="submit"><?php echo Icons::get('plus-circle', 14); ?> <?php _e('Add Note','wpdm-premium-packages'); ?></button>
+            <button class="btn btn-primary btn-sm" id="add-note-button" type="submit"><?php echo Icons::get('plus-circle', 12); ?> <?php _e('Add Note','wpdm-premium-packages'); ?></button>
             <div class="pull-left">
                 <label><?php _e('Also mail to:','wpdm-premium-packages'); ?></label>
                 &nbsp; <label><input type="checkbox" name="admin" value="1"> <?php _e('Site Admin','wpdm-premium-packages'); ?></label>
@@ -338,7 +335,7 @@ if(isset($order_notes['messages'])){
         $('#newontform').submit(function (e) {
             e.preventDefault();
             var obtnlbl = $('#newontformsubmit').html();
-            $('#newontformsubmit').html("<?php echo Icons::spinner(14); ?>").attr('disabled', 'disabled');
+            $('#newontformsubmit').html('<?php echo Icons::spinner(14); ?>').attr('disabled', 'disabled');
             $(this).ajaxSubmit({
                 url: ajaxurl,
                 resetForm: true,
@@ -377,21 +374,46 @@ if(isset($order_notes['messages'])){
 
 <script>
     jQuery(function($){
-        $('#post-order-note').submit(function(){
+        $('#post-order-note').submit(function(e){
+            e.preventDefault();
+            var $form = $(this);
+            var orderId = $form.data('order-id');
+            var noteText = $('#order-note').val();
+            if (!noteText.trim()) return;
+
             $('#add-note-button').html('<?php echo Icons::spinner(14); ?> <?php _e('Adding...','wpdm-premium-packages'); ?>');
-            $(this).ajaxSubmit({
-                url: '<?php echo admin_url('/admin-ajax.php'); ?>',
+
+            var files = [];
+            $form.find('input[name="file[]"]').each(function(){ files.push($(this).val()); });
+
+            $.ajax({
+                url: '<?php echo esc_url(rest_url('wpdmpp/v1/admin/orders/')); ?>' + orderId + '/note',
+                method: 'POST',
+                contentType: 'application/json',
+                headers: { 'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>' },
+                data: JSON.stringify({
+                    note: noteText,
+                    admin: $form.find('input[name="admin"]').is(':checked'),
+                    seller: $form.find('input[name="seller"]').is(':checked'),
+                    customer: $form.find('input[name="customer"]').is(':checked'),
+                    file: files
+                }),
                 success: function(res){
                     $('#add-note-button').html('<?php echo Icons::get('plus-circle', 14); ?> <?php _e('Add Note','wpdm-premium-packages'); ?>');
-                    if(res!='error'){
-                        $('#all-notes').append(res);
-                        $("#order-note").val("");
+                    if (res.success && res.data && res.data.html) {
+                        $('#all-notes').append(res.data.html);
+                        $('#order-note').val('');
+                        $('#filelist').empty();
+                    } else {
+                        alert(res.message || 'Error!');
                     }
-                    else
-                    alert('Error!');
+                },
+                error: function(xhr){
+                    $('#add-note-button').html('<?php echo Icons::get('plus-circle', 14); ?> <?php _e('Add Note','wpdm-premium-packages'); ?>');
+                    var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Error!';
+                    alert(msg);
                 }
             });
-            return false;
         });
     });
 </script>

@@ -50,7 +50,6 @@ add_filter("wpdm_email_templates", "wpdmpp_email_templates");
 if (is_admin()) {
     add_action('admin_head', 'wpdmpp_head');
     add_action('admin_footer', 'wpdmpp_admin_footer');
-    add_action('wp_ajax_assign_user_2order', 'wpdmpp_assign_user_2order');
     add_action('wp_ajax_RecalculateSales', 'wpdmpp_recalculate_sales');
     add_action('publish_post', 'wpdmpp_notify_product_accepted');
     add_action('wp_ajax_wpdmpp_export_product_customers', 'wpdmpp_export_product_customers');

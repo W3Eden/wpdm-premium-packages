@@ -103,8 +103,21 @@ class OrderService {
             $price = (float) ($item['price'] ?? 0);
             $quantity = (int) ($item['quantity'] ?? 1);
             $subtotal += $price * $quantity;
-            $couponDiscount += (float) ($item['coupon_amount'] ?? 0);
-            $roleDiscount += (float) ($item['discount_amount'] ?? 0);
+            // Support both legacy (coupon_amount) and new (coupon_discount) field names
+            $couponDiscount += (float) ($item['coupon_amount'] ?? $item['coupon_discount'] ?? 0);
+            $roleDiscount += (float) ($item['discount_amount'] ?? $item['role_discount'] ?? 0);
+        }
+
+        // Get coupon code and cart-level discount from cart
+        $couponCode = '';
+        if (function_exists('WPDMPP') && is_callable([WPDMPP()->cart, 'getCoupon'])) {
+            $couponCode = WPDMPP()->cart->getCoupon('code') ?? '';
+
+            // If per-item coupon discount is 0 but cart has a coupon applied,
+            // use the cart-level coupon discount (new cart system stores discount at cart level)
+            if ($couponDiscount == 0 && $couponCode !== '') {
+                $couponDiscount = (float) (WPDMPP()->cart->getCoupon('discount') ?? 0);
+            }
         }
 
         // Calculate tax
@@ -122,12 +135,6 @@ class OrderService {
         }
 
         $total = $subtotal - $couponDiscount - $roleDiscount + $tax;
-
-        // Get coupon code from cart
-        $couponCode = '';
-        if (function_exists('WPDMPP') && is_callable([WPDMPP()->cart, 'getCoupon'])) {
-            $couponCode = WPDMPP()->cart->getCoupon('code') ?? '';
-        }
 
         // Create order entity
         $order = Order::fromCart($cartItems, $billingInfo, $paymentMethod);
@@ -296,7 +303,17 @@ class OrderService {
      */
     public function getAllRenews(string $query = '', int $offset = 0, int $limit = 15): array {
         global $wpdb;
-        return $wpdb->get_results("SELECT * FROM {$wpdb->prefix}ahm_order_renews {$query} LIMIT {$offset}, {$limit}");
+        $offset = max(0, $offset);
+        $limit  = max(1, $limit);
+        // Join with ahm_orders so each renewal row carries the parent order's full data
+        // (uid, currency, cart_data, billing_info, title, order_status, payment_status, expire_date).
+        // The renewal's own date/total are aliased so they don't shadow the order columns.
+        $sql = "SELECT o.*, r.ID AS renew_id, r.date AS renew_date, r.total AS renew_total
+                FROM {$wpdb->prefix}ahm_order_renews r
+                INNER JOIN {$wpdb->prefix}ahm_orders o ON o.order_id = r.order_id
+                {$query} LIMIT {$offset}, {$limit}";
+        $rows = $wpdb->get_results($sql);
+        return is_array($rows) ? $rows : [];
     }
 
     /**
@@ -445,7 +462,7 @@ class OrderService {
         bool $sendEmail = true,
         ?int $timestamp = null,
         ?string $invoice = null
-    ): bool {
+    ): int|bool {
         $order = null;
 
         // Try to find by order ID or subscription/transaction ID
@@ -465,7 +482,7 @@ class OrderService {
         $validityPeriod = (int) get_wpdmpp_option('order_validity_period', 365);
         $baseTimestamp = $timestamp ?? time();
         $expireDate = $validityPeriod > 0 ? $baseTimestamp + ($validityPeriod * 86400) : 0;
-
+		//wpdmdd(wp_date('Y-m-d H:i:s', $baseTimestamp), $baseTimestamp);
         // Update order
         $this->repository->update([
             'order_status' => Order::STATUS_COMPLETED,
@@ -479,7 +496,8 @@ class OrderService {
             $order->getOrderId(),
             $order->getTotal(),
             $subscriptionId,
-            $invoice ?? ''
+            $invoice ?? '',
+	        $timestamp ?? time()
         );
 
         do_action('wpdmpp_order_renewed', $order->getOrderId());
@@ -489,7 +507,7 @@ class OrderService {
             $this->sendRenewalEmail($order);
         }
 
-        return true;
+        return $expireDate;
     }
 
     /**

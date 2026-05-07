@@ -206,7 +206,16 @@ class Cart
     {
         $service = self::service();
         if ($service) {
-            $total = $service->getTotal($withTax);
+            if ($withDiscount) {
+                $total = $service->getTotal($withTax);
+            } else {
+                // Return raw subtotal without coupon/role discounts
+                $cart = $service->getCart();
+                $total = $cart->getSubtotal();
+                if ($withTax) {
+                    $total += $cart->getTax();
+                }
+            }
         } else {
             $total = 0;
             $cart = $this->getCart();

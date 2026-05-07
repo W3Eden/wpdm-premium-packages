@@ -68,7 +68,7 @@ if(!empty($search)) {
         $start, $limit
     );
     $all_customers = $wpdb->get_results($sql);
-    $total_customers = $wpdb->get_var("SELECT COUNT(DISTINCT uid) FROM {$wpdb->prefix}ahm_orders WHERE {$base_cond}");
+    $total_customers = $wpdb->get_var("SELECT COUNT(DISTINCT o.uid) FROM {$wpdb->prefix}ahm_orders o WHERE {$base_cond}");
 }
 
 ?>
@@ -124,9 +124,9 @@ if(!empty($search)) {
                             <td><?php echo esc_html(wpdmpp_price_format(\WPDMPP\Customer\CustomerService::getInstance()->getTotalSpent($uid))); ?></td>
                             <td>
                                 <?php if(is_object($_customer)){ ?>
-                                <a href="user-edit.php?user_id=<?php echo (int)$_customer->ID; ?>" class="btn btn-sm btn-info"><?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?> <?php esc_html_e('Edit','wpdm-premium-packages'); ?></a>
+                                <a href="user-edit.php?user_id=<?php echo (int)$_customer->ID; ?>" class="btn btn-sm btn-info"><?php echo \WPDMPP\UI\Icons::get('pencil', 12); ?> <?php esc_html_e('Edit','wpdm-premium-packages'); ?></a>
                                 <?php } ?>
-                                <a href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo esc_attr($uid); ?>" class="btn btn-sm btn-primary"><?php echo \WPDMPP\UI\Icons::get('user-circle', 16); ?> <?php esc_html_e('Profile','wpdm-premium-packages'); ?></a>
+                                <a href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo esc_attr($uid); ?>" class="btn btn-sm btn-primary"><?php echo \WPDMPP\UI\Icons::get('user-circle', 12); ?> <?php esc_html_e('Profile','wpdm-premium-packages'); ?></a>
                             </td>
                         </tr>
                     <?php } ?>

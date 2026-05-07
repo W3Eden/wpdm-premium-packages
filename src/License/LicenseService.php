@@ -170,6 +170,7 @@ class LicenseService {
             return [
                 'status' => License::INVALID,
                 'error' => License::ERROR_NOT_FOUND,
+                'message' => __('License key not found.', 'wpdm-premium-packages'),
                 'download_url' => '',
             ];
         }
@@ -179,6 +180,7 @@ class LicenseService {
             return [
                 'status' => License::INVALID,
                 'error' => License::ERROR_ORDER_ISSUE,
+                'message' => __('No order associated with this license.', 'wpdm-premium-packages'),
                 'download_url' => '',
             ];
         }
@@ -195,6 +197,7 @@ class LicenseService {
             return [
                 'status' => License::INVALID,
                 'error' => $validation['error'],
+                'message' => $validation['message'] ?? __('License validation failed.', 'wpdm-premium-packages'),
                 'download_url' => '',
             ];
         }
@@ -204,6 +207,7 @@ class LicenseService {
             return [
                 'status' => License::EXPIRED,
                 'error' => null,
+                'message' => __('License has expired.', 'wpdm-premium-packages'),
                 'expire_date' => $license->getExpireDate(),
                 'download_url' => '',
             ];
@@ -239,9 +243,9 @@ class LicenseService {
             'error' => null,
             'expire_date' => $license->getExpireDate(),
             'activation_date' => $license->getActivationDate(),
-            'order_status' => $order ? $order->order_status : '',
+            'order_status' => $order ? (($order instanceof \WPDMPP\Order\Order) ? $order->getOrderStatus() : ($order->order_status ?? '')) : '',
             'order_id' => $license->getOrderId(),
-            'auto_renew' => $order ? (int) ($order->auto_renew ?? 0) : 0,
+            'auto_renew' => $order ? (($order instanceof \WPDMPP\Order\Order) ? (int) $order->getAutoRenew() : (int) ($order->auto_renew ?? 0)) : 0,
             'download_url' => $downloadUrl,
             'domain_registered' => $domainRegistered,
             'domains' => $license->getDomains(),
@@ -259,21 +263,27 @@ class LicenseService {
     private function validateOrderStatus(License $license): ?array {
         $order = $this->getOrderForLicense($license);
 
-        if (!$order || ($order->order_id !== '' && !in_array($order->order_status, ['Completed', 'Expired', 'Gifted']))) {
+        $orderId = ($order instanceof \WPDMPP\Order\Order) ? $order->getOrderId() : ($order->order_id ?? '');
+        $orderStatus = ($order instanceof \WPDMPP\Order\Order) ? $order->getOrderStatus() : ($order->order_status ?? '');
+        $expireDate = ($order instanceof \WPDMPP\Order\Order) ? $order->getExpireDate() : ($order->expire_date ?? 0);
+
+        if (!$order || ($orderId !== '' && !in_array($orderStatus, ['Completed', 'Expired', 'Gifted']))) {
             return [
                 'status' => License::INVALID,
                 'error' => License::ERROR_ORDER_ISSUE,
-                'expire_date' => $order->expire_date ?? 0,
+                'message' => __('Order status does not allow license validation.', 'wpdm-premium-packages'),
+                'expire_date' => $expireDate,
                 'download_url' => '',
             ];
         }
 
         // Check if expired orders are allowed to keep license valid
         $allowExpired = get_wpdmpp_option('license_key_validity', 0, 'int');
-        if ($order->order_status === 'Expired' && !$allowExpired) {
+        if ($orderStatus === 'Expired' && !$allowExpired) {
             return [
                 'status' => License::INVALID,
                 'error' => License::ERROR_ORDER_EXPIRED,
+                'message' => __('The order associated with this license has expired.', 'wpdm-premium-packages'),
                 'download_url' => '',
             ];
         }

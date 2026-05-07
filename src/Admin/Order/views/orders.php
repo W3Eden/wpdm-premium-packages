@@ -138,7 +138,7 @@ use WPDMPP\UI\Icons;
             $('body').on('click', '.manual-renewal', function (e) {
                 e.preventDefault();
                 $this = $(this);
-                $this.html("<?php echo Icons::spinner(16); ?>");
+                $this.html(<?php echo wp_json_encode( Icons::spinner(16) ); ?>);
                 $.get(ajaxurl, {
                     orderid: $(this).data('order'),
                     action: 'wpdmpp_toggle_manual_renew',
@@ -146,7 +146,7 @@ use WPDMPP\UI\Icons;
                 }, function (res) {
                     console.log(res.mrenew);
                     if (res.mrenew !== undefined) {
-                        $this.html("<?php echo Icons::get('circle-dot', 16); ?>");
+                        $this.html(<?php echo wp_json_encode( Icons::get('circle-dot', 16) ); ?>);
                         if (res.mrenew === 0) {
                             $this.removeClass('color-green').addClass('text-muted');
                         } else {
@@ -159,7 +159,7 @@ use WPDMPP\UI\Icons;
                 e.preventDefault();
                 if(!confirm(('<?= __('Are you sure?', WPDMPP_TEXT_DOMAIN)?>'))) return false;
                 $this = $(this);
-                $this.find('.rns').html("<?php echo Icons::spinner(16); ?>");
+                $this.find('.rns').html(<?php echo wp_json_encode( Icons::spinner(16) ); ?>);
                 $.get(ajaxurl, {
                     orderid: $(this).data('order'),
                     action: 'wpdmpp_toggle_auto_renew',
@@ -167,9 +167,9 @@ use WPDMPP\UI\Icons;
                 }, function (res) {
                     if (res.renew !== undefined) {
                         if (res.renew === 0) {
-                            $this.find('.rns').removeClass('renew-active').addClass('renew-cancelled').html("<?php echo Icons::get('times-circle', 16); ?>");
+                            $this.find('.rns').removeClass('renew-active').addClass('renew-cancelled').html(<?php echo wp_json_encode( Icons::get('times-circle', 16) ); ?>);
                         } else {
-                            $this.find('.rns').removeClass('renew-cancelled').addClass('renew-active').html("<?php echo Icons::get('check-circle', 16); ?>");
+                            $this.find('.rns').removeClass('renew-cancelled').addClass('renew-active').html(<?php echo wp_json_encode( Icons::get('check-circle', 16) ); ?>);
                         }
                     }
                 });
@@ -178,7 +178,7 @@ use WPDMPP\UI\Icons;
             var __oid = [];
             $('#expire-orders').on('click', function (e) {
                 e.preventDefault();
-                $('#expire-orders').html("<?php echo Icons::spinner(14); ?>").attr('disabled', 'disabled');
+                $('#expire-orders').html(<?php echo wp_json_encode( Icons::spinner(14) ); ?>).attr('disabled', 'disabled');
                 $('.cboid').each(function (i) {
                     __oid[i] = $(this).val();
 
@@ -188,7 +188,7 @@ use WPDMPP\UI\Icons;
                     oids: __oid,
                     __oenonce: '<?php echo wp_create_nonce( NONCE_KEY ); ?>'
                 }, function (res) {
-                    $('#expire-orders').html("<?php echo Icons::get('check-double', 14); ?> Done!");
+                    $('#expire-orders').html(<?php echo wp_json_encode( Icons::get('check-double', 14) . ' Done!' ); ?>);
                 });
             });
 

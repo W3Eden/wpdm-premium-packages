@@ -266,13 +266,23 @@ function delete_renew_entry(id, nonce) {
 function getkey(file, order_id, btn_id) {
 
     jQuery(btn_id).html(typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.spinner : '');
-    jQuery.post(ajaxurl, {execute: 'getlicensekey', fileid: file, orderid: order_id}, function (_res) {
+    fetch(wpdmppApi.root + 'license/key', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-WP-Nonce': wpdmppApi.nonce
+        },
+        body: JSON.stringify({product_id: parseInt(file), order_id: order_id})
+    })
+    .then(function (response) { return response.json(); })
+    .then(function (result) {
+        var _res = result.data || result;
         var res;
         res = "<input class='form-control input-lg' style='cursor:copy;font-weight: bold;margin: 0' onfocus='this.select()' type=text readonly=readonly value='" + _res.key + "' />";
 
         jQuery(btn_id).html(typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.key : '');
 
-        if (_res.domains.length > 0) {
+        if (_res.domains && _res.domains.length > 0) {
             res += "<div class='panel panel-default card card-default' id='lpp' style='margin-top: 15px;margin-bottom: 0;overflow: hidden'><div class='panel-heading card-header text-left' style='text-transform: unset;background: #f5f5f5 !important;' >Linked Sites</div><div style='max-height: 300px;overflow: auto;'><ul class='list-group text-left' style='margin-top: -1px;margin-bottom: 0'>";
             jQuery.each(_res.domains, function (i, domain) {
                 res += "<li class='list-group-item lci'>" + domain + "</li>";
@@ -280,8 +290,10 @@ function getkey(file, order_id, btn_id) {
             res += "</ul></div></div><style>#lpp .lci{ border-radius: 0 !important;;border: 0 !important;border-top: 1px solid #dddddd !important;; }</style>";
         }
 
-        WPDM.bootAlert("License Key", res, 400);
-
+        WPDM.dialog.alert("License Key", res, {html: true});
+    })
+    .catch(function () {
+        jQuery(btn_id).html(typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.key : '');
     });
     return false;
 }

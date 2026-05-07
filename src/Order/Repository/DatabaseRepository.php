@@ -514,12 +514,12 @@ class DatabaseRepository implements OrderRepositoryInterface {
     /**
      * @inheritDoc
      */
-    public function addRenewal(string $orderId, float $total, string $subscriptionId = '', string $invoice = ''): bool {
+    public function addRenewal(string $orderId, float $total, string $subscriptionId = '', string $invoice = '', int $date = 0): bool {
         $data = [
             'order_id' => $orderId,
             'total' => $total,
             'subscription_id' => $subscriptionId,
-            'date' => time(),
+            'date' => $date ?: time(),
         ];
 
         if (!empty($invoice)) {

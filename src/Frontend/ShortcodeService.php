@@ -326,6 +326,9 @@ class ShortcodeService {
     public function cart(array $atts = []): string {
         $cartService = CartService::instance();
 
+        // Auto-apply coupon if eligible
+        $cartService->tryAutoApplyCoupon();
+
         ob_start();
 
         // Check for legacy cart template first

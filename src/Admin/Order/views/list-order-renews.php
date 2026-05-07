@@ -6,22 +6,24 @@ use WPDMPP\UI\Icons;
 global $wpdb;
 
 
+// getAllRenews() joins ahm_order_renews (alias r) with ahm_orders (alias o).
+// Filters on order columns must be qualified with o.* and renewal-date filters with r.*.
 if ( isset( $_REQUEST['oid'] ) && $_REQUEST['oid'] ) {
-	$qry[] = "order_id='" . sanitize_text_field( $_REQUEST['oid'] ) . "'";
+	$qry[] = "o.order_id='" . sanitize_text_field( $_REQUEST['oid'] ) . "'";
 }
 if ( isset( $_REQUEST['customer'] ) && $_REQUEST['customer'] != '' ) {
 	$customer = esc_sql( $_REQUEST['customer'] );
 	if ( is_email( $customer ) ) {
 		$customer = email_exists( $customer );
 	}
-	$qry[] = "uid='{$customer}'";
+	$qry[] = "o.uid='{$customer}'";
 }
 if ( wpdm_query_var( 'ost' ) != 'Expiring' ) {
 	if ( isset( $_REQUEST['ost'] ) && $_REQUEST['ost'] ) {
-		$qry[] = "order_status='" . sanitize_text_field( $_REQUEST['ost'] ) . "'";
+		$qry[] = "o.order_status='" . sanitize_text_field( $_REQUEST['ost'] ) . "'";
 	}
 	if ( isset( $_REQUEST['pst'] ) && $_REQUEST['pst'] ) {
-		$qry[] = "payment_status='" . sanitize_text_field( $_REQUEST['pst'] ) . "'";
+		$qry[] = "o.payment_status='" . sanitize_text_field( $_REQUEST['pst'] ) . "'";
 	}
 
 	if ( isset( $_REQUEST['sdate'], $_REQUEST['edate'] ) && ( $_REQUEST['sdate'] != '' || $_REQUEST['edate'] != '' ) ) {
@@ -29,13 +31,13 @@ if ( wpdm_query_var( 'ost' ) != 'Expiring' ) {
 		$_REQUEST['sdate'] = $_REQUEST['sdate'] ? $_REQUEST['sdate'] : $_REQUEST['edate'];
 		$sdate             = strtotime( $_REQUEST['sdate'] );
 		$edate             = strtotime( $_REQUEST['edate'] );
-		$qry[]             = "(`date` >=$sdate and `date` <=$edate)";
+		$qry[]             = "(r.`date` >=$sdate and r.`date` <=$edate)";
 	}
 } else {
-	$qry[] = "order_status='Completed'";
+	$qry[] = "o.order_status='Completed'";
 	$sdate = wpdm_query_var( 'sdate' ) != '' ? strtotime( wpdm_query_var( 'sdate' ) ) : time();
 	$edate = wpdm_query_var( 'edate' ) != '' ? strtotime( wpdm_query_var( 'edate' ) ) : strtotime( "+7 days" );
-	$qry[] = "(`expire_date` >=$sdate and `expire_date` <=$edate)";
+	$qry[] = "(o.`expire_date` >=$sdate and o.`expire_date` <=$edate)";
 
 }
 
@@ -48,9 +50,9 @@ if ( isset( $qry ) ) {
 if ( wpdm_query_var( 'orderby' ) != '' ) {
 	$orderby = sanitize_text_field( wpdm_query_var( 'orderby' ) );
 	$_order  = wpdm_query_var( 'order' ) == 'asc' ? 'asc' : 'desc';
-	$qry     = $qry . " order by $orderby $_order";
+	$qry     = $qry . " order by {$orderby} $_order";
 } else {
-	$qry = "$qry order by `date` desc";
+	$qry = "$qry order by r.`date` desc";
 }
 
 $t      = $orderObj->totalRenews( );
@@ -312,7 +314,7 @@ foreach ($renews as $renew){
 					<tr class="<?php echo wpdm_query_var('focus') === $order->order_id ? 'row-focus' : '' ?>">
 						<th class="check-column" scope="row"><input type="checkbox" class="cboid" value="<?php echo esc_attr( $order->order_id ); ?>" name="id[]"></th>
 						<td class="">
-						    <?php echo Icons::statusBadge($osi[$order->order_status], 'oa-' . esc_attr($order->order_status) . ' ttip', 14); ?>
+						    <?php echo Icons::statusBadge($osi[$order->order_status] ?? 'ellipsis', 'oa-' . esc_attr((string) $order->order_status) . ' ttip', 14); ?>
 						</td>
 						<td class="">
 							<strong>
@@ -324,7 +326,7 @@ foreach ($renews as $renew){
 							</small>
 						</td>
 						<td class="">
-						    <?php echo Icons::statusBadge($osi[$order->payment_status], 'oa-' . esc_attr($order->payment_status) . ' ttip', 14); ?>
+						    <?php echo Icons::statusBadge($osi[$order->payment_status] ?? 'ellipsis', 'oa-' . esc_attr((string) $order->payment_status) . ' ttip', 14); ?>
 						</td>
 						<td class=""><strong><?php echo wpdmpp_price_format($order->total,true, true); ?></strong><br/>
 							<small class="note"><?php _e('via','wpdm-premium-packages'); echo " " . esc_html( str_replace("WPDM_", "", $order->payment_method) ); ?></small>

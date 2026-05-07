@@ -68,19 +68,21 @@ $customer = get_user_by('id', $uid);
         include PM_BASE_DIR.'src/Message/views/pm-modal-form.php';
     } else {
         ?>
-        <div class="modal" data-keyboard="false" tabindex="-1" role="dialog" id="wppmsg-to-author">
+        <div class="modal" tabindex="-1" role="dialog" id="wppmsg-to-author">
             <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
                 <div class="modal-content">
                     <div class="modal-header bg-light">
                         <h5 class="modal-title p-0 m-0"><?= __("Send Message", "wpdm-premium-packages"); ?></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Close', 'wpdm-premium-packages' ); ?>"><span aria-hidden="true">&times;</span></button>
                     </div>
                     <div class="modal-body">
 
                         <p><?=esc_attr__( 'You need the WordPress Private Message plugin to active this feature!', 'download-manager' );?></p>
 
                     </div>
-                    <div class="modal-footer bg-light">
-                        <a target="_blank" href="https://www.wpdownloadmanager.com/download/wordpress-private-message/" class="btn btn-success btn-block"><?php _e('Get Private Message Plugin', "wpdm-premium-packages") ?></a>
+                    <div class="modal-footer bg-light d-flex">
+                        <button type="button" class="btn btn-default" data-dismiss="modal"><?php _e( 'Cancel', 'wpdm-premium-packages' ); ?></button>
+                        <a target="_blank" href="https://www.wpdownloadmanager.com/download/wordpress-private-message/" class="btn btn-success flex-grow-1"><?php _e('Get Private Message Plugin', "wpdm-premium-packages") ?></a>
                     </div>
                 </div>
             </div>

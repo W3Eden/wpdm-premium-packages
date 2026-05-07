@@ -83,16 +83,21 @@ $purchased_items = $orderService->getPurchasedItems(wpdm_query_var('id', 'int'))
             </thead>
             <tbody>
             <?php
+            // OrderService::getPurchasedItems() returns OrderItem::toArray() arrays:
+            // keys are order_id / product_id / product_name / price (not oid / pid).
             foreach ($purchased_items as $item) {
+                $order_id   = wpdm_valueof($item, 'order_id');
+                $product_id = (int) wpdm_valueof($item, 'product_id');
+                $price      = wpdm_valueof($item, 'price', ['default' => 0]);
                 ?>
                 <tr>
                     <td>
-                        <a target="_blank" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo esc_attr($item->oid); ?>"><?php echo esc_html($item->product_name); ?></a>
+                        <a target="_blank" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo esc_attr($order_id); ?>"><?php echo esc_html(wpdm_valueof($item, 'product_name')); ?></a>
                     </td>
-                    <td><?php echo esc_html(wpdm_valueof(maybe_unserialize($order->currency),'sign', '$') . wpdmpp_price_format($item->price, false)); ?></td>
+                    <td><?php echo esc_html(wpdm_valueof(maybe_unserialize($order->currency), 'sign', ['default' => '$']) . wpdmpp_price_format($price, false)); ?></td>
                     <td>
-                        <a href="<?php echo esc_url(get_permalink($item->pid)); ?>" target="_blank"><?php esc_html_e( 'View', 'download-manager' ); ?></a> |
-                        <a href="post.php?action=edit&post=<?php echo (int)$item->pid; ?>" target="_blank"><?php esc_html_e( 'Edit', 'download-manager' ); ?></a>
+                        <a href="<?php echo esc_url(get_permalink($product_id)); ?>" target="_blank"><?php esc_html_e( 'View', 'download-manager' ); ?></a> |
+                        <a href="post.php?action=edit&post=<?php echo $product_id; ?>" target="_blank"><?php esc_html_e( 'Edit', 'download-manager' ); ?></a>
                     </td>
                 </tr>
                 <?php

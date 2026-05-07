@@ -292,26 +292,7 @@ SPEC;
         $homeurl = home_url('/');
         ?>
     </div>
-    <script>
 
-
-        //To show license TaCs
-        function viewlic(file, order_id){
-            var res = " You have to accept these Terms and Conditions before using this product.";
-            jQuery('#lic_'+file+'_'+order_id+'_view').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?>");
-            jQuery('#lic_'+file+'_'+order_id+'_view').popover({html: true, title: "Terms and Conditions<button class='pull-right btn btn-danger btn-xs xx' rel='#lic_"+file+"_"+order_id+"_view' id='cppo'>&times;</button>", content: res}).popover('show');
-            jQuery('#lic_'+file+'_'+order_id+'_view').html("<?php echo \WPDMPP\UI\Icons::get('copy', 16); ?>");
-
-            jQuery('.xx').on("click",function(e) {
-
-                jQuery(jQuery(this).attr("rel")).popover('destroy');
-                return false;
-            });
-
-            return false;
-        }
-    </script>
-    <style>.white{ color: #ffffff !important; } </style>
 
     <?php //include wpdm_tpl_path('partials/order-notes.php', WPDMPP_TPL_DIR);
 

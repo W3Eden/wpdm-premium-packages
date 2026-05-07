@@ -192,6 +192,7 @@ class CartItem {
             // Legacy keys for backward compatibility
             'prices' => $gigsCost,
             'discount_amount' => $this->roleDiscount,
+            'coupon_amount' => $this->couponDiscount,
             'pid' => $this->productId,
             'name' => $this->productName,
         ];

@@ -315,6 +315,23 @@ class OrderEndpoint {
                     'type' => 'string',
                     'sanitize_callback' => 'sanitize_textarea_field',
                 ],
+                'admin' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+                'seller' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+                'customer' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+                'file' => [
+                    'type' => 'array',
+                    'default' => [],
+                    'items' => ['type' => 'string'],
+                ],
             ],
         ]);
 
@@ -337,6 +354,24 @@ class OrderEndpoint {
             'methods' => \WP_REST_Server::READABLE,
             'callback' => [$this, 'adminGetStatistics'],
             'permission_callback' => [$this, 'checkAdminCapability'],
+        ]);
+
+        // POST /admin/orders/{id}/assign-user - Link order to a user (admin)
+        register_rest_route($namespace, '/admin/orders/(?P<id>[a-zA-Z0-9]+)/assign-user', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'adminAssignUser'],
+            'permission_callback' => [$this, 'checkAdminCapability'],
+            'args' => [
+                'id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'assignuser' => [
+                    'required' => true,
+                    'type' => 'string',
+                ],
+            ],
         ]);
     }
 
@@ -699,15 +734,61 @@ class OrderEndpoint {
      */
     public function adminAddNote(\WP_REST_Request $request): \WP_REST_Response {
         $orderId = $request->get_param('id');
-        $note = $request->get_param('note');
+        $note = wp_kses($request->get_param('note'), [
+            'strong' => [], 'b' => [], 'br' => [], 'p' => [], 'hr' => [],
+            'a' => ['href' => [], 'title' => []],
+        ]);
 
-        $result = $this->orderService->addNote($orderId, $note, []);
+        $options = [];
+        if ($request->get_param('admin'))    $options['admin']    = true;
+        if ($request->get_param('seller'))   $options['seller']   = true;
+        if ($request->get_param('customer')) $options['customer'] = true;
+        $files = $request->get_param('file');
+        if (!empty($files)) $options['files'] = array_map('sanitize_text_field', $files);
 
-        if ($result === false) {
+        $data = $this->orderService->addNote($orderId, $note, $options);
+
+        if ($data === false) {
             return RestApi::error(__('Failed to add note.', 'wpdm-premium-packages'), 500);
         }
 
-        return RestApi::success([], __('Note added successfully.', 'wpdm-premium-packages'));
+        $time = $data['time'];
+
+        // Build admin note HTML (Bootstrap panel markup)
+        $copy = [];
+        if (isset($data['admin']))    $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Admin &nbsp; ';
+        if (isset($data['seller']))   $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Seller &nbsp; ';
+        if (isset($data['customer'])) $copy[] = '<input type=checkbox checked=checked disabled=disabled /> Customer &nbsp; ';
+        $copyHtml = implode('', $copy);
+
+        ob_start();
+        ?>
+        <div class="panel panel-default card mb-3">
+            <div class="panel-body card-body">
+                <?php
+                $noteHtml = wpautop(strip_tags(stripcslashes($data['note']), '<a><strong><b><img>'));
+                echo preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a target="_blank" href="\1">\1</a>', $noteHtml);
+                ?>
+            </div>
+            <?php if (isset($data['file']) && is_array($data['file'])) { ?>
+                <div class="panel-footer card-footer text-right">
+                    <?php foreach ($data['file'] as $file) { ?>
+                        <a href="#" style="margin-left: 10px"><?php echo \WPDMPP\UI\Icons::get('paperclip', 14); ?> <?php echo esc_html($file); ?></a> &nbsp;
+                    <?php } ?>
+                </div>
+            <?php } ?>
+            <div class="panel-footer card-footer text-right">
+                <small><em><?php echo \WPDMPP\UI\Icons::get('clock', 12); ?> <?php echo wp_date(get_option('date_format') . ' h:i', $time); ?></em></small>
+                <div class="pull-left"><small><em><?php if ($copyHtml !== '') echo 'Copy sent to ' . $copyHtml; ?></em></small></div>
+            </div>
+        </div>
+        <?php
+        $html = ob_get_clean();
+
+        return RestApi::success([
+            'html' => $html,
+            'time' => $time,
+        ], __('Note added successfully.', 'wpdm-premium-packages'));
     }
 
     /**
@@ -740,6 +821,70 @@ class OrderEndpoint {
         return RestApi::success([
             'statistics' => $stats,
         ]);
+    }
+
+    /**
+     * Admin: Link order to a user (assign customer)
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function adminAssignUser(\WP_REST_Request $request): \WP_REST_Response {
+        $orderId    = (string) $request->get_param('id');
+        $assignuser = trim((string) $request->get_param('assignuser'));
+
+        if ($assignuser === '') {
+            return RestApi::error(__('Missing required parameters.', 'wpdm-premium-packages'), 400);
+        }
+
+        $u = is_email($assignuser)
+            ? get_user_by('email', sanitize_email($assignuser))
+            : get_user_by('login', sanitize_user($assignuser));
+
+        if (!is_object($u) || empty($u->ID)) {
+            return RestApi::error(__('User Not Found!', 'wpdm-premium-packages'), 404);
+        }
+
+        $this->orderService->updateOrder(['uid' => $u->ID], $orderId);
+
+        $wpdmpp_settings = get_option('_wpdmpp_settings');
+        $logo_url        = isset($wpdmpp_settings['logo_url']) ? $wpdmpp_settings['logo_url'] : '';
+        $logo            = $logo_url !== ''
+            ? "<img src='" . esc_url($logo_url) . "' alt='" . esc_attr(get_bloginfo('name')) . "'/>"
+            : esc_html(get_bloginfo('name'));
+
+        \WPDMPP\Customer\CustomerService::getInstance()->addCustomer((int) $u->ID);
+        \WPDM\__\Email::send('purchase-confirmation', [
+            'date'            => wp_date(get_option('date_format'), time()),
+            'homeurl'         => home_url('/'),
+            'sitename'        => get_bloginfo('name'),
+            'order_link'      => "<a href='" . esc_url(wpdmpp_orders_page('id=' . $orderId)) . "'>" . esc_html(wpdmpp_orders_page('id=' . $orderId)) . "</a>",
+            'register_link'   => "<a href='" . esc_url(wpdmpp_orders_page('orderid=' . $orderId)) . "'>" . esc_html(wpdmpp_orders_page('orderid=' . $orderId)) . "</a>",
+            'name'            => $u->user_login,
+            'orderid'         => $orderId,
+            'to_email'        => $u->user_email,
+            'order_url'       => wpdmpp_orders_page('id=' . $orderId),
+            'order_url_admin' => admin_url('edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . $orderId),
+            'img_logo'        => $logo,
+        ]);
+
+        $display = $u->display_name !== '' ? $u->display_name : $u->user_login;
+
+        return RestApi::success([
+            'user' => [
+                'id'           => (int) $u->ID,
+                'login'        => $u->user_login,
+                'display_name' => $display,
+                'email'        => $u->user_email,
+                'profile_url'  => admin_url('edit.php?post_type=wpdmpro&page=customers&view=profile&id=' . (int) $u->ID),
+                'orders_url'   => admin_url('edit.php?post_type=wpdmpro&page=orders&customer=' . (int) $u->ID . '&focus=' . rawurlencode($orderId)),
+                'search_icon'  => \WPDMPP\UI\Icons::get('search', 14),
+            ],
+        ], sprintf(
+            /* translators: %s: customer name or email */
+            __('Order is linked to %s', 'wpdm-premium-packages'),
+            $display
+        ));
     }
 
     /**

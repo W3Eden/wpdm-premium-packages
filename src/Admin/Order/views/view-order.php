@@ -130,11 +130,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                             <strong><?php WPDMPP()->cart->itemLink( $item ); ?></strong>
                             <div>
 		                        <?php if ( (int) get_post_meta( $item['pid'], '__wpdm_enable_license_key', true ) === 1 ) { ?>
-                                    <div style="margin-right: 5px;float: left">[ <a class="color-success"
-                                                                                    id="<?php echo "lic_{$item['pid']}_{$order->order_id}_btn"; ?>"
-                                                                                    onclick="return getkey('<?php echo $item['pid']; ?>','<?php echo $order->order_id; ?>', '#'+this.id);"
-                                                                                    data-placement="top" data-toggle="popover"
-                                                                                    href="#"><?php echo Icons::get('key', 14, 'color-success'); ?></a> ]
+                                    <div style="margin-right: 5px;float: left">[ <a target="_blank" href="<?php echo admin_url("/edit.php?post_type=wpdmpro&page=pp-license&task=search_license&oid={$order->order_id}") ?>">View License Key</a> ]
                                     </div>
 		                        <?php } ?>
 		                        <?php WPDMPP()->cart->itemInfo( $item ); ?>
@@ -717,7 +713,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                     $('#refundrow').show();
                     $('#refundamount').html(response.amount)
                     $('.order_total').html(response.total)
-                    WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + response.msg, 'success', 'top-center', 7000);
+                    WPDM.notify('<?php echo ( Icons::get('check-double', 14) ); ?> ' + response.msg, 'success', 'top-center', 7000);
                     WPDM.unblockUI('#refundform');
                     $('#refundform').trigger('reset');
                     $('#refundmodal').modal('hide');
@@ -733,7 +729,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 url: ajaxurl,
                 success: function (response) {
                     $('#xdate').html(response.date)
-                    WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + response.msg, 'success', 'top-center', 7000);
+                    WPDM.notify('<?php echo ( Icons::get('check-double', 14) ); ?>' + response.msg, 'success', 'top-center', 7000);
                     WPDM.unblockUI('#changeexpireform');
                     $('#changeexpire').modal('hide');
                 }
@@ -755,7 +751,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 order_id: '<?php echo $oid; ?>',
                 status: $('#osv').val()
             }, function (res) {
-                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res, 'success', 'top-center', 7000);
+                WPDM.notify(<?php echo wp_json_encode( Icons::get('check-double', 14) ); ?> + res, 'success', 'top-center', 7000);
                 WPDM.unblockUI('#orderbar');
 
             });
@@ -764,14 +760,13 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
         $('#oceml').click(function (e) {
             e.preventDefault();
-            //if(!confirm('<?= __('Resending order confirmation email...', WPDMPP_TEXT_DOMAIN) ?>')) return false;
             WPDM.confirm('<?= __('Order Confirmation Email', WPDM_TEXT_DOMAIN); ?>', '<?= __('Resending order confirmation email...', WPDM_TEXT_DOMAIN); ?>', [
                 {
                     label: 'Yes, Confirm!',
                     class: 'btn btn-success',
                     callback: function () {
                         let $mod = $(this);
-                        $mod.find('.modal-body').html("<?php echo Icons::spinner(14); ?> Processing...");
+                        $mod.find('.modal-body').html(<?php echo wp_json_encode( Icons::spinner(14) . ' Processing...' ); ?>);
 
                         $.post(ajaxurl, {
                             action: 'wpdmpp_order_confirmation_email',
@@ -780,9 +775,9 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                         }, function (res) {
                             $('#pmname').html(res.pmname);
                             if(res.success === false)
-                                WPDM.notify("<?php echo Icons::get('times-circle', 14); ?> " + res.message, 'danger', 'top-center', 4000);
+                                WPDM.notify('<?php echo ( Icons::get('times-circle', 14) . ' ' ); ?> ' + res.message, 'danger', 'top-center', 4000);
                             else
-                                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res.msg, 'success', 'top-center', 4000);
+                                WPDM.notify('<?php echo ( Icons::get('check-double', 14) ); ?> ' + res.msg, 'success', 'top-center', 4000);
                             $mod.modal('hide');
                         });
                     }
@@ -814,7 +809,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 pm: $(this).data('pm')
             }, function (res) {
                 $('#pmname').html(res.pmname);
-                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res.msg, 'success', 'top-center', 4000);
+                WPDM.notify('<?php echo ( Icons::get('check-double', 14) ); ?> ' + res.msg, 'success', 'top-center', 4000);
                 WPDM.unblockUI('#orderbar');
                 // Remove loading state
                 $trigger.removeClass('loading').prop('disabled', false);
@@ -831,22 +826,77 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 order_id: '<?php echo $oid; ?>',
                 status: $('#psv').val()
             }, function (res) {
-                WPDM.notify("<?php echo Icons::get('check-double', 14); ?>" + res, 'success', 'top-center', 4000);
+                WPDM.notify(<?php echo wp_json_encode( Icons::get('check-double', 14) ); ?> + res, 'success', 'top-center', 4000);
                 WPDM.unblockUI('#orderbar');
             });
         });
 
+        var _assignUserStrings = {
+            name:        <?php echo wp_json_encode( __( 'Customer Name:', 'wpdm-premium-packages' ) ); ?>,
+            email:       <?php echo wp_json_encode( __( 'Customer Email:', 'wpdm-premium-packages' ) ); ?>,
+            change:      <?php echo wp_json_encode( __( 'Change', 'wpdm-premium-packages' ) ); ?>,
+            allOrders:   <?php echo wp_json_encode( __( 'All orders placed by this customer', 'wpdm-premium-packages' ) ); ?>,
+            requestFail: <?php echo wp_json_encode( __( 'Request failed:', 'wpdm-premium-packages' ) ); ?>,
+            genericFail: <?php echo wp_json_encode( __( 'Failed to update customer.', 'wpdm-premium-packages' ) ); ?>
+        };
+        // REST endpoint: POST /wp-json/wpdmpp/v1/admin/orders/{id}/assign-user
+        // Scheme-relative path so the call inherits the page's protocol (avoids HTTPS/HTTP mismatch).
+        var _assignUserUrl   = <?php echo wp_json_encode( wp_make_link_relative( rest_url( 'wpdmpp/v1/admin/orders/' . rawurlencode( $oid ) . '/assign-user' ) ) ); ?>;
+        var _assignUserNonce = <?php echo wp_json_encode( wp_create_nonce( 'wp_rest' ) ); ?>;
+
+        function _assignUserError(xhr, fallback) {
+            var json = xhr && xhr.responseJSON;
+            if (json && json.message) return json.message;
+            return fallback + ' ' + (xhr && (xhr.statusText || xhr.status) || '');
+        }
+
         $('#save_customer_change').on('click', function () {
             WPDM.blockUI('#changecustomer .modal-content');
-            $.post(ajaxurl, {
-                action: 'assign_user_2order',
-                order: '<?php echo $oid; ?>',
-                assignuser: $('#changec').val(),
-                __nonce: '<?php echo wp_create_nonce( NONCE_KEY );?>'
-            }, function (res) {
-                $('#cintable').html("<tbody><tr><td>" + res + "</td></tr></tbpdy>");
-                WPDM.unblockUI('#changecustomer .modal-content');
+            $.ajax({
+                url: _assignUserUrl,
+                method: 'POST',
+                dataType: 'json',
+                headers: { 'X-WP-Nonce': _assignUserNonce },
+                data: { assignuser: $('#changec').val() }
+            }).done(function (res) {
+                if (!res || !res.success) {
+                    var msg = (res && res.message) ? res.message : _assignUserStrings.genericFail;
+                    WPDM.notify(<?php echo wp_json_encode( Icons::get('times-circle', 14) . ' ' ); ?> + msg, 'danger', 'top-center', 5000);
+                    return;
+                }
+                var u = res.data.user;
+                var $tbody = $('<tbody/>');
+                $tbody.append(
+                    $('<tr/>').append(
+                        $('<td/>').text(_assignUserStrings.name),
+                        $('<td/>').append(
+                            $('<a/>', { href: u.profile_url, text: u.display_name || u.login }),
+                            ' ',
+                            $('<a/>', { href: u.orders_url, 'class': 'text-filter', title: _assignUserStrings.allOrders }).html(u.search_icon || ''),
+                            $('<br/>')
+                        )
+                    ),
+                    $('<tr/>').append(
+                        $('<td/>').text(_assignUserStrings.email),
+                        $('<td/>').append(
+                            $('<button/>', {
+                                type: 'button',
+                                'class': 'btn btn-xs btn-warning pull-right',
+                                'data-toggle': 'modal',
+                                'data-target': '#changecustomer',
+                                text: _assignUserStrings.change
+                            }),
+                            $('<a/>', { href: 'mailto:' + u.email, text: u.email })
+                        )
+                    )
+                );
+                $('#cintable').empty().append($tbody);
+                WPDM.notify(<?php echo wp_json_encode( Icons::get('check-double', 14) . ' ' ); ?> + res.message, 'success', 'top-center', 5000);
                 $('#changecustomer').modal('hide');
+            }).fail(function (xhr) {
+                WPDM.notify(<?php echo wp_json_encode( Icons::get('times-circle', 14) . ' ' ); ?> + _assignUserError(xhr, _assignUserStrings.requestFail), 'danger', 'top-center', 5000);
+            }).always(function () {
+                WPDM.unblockUI('#changecustomer .modal-content');
             });
         });
 
@@ -856,7 +906,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 action: 'wpdmpp_change_transection_id',
                 order_id: '<?php echo $oid; ?>',
                 trans_id: $('#changetid').val(),
-                __nonce: '<?php echo wp_create_nonce( NONCE_KEY );?>'
+                ctinonce: '<?php echo wp_create_nonce( WPDM_PRI_NONCE );?>'
             }, function (res) {
                 $('#tnid').html("( " + $('#changetid').val() + " )");
                 WPDM.unblockUI('#changetrannid .modal-content');
@@ -874,20 +924,32 @@ $renews = $wpdb->get_results( $wpdb->prepare(
         });
         $body.on('click', '#ausra', function () {
             var ausr = $('#ausr').val();
-            $('#ausre').html("<div class='alert alert-primary' style='padding:7px 15px;border-radius:2px;margin:0'><?php echo Icons::spinner(14); ?> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></div>");
-            $.post(ajaxurl, {
-                action: 'assign_user_2order',
-                order: '<?php echo $oid; ?>',
-                assignuser: ausr,
-                __nonce: '<?php echo wp_create_nonce( NONCE_KEY );?>'
-            }, function (res) {
-                $('#ausre').html(res);
+            $('#ausre').html(<?php echo wp_json_encode( "<div class='alert alert-primary' style='padding:7px 15px;border-radius:2px;margin:0'>" . Icons::spinner(14) . ' ' . __( 'Please Wait...', 'wpdm-premium-packages' ) . '</div>' ); ?>);
+            $.ajax({
+                url: _assignUserUrl,
+                method: 'POST',
+                dataType: 'json',
+                headers: { 'X-WP-Nonce': _assignUserNonce },
+                data: { assignuser: ausr }
+            }).done(function (res) {
+                if (res && res.success) {
+                    var $ok = $('<div class="alert alert-success" style="padding:7px 15px;border-radius:2px;margin:0"/>').text(res.message);
+                    $('#ausre').empty().append($ok);
+                } else {
+                    var msg = (res && res.message) ? res.message : _assignUserStrings.genericFail;
+                    var $err = $('<div class="alert alert-danger" style="padding:7px 15px;background:rgba(255,0,23,0.05);border-radius:2px;margin:0"/>').text(msg);
+                    $('#ausre').empty().append($err);
+                }
+            }).fail(function (xhr) {
+                var $err = $('<div class="alert alert-danger" style="padding:7px 15px;background:rgba(255,0,23,0.05);border-radius:2px;margin:0"/>')
+                    .text(_assignUserError(xhr, _assignUserStrings.requestFail));
+                $('#ausre').empty().append($err);
             });
         });
 
 
         $('#dlh').on('click', function () {
-            __bootModal("Download History", "<div id='dlhh'><?php echo Icons::spinner(14); ?> Loading...</div>", 400);
+            __bootModal("Download History", <?php echo wp_json_encode( "<div id='dlhh'>" . Icons::spinner(14) . ' Loading...</div>' ); ?>, 400);
             $('#dlhh').load(ajaxurl, {
                 action: 'wpdmpp_download_hostory',
                 oid: '<?php echo wpdm_query_var( 'id', 'txt' ); ?>',
@@ -897,35 +959,85 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
 
 
+        // Use scheme-relative URL so the request always matches the current page origin
+        // (avoids http→https mixed-content/CORS when force_ssl_admin or rest_url scheme differs).
+        var _wpdmppSearchUrl = <?php echo wp_json_encode( wp_make_link_relative( wpdm_rest_url( 'search' ) ) ); ?>;
+        // Pre-rendered SVG icon string. Stored in a JS var rather than embedded inline
+        // so the SVG's double-quoted attributes don't terminate the surrounding JS string literal.
+        var _wpdmppPlusIcon  = <?php echo wp_json_encode( Icons::get( 'plus-circle', 16, 'color-green' ) ); ?>;
+        var _wpdmppSearchTimer = null;
+        var _wpdmppSearchXhr   = null;
+
+        function _wpdmppEscape(s) {
+            return $('<div/>').text(s == null ? '' : String(s)).html();
+        }
+
+        function _wpdmppRowHtml(pid, license, index, label) {
+            return '<div class="list-group-item">' +
+                '<a style="opacity:1;margin-right:-5px;transform:scale(1.4)" href="#"' +
+                ' data-pid="' + _wpdmppEscape(pid) + '"' +
+                ' data-license="' + _wpdmppEscape(license) + '"' +
+                ' data-index="' + _wpdmppEscape(index) + '"' +
+                ' class="pull-right insert-pid">' + _wpdmppPlusIcon + '</a>' +
+                label + '</div>';
+        }
+
         function search_product()
         {
-            $.get('<?= wpdm_rest_url('search') ?>', { search: $('#srcp').val(), premium: 1 }, function (res) {
-                //res = JSON.parse(res);
-                $('#productlist').html("");
+            var keyword = ($('#srcp').val() || '').trim();
+            $('#productlist').html('');
+            if (keyword.length < 1) return;
 
-                $(res.packages).each(function( i, package ) {
-                    var licenses = package.licenses;
-                    if(!licenses) {
-                        $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + "</div>");
+            // Cancel any in-flight search so results stay in order
+            if (_wpdmppSearchXhr && _wpdmppSearchXhr.readyState !== 4) {
+                _wpdmppSearchXhr.abort();
+            }
+
+            _wpdmppSearchXhr = $.ajax({
+                url: _wpdmppSearchUrl,
+                method: 'GET',
+                dataType: 'json',
+                data: { search: keyword, premium: 1 },
+                success: function (res) {
+                    var pkgs = (res && res.packages) ? res.packages : [];
+                    var $list = $('#productlist').html('');
+                    if (!pkgs.length) {
+                        $list.append('<div class="list-group-item text-muted">' + <?php echo wp_json_encode( __( 'No matching products found.', 'wpdm-premium-packages' ) ); ?> + '</div>');
+                        return;
                     }
-                    else {
-                        $.each(licenses, function(licid, license) {
-                            $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;transform: scale(1.4)' href='#' data-pid='" + package.ID + "' data-license='"+licid+"' data-index='" + i + "' class='pull-right insert-pid'><?php echo Icons::get('plus-circle', 16, 'color-green'); ?></a>" + package.post_title + " &mdash; <span class='text-info'>" + license.name + "</span></div>");
-                        });
-                    }
-                });
+                    $.each(pkgs, function (i, pkg) {
+                        var licenses = pkg.licenses;
+                        var title    = _wpdmppEscape(pkg.post_title);
+                        if (!licenses) {
+                            $list.append(_wpdmppRowHtml(pkg.ID, '', i, title));
+                        } else {
+                            $.each(licenses, function (licid, license) {
+                                var label = title + ' &mdash; <span class="text-info">' + _wpdmppEscape(license.name) + '</span>';
+                                $list.append(_wpdmppRowHtml(pkg.ID, licid, i, label));
+                            });
+                        }
+                    });
+                },
+                error: function (xhr, status) {
+                    if (status === 'abort') return;
+                    var msg = <?php echo wp_json_encode( __( 'Search failed:', 'wpdm-premium-packages' ) ); ?>;
+                    $('#productlist').html('<div class="list-group-item text-danger">' + msg + ' ' + _wpdmppEscape(xhr.statusText || status) + '</div>');
+                }
             });
         }
 
-        $body.on('keyup', '#srcp', function () {
-            search_product();
+        // Debounce keystrokes so we don't flood the server while the user types.
+        $body.on('input keyup', '#srcp', function () {
+            console.log('Searching...');
+            clearTimeout(_wpdmppSearchTimer);
+            _wpdmppSearchTimer = setTimeout(search_product, 200);
         });
 
         $body.on('click', '.insert-pid', function (e) {
             e.preventDefault();
             e.stopImmediatePropagation();
 
-            $(this).html("<?php echo Icons::spinner(16); ?>");
+            $(this).html(<?php echo wp_json_encode( Icons::spinner(16) ); ?>);
 
             //wpdmpp_admin_cart.push($(this).data('pid')."|".$(this).data('license'));
 
@@ -933,7 +1045,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
             var $this = $(this);
             $.get(ajaxurl, {order: '<?php echo esc_js($order->order_id); ?>',product: $(this).data('pid'), license: $(this).data('license'), action: 'wpdmpp_edit_order', task: 'add_product', __eononce: '<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'}, function (res) {
-                $this.html("<?php echo Icons::get('check-circle', 16, 'color-green'); ?>");
+                $this.html(<?php echo wp_json_encode( Icons::get('check-circle', 16, 'color-green') ); ?>);
                 _reload = 1;
             });
 
@@ -947,7 +1059,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
         $body.on('click', '.pprmo_item', function () {
             if(!confirm('<?php echo esc_js(__('Are you sure?', WPDMPP_TEXT_DOMAIN)); ?>')) return false;
-            $(this).html("<?php echo Icons::spinner(14); ?>");
+            $(this).html(<?php echo wp_json_encode( Icons::spinner(14) ); ?>);
             $.get(ajaxurl, {order: '<?php echo esc_js($order->order_id); ?>',product: $(this).data('pid'), action: 'wpdmpp_edit_order', task: 'remove_product', __eononce: '<?php echo esc_js(wp_create_nonce(WPDM_PRI_NONCE)); ?>'}, function (res) {
                 window.location.reload();
             });

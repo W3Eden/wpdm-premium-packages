@@ -91,6 +91,26 @@ class LicenseEndpoint {
             ],
         ]);
 
+        // POST /license/key - Get or create license key for order+product
+        register_rest_route($namespace, '/license/key', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'getLicenseKey'],
+            'permission_callback' => [$this, 'checkLoggedIn'],
+            'args' => [
+                'product_id' => [
+                    'required' => true,
+                    'type' => 'integer',
+                    'minimum' => 1,
+                    'sanitize_callback' => 'absint',
+                ],
+                'order_id' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
         // DELETE /license/{key}/domains - Remove domain from license (owner only)
         register_rest_route($namespace, '/license/(?P<key>[A-Z0-9\-]+)/domains', [
             'methods' => \WP_REST_Server::DELETABLE,
@@ -347,6 +367,59 @@ class LicenseEndpoint {
     // =========================================================================
 
     /**
+     * Get or create license key for an order+product combination
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getLicenseKey(\WP_REST_Request $request): \WP_REST_Response {
+        $productId = (int) $request->get_param('product_id');
+        $orderId = $request->get_param('order_id');
+
+        // Verify the current user owns this order
+        global $wpdb;
+        $orderUserId = $wpdb->get_var($wpdb->prepare(
+            "SELECT uid FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s",
+            $orderId
+        ));
+
+        if (!$orderUserId || (int) $orderUserId !== get_current_user_id()) {
+            return RestApi::error(__('You do not have permission to access this order.', 'wpdm-premium-packages'), 403);
+        }
+
+        // Get domain limit from order item's license config
+        $domainLimit = 1;
+        $orderItem = $wpdb->get_row($wpdb->prepare(
+            "SELECT license FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s AND pid = %d",
+            $orderId, $productId
+        ));
+
+        if ($orderItem && !empty($orderItem->license)) {
+            $licenseTypes = get_option('_wpdmpp_license', []);
+            $licenseId = $orderItem->license;
+            if (is_array($licenseTypes) && isset($licenseTypes[$licenseId]['domain'])) {
+                $domainLimit = (int) $licenseTypes[$licenseId]['domain'];
+            }
+        }
+
+        $result = $this->licenseService->getOrCreateLicense($orderId, $productId, $domainLimit);
+
+        if (!$result['success'] || !$result['license']) {
+            return RestApi::error(
+                $result['message'] ?? __('Failed to retrieve license key.', 'wpdm-premium-packages'),
+                400
+            );
+        }
+
+        $license = $result['license'];
+
+        return RestApi::success([
+            'key' => $license->getLicenseNo(),
+            'domains' => $license->getDomains(),
+        ]);
+    }
+
+    /**
      * Validate license for domain
      *
      * @param \WP_REST_Request $request
@@ -360,7 +433,7 @@ class LicenseEndpoint {
 
         if ($result['status'] !== License::VALID) {
             $statusCode = $result['status'] === License::EXPIRED ? 410 : 400;
-            return RestApi::error($result['message'], $statusCode, [
+            return RestApi::error($result['message'] ?? __('License validation failed.', 'wpdm-premium-packages'), $statusCode, [
                 'status' => $result['status'],
                 'error' => $result['error'] ?? null,
             ]);
@@ -387,7 +460,7 @@ class LicenseEndpoint {
             ];
         }
 
-        return RestApi::success($response, $result['message']);
+        return RestApi::success($response, $result['message'] ?? __('License validated successfully.', 'wpdm-premium-packages'));
     }
 
     /**
@@ -805,6 +878,15 @@ class LicenseEndpoint {
     // =========================================================================
     // HELPER METHODS
     // =========================================================================
+
+    /**
+     * Check if user is logged in
+     *
+     * @return bool
+     */
+    public function checkLoggedIn(): bool {
+        return is_user_logged_in();
+    }
 
     /**
      * Check if user has admin capability

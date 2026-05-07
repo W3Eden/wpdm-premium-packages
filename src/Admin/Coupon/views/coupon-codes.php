@@ -90,7 +90,7 @@ if (!empty($where_values)) {
                             <input type="text" placeholder="<?php _e("Description:","wpdm-premium-packages");?>" class="form-control" name="description" value="<?php echo stripslashes(wpdm_query_var('description')); ?>">
                         </div>
                         <div class="col-md-2">
-                            <button type="submit" class="btn btn-default btn-block action"><?php echo \WPDMPP\UI\Icons::get('search', 16); ?> <?php _e("Search Coupon","wpdm-premium-packages");?></button>
+                            <button type="submit" class="btn btn-secondary btn-block action"><?php _e("Search","wpdm-premium-packages");?></button>
                         </div>
                     </div>
                     <div class="panel-footer">
@@ -129,8 +129,8 @@ if (!empty($where_values)) {
                         <td><?php echo (int) $coupon_code->min_order_amount; ?> / <?php echo $coupon_code->max_order_amount == 0 ? 'No Limit' : (int) $coupon_code->max_order_amount; ?></td>
                         <td><?php echo (int) $coupon_code->auto_apply ? \WPDMPP\UI\Icons::get('check-double', 16, 'text-success') : \WPDMPP\UI\Icons::get('close', 16, 'text-danger'); ?></td>
                         <td>
-                            <a href="edit.php?post_type=wpdmpro&page=pp-coupon-codes&task=edit_coupon&ID=<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-info"><?php echo \WPDMPP\UI\Icons::get('pencil', 16); ?> <?php _e('Edit','wpdm-premium-packages'); ?></a>
-                            <a href="#" rel="<?php echo (int) $coupon_code->ID; ?>" class="btn btn-sm btn-danger btn-delcoup"><?php echo \WPDMPP\UI\Icons::get('trash', 16); ?> <?php _e('Delete','wpdm-premium-packages'); ?></a>
+                            <a href="edit.php?post_type=wpdmpro&page=pp-coupon-codes&task=edit_coupon&ID=<?php echo (int) $coupon_code->ID; ?>" class="btn btn-xs btn-info"><?php echo \WPDMPP\UI\Icons::get('pencil', 12); ?> <?php _e('Edit','wpdm-premium-packages'); ?></a>
+                            <a href="#" rel="<?php echo (int) $coupon_code->ID; ?>" class="btn btn-xs btn-danger btn-delcoup"><?php echo \WPDMPP\UI\Icons::get('trash', 12); ?> <?php _e('Delete','wpdm-premium-packages'); ?></a>
                         </td>
                     </tr>
                 <?php } ?>

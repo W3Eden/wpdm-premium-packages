@@ -533,18 +533,20 @@ function wpdmpp_extra_gigs() {
 function getkey(file, order_id, btn_id) {
     var oldico = jQuery(btn_id).html();
     jQuery(btn_id).html(wpdm_js.spinner);
-    jQuery.post(wpdm_url.home, {execute: 'getlicensekey', fileid: file, orderid: order_id}, function (_res) {
+    fetch(wpdmppApi.root + 'license/key', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-WP-Nonce': wpdmppApi.nonce
+        },
+        body: JSON.stringify({product_id: parseInt(file), order_id: order_id})
+    })
+    .then(function (response) { return response.json(); })
+    .then(function (result) {
+        var _res = result.data || result;
         var res;
-        res = "<input class='form-control input-lg' style='cursor:copy;font-weight: bold;margin: 0;font-family: monospace;text-align: center;font-size: 14pt;letter-spacing: 1px' onfocus='this.select()' id='lkcont' type=text readonly=readonly value='" + _res.key + "' />";
-        res = WPDM.el("div", {'class': 'input-group'}, res + WPDM.el("div", {'class': 'input-group-append'}, WPDM.el("button", {
-            type: 'button',
-            'class': 'btn btn-secondary',
-            id: 'btn-copy-key',
-            onclick: "WPDM.copy('lkcont')"
-        }, (typeof wpdmppIcons !== 'undefined' ? wpdmppIcons.copy : '') + ' Copy')));
-        jQuery(btn_id).html(oldico);
-
-        if (_res.domains.length > 0) {
+        res = "<input class='form-control input-lg' title='Click to copy' style='cursor:copy;font-weight: bold;margin: 0;font-family: monospace;text-align: center;font-size: 14pt;letter-spacing: 1px' onclick='this.select();WPDM.copyTxt(jQuery(this).val())' id='lkcont' type=text readonly=readonly value='" + _res.key + "' />";
+        if (_res.domains && _res.domains.length > 0) {
             res += "<div class='panel panel-default card card-default' id='lpp' style='margin-top: 15px;margin-bottom: 0;overflow: hidden'><div class='panel-heading card-header text-left' style='text-transform: unset;background: #f5f5f5 !important;' >Linked Sites</div><div style='max-height: 300px;overflow: auto;'><ul class='list-group text-left' style='margin-top: -1px;margin-bottom: 0'>";
             jQuery.each(_res.domains, function (i, domain) {
                 res += "<li class='list-group-item lci'><a href='#' data-domain='" + domain + "' data-license='" + _res.key + "' data-oid='" + order_id + "' data-pid='" + file + "' class='wpdm__rld btn btn-xs btn-danger pull-right float-right'>Remove</a>" + domain + "</li>";
@@ -552,8 +554,11 @@ function getkey(file, order_id, btn_id) {
             res += "</ul></div></div><style>#lpp .lci{ border-radius: 0 !important;;border: 0 !important;border-top: 1px solid #dddddd !important;; }</style>";
         }
 
-        wpdm_bootModal("License Key", res, 450);
-
+        WPDM.dialog.alert("License Key", res, {html: true, size: 'md'});
+        jQuery(btn_id).html(oldico);
+    })
+    .catch(function () {
+        jQuery(btn_id).html(oldico);
     });
     return false;
 }
