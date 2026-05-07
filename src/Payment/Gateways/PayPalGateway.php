@@ -444,9 +444,7 @@ class PayPalGateway extends AbstractGateway {
                 __('Payment completed successfully.', 'wpdm-premium-packages'),
                 [
                     'order_id' => $orderId,
-                    'redirect' => function_exists('wpdmpp_orders_page')
-                        ? wpdmpp_orders_page("id={$orderId}")
-                        : home_url(),
+                    'redirect_url' => wpdm_user_dashboard_url(["udb_page" => "purchases/order/{$orderId}/"]),
                 ]
             );
 
