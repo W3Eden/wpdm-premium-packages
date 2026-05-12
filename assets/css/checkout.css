@@ -980,6 +980,24 @@
         --checkout-border: rgba(255, 255, 255, 0.1);
         --checkout-bg: #1e293b;
         --checkout-bg-card: #0f172a;
+        /* Translucent indigo so payment-method hover/selected backgrounds stay
+           readable against the dark surface (was #eef2ff which inverted to
+           near-white on near-white text). */
+        --checkout-primary-light: rgba(99, 102, 241, 0.18);
+    }
+
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__payment-content {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__payment-method:hover .wpdmpp-checkout__payment-content {
+        background: rgba(99, 102, 241, 0.14);
+        border-color: rgba(99, 102, 241, 0.55);
+    }
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__payment-method--selected .wpdmpp-checkout__payment-content,
+    .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__payment-radio:checked + .wpdmpp-checkout__payment-content {
+        background: rgba(99, 102, 241, 0.22);
+        border-color: var(--checkout-primary);
     }
 
     .wpdmpp-checkout:not(.light-mode) .wpdmpp-checkout__loading {
@@ -1017,6 +1035,21 @@
     --checkout-border: rgba(255, 255, 255, 0.1);
     --checkout-bg: #1e293b;
     --checkout-bg-card: #0f172a;
+    --checkout-primary-light: rgba(99, 102, 241, 0.18);
+}
+
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__payment-content {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__payment-method:hover .wpdmpp-checkout__payment-content {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(99, 102, 241, 0.55);
+}
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__payment-method--selected .wpdmpp-checkout__payment-content,
+.wpdmpp-checkout.dark-mode .wpdmpp-checkout__payment-radio:checked + .wpdmpp-checkout__payment-content {
+    background: rgba(99, 102, 241, 0.22);
+    border-color: var(--checkout-primary);
 }
 
 .wpdmpp-checkout.dark-mode .wpdmpp-checkout__loading {

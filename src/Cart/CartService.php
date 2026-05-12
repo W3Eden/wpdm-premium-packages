@@ -719,7 +719,10 @@ class CartService {
 
             $licenseRaw = $data['license'] ?? '';
             $licenseId = is_array($licenseRaw) ? ($licenseRaw['id'] ?? '') : (string) $licenseRaw;
-            $basePrice = $product->getLicensePrice($licenseId);
+            // Use effective price so the product-level sale price (__wpdm_sales_price)
+            // is honored for non-licensed products. For licensed tiers this still
+            // resolves to getLicensePrice(), which has its own per-license sale handling.
+            $basePrice = $product->getEffectivePrice($licenseId);
             $license = $product->getLicenseInfo($licenseId);
 
             // Process extra gigs (variations)

@@ -172,6 +172,16 @@ class ShortcodeService {
         $current_user = wp_get_current_user();
         $wpdmpp_settings = get_option('_wpdmpp_settings');
 
+        // Same dashboard stylesheet that powers the WPDM user dashboard. Enqueue it here
+        // so the [wpdmpp_purchases] shortcode renders correctly when used on a regular
+        // page instead of the dashboard route.
+        wp_enqueue_style(
+            'wpdmpp-dashboard',
+            WPDMPP_BASE_URL . 'assets/css/wpdmpp-dashboard.css',
+            [],
+            WPDMPP_VERSION
+        );
+
         ob_start();
         echo '<div class="w3eden">';
 
