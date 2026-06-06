@@ -256,7 +256,53 @@ foreach ($renews as $renew){
 			</div>
 		<?php } ?>
 
-		<div class="panel panel-default">
+		<style>
+			.wpdmpp-orders-tablewrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+			/* Mobile card list (Vue-rendered) — hidden on desktop */
+			#wpdmpp-orders-mobile { display: none; }
+			.wpmo-list { display: flex; flex-direction: column; gap: 12px; }
+			.wpmo-card { background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+			.wpmo-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+			.wpmo-card__id { font-size: 15px; font-weight: 700; text-decoration: none; }
+			.wpmo-amount { font-size: 18px; font-weight: 700; color: var(--color-text, #1e293b); margin-bottom: 12px; }
+			.wpmo-via { font-size: 12px; font-weight: 400; color: var(--color-muted, #64748b); }
+			.wpmo-meta { display: flex; flex-direction: column; gap: 9px; padding-top: 10px; border-top: 1px solid var(--color-border, #f1f5f9); }
+			.wpmo-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 13px; line-height: 1.4; }
+			.wpmo-k { color: var(--color-muted, #64748b); font-weight: 600; flex: 0 0 auto; }
+			.wpmo-v { text-align: right; color: var(--color-text, #1e293b); word-break: break-word; min-width: 0; }
+			.wpmo-v a { word-break: break-all; }
+			.wpmo-on { color: var(--color-success, #10b981); font-weight: 600; }
+			.wpmo-off { color: var(--color-muted, #94a3b8); }
+			.wpmo-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; background: rgba(var(--color-primary-rgb, 99,102,241), .12); color: var(--color-primary, #6366f1); white-space: nowrap; }
+			.wpmo-pill--completed { background: rgba(16,185,129,.14); color: var(--color-success, #10b981); }
+			.wpmo-pill--processing, .wpmo-pill--pending { background: rgba(245,158,11,.16); color: #b45309; }
+			.wpmo-pill--cancelled, .wpmo-pill--refunded, .wpmo-pill--failed { background: rgba(239,68,68,.14); color: var(--color-danger, #ef4444); }
+			.wpmo-pill--expired { background: rgba(59,130,246,.14); color: var(--color-info, #3b82f6); }
+			.wpmo-view { display: block; text-align: center; margin-top: 14px; padding: 9px 16px; border-radius: 8px; background: var(--color-primary, #6366f1); color: #fff !important; font-weight: 600; text-decoration: none; }
+			.wpmo-empty { padding: 30px; text-align: center; color: var(--color-muted, #64748b); }
+
+			@media screen and (max-width: 782px) {
+				/* Vue mounted: swap the table for the card list */
+				.wpdmpp-orders-responsive.is-vue-ready .wpdmpp-orders-tablewrap { display: none; }
+				.wpdmpp-orders-responsive.is-vue-ready #wpdmpp-orders-mobile { display: block; }
+
+				/* Fallback when Vue is unavailable: stacked table */
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp thead,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tfoot { display: none; }
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tbody,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th { display: block; width: 100% !important; box-sizing: border-box; }
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr { margin: 0 0 14px; padding: 6px 14px; border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px; background: var(--color-bg-card, #fff); }
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right; padding: 9px 0; border-bottom: 1px solid var(--color-border, #f1f5f9); }
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr td:last-child { border-bottom: 0; }
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td::before,
+				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column::before { content: attr(data-label); font-weight: 600; color: var(--color-muted, #64748b); text-align: left; margin-right: auto; }
+			}
+		</style>
+		<div class="wpdmpp-orders-responsive">
+		<div class="panel panel-default wpdmpp-orders-tablewrap">
 			<table cellspacing="0" class="table table-striped table-wpdmpp">
 				<thead>
 				<tr>
@@ -311,6 +357,7 @@ foreach ($renews as $renew){
 				<tbody class="list:post" id="the-list">
 				<?php
 				$z = 'alternate';
+				$mobile_orders = array();
 				foreach($orders as $order) {
 					//$o = new \WPDMPP\Libs\Order();
 					//echo $o->calcOrderTotal($order->order_id);
@@ -355,13 +402,31 @@ foreach ($renews as $renew){
 					if($order->expire_date == 0)
 						$order->expire_date = $order->date + (get_wpdmpp_option('order_validity_period', 365) * 86400);
 
+					$mobile_orders[] = array(
+						'id'             => $order->order_id,
+						'view_url'       => admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . rawurlencode( $order->order_id ) ),
+						'order_status'   => $order->order_status,
+						'payment_status' => $order->payment_status,
+						'total'          => wpdmpp_price_format( $order->total, true, true ),
+						'payment_method' => str_replace( 'WPDM_', '', $order->payment_method ),
+						'items'          => (int) $items,
+						'products'       => $product_names,
+						'customer'       => is_object( $user_info ) ? $user_info->display_name : trim( $billing['first_name'] . ' ' . $billing['last_name'] ),
+						'email'          => is_object( $user_info ) ? $user_info->user_email : $billing['order_email'],
+						'order_date'     => wp_date( get_option('date_format') . ' ' . get_option('time_format'), $order->date ),
+						'expire_date'    => wp_date( get_option('date_format') . ' ' . get_option('time_format'), $order->expire_date ),
+						'renew_cycle'    => isset( $renew_cycle[ $order->order_id ] ) ? sprintf( __( "%d time(s)", 'wpdm-premium-packages' ), $renew_cycle[ $order->order_id ] ) : __( 'First Purchase', 'wpdm-premium-packages' ),
+						'downloaded'     => (int) $order->download,
+						'auto_renew'     => (int) $order->auto_renew,
+					);
+
 					?>
 					<tr class="<?php echo wpdm_query_var('focus') === $order->order_id ? 'row-focus' : '' ?>">
-						<th class="check-column" scope="row"><input type="checkbox" class="cboid" value="<?php echo $order->order_id; ?>" name="id[]"></th>
-						<td class="">
+						<th class="check-column" scope="row" data-label="<?php esc_attr_e('Select','wpdm-premium-packages'); ?>"><input type="checkbox" class="cboid" value="<?php echo $order->order_id; ?>" name="id[]"></th>
+						<td class="" data-label="<?php esc_attr_e('Status','wpdm-premium-packages'); ?>">
 						    <?php echo Icons::statusBadge($osi[$order->order_status], 'oa-' . $order->order_status . ' ttip', 14); ?>
 						</td>
-						<td class="">
+						<td class="" data-label="<?php esc_attr_e('Order','wpdm-premium-packages'); ?>">
 							<strong>
 								<a title="<?php echo __( "View Order Details", WPDMPP_TEXT_DOMAIN ) ?>" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo $order->order_id; ?>"><?php echo $order->order_id; ?></a>
 							</strong><br/>
@@ -370,13 +435,13 @@ foreach ($renews as $renew){
 								<?php if($order->trans_id !== '') { ?><span class="ttip" title="<?php echo __( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>"><span style="color: var(--color-primary);margin-left: 5px"><?php echo Icons::get('bullseye', 14); ?></span> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
 							</small>
 						</td>
-						<td class="">
+						<td class="" data-label="<?php esc_attr_e('Payment','wpdm-premium-packages'); ?>">
 						    <?php echo Icons::statusBadge($osi[$order->payment_status], 'oa-' . $order->payment_status . ' ttip', 14); ?>
 						</td>
-						<td class=""><strong><?php echo wpdmpp_price_format($order->total,true, true); ?></strong><br/>
+						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>"><strong><?php echo wpdmpp_price_format($order->total,true, true); ?></strong><br/>
 							<small class="note"><?php _e('via','wpdm-premium-packages'); echo " ".str_replace("WPDM_", "", $order->payment_method); ?></small>
 						</td>
-						<td class="">
+						<td class="" data-label="<?php esc_attr_e('Customer','wpdm-premium-packages'); ?>">
 							<?php if(is_object($user_info)){ ?>
 								<b><a href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo $user_info->ID; ?>"><?php echo $user_info->display_name; ?></a></b>
 								<a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $user_info->ID; ?>&focus=<?php echo $order->order_id ?>"><?php echo Icons::get('search', 14); ?></a><br/>
@@ -387,13 +452,13 @@ foreach ($renews as $renew){
 								<a href="mailto:<?php echo $billing['order_email']; ?>"><?php echo $billing['order_email']; ?></a>
 							<?php }?>
 						</td>
-						<td class=""><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->date); ?></td>
-						<td class=""><?php echo isset($renew_cycle[$order->order_id])?sprintf(__("%d time(s)", 'wpdm-premium-packages'), $renew_cycle[$order->order_id]):__('First Purchase', 'wpdm-premium-packages'); ?></td>
-						<td class=""><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
-						<td style="" class="" id="parent" scope="col">
+						<td class="" data-label="<?php esc_attr_e('Order Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->date); ?></td>
+						<td class="" data-label="<?php esc_attr_e('Renew Cycle','wpdm-premium-packages'); ?>"><?php echo isset($renew_cycle[$order->order_id])?sprintf(__("%d time(s)", 'wpdm-premium-packages'), $renew_cycle[$order->order_id]):__('First Purchase', 'wpdm-premium-packages'); ?></td>
+						<td class="" data-label="<?php esc_attr_e('Expire Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
+						<td class="" data-label="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>">
 							<?php echo Icons::statusBadge($order->download==0?'toggle-off':'toggle-on', 'download-'.($order->download==0?'off':'on').' ttip', 14); ?>
 						</td>
-						<td style="" class="" id="parent" scope="col">
+						<td class="" data-label="<?php esc_attr_e('Auto Renew','wpdm-premium-packages'); ?>">
 							<a href="#" class="auto-renew-order" data-order="<?php echo $order->order_id; ?>">
 								<?php echo Icons::statusBadge($order->auto_renew==1?'check':'close', 'renew-'.($order->auto_renew==0?'cancelled':'active'), 14); ?>
 							</a>
@@ -404,6 +469,64 @@ foreach ($renews as $renew){
 				</tbody>
 			</table>
 		</div>
+		<div id="wpdmpp-orders-mobile"></div>
+		</div><!-- /.wpdmpp-orders-responsive -->
+		<script>
+			window.wpdmppOrdersData = <?php echo wp_json_encode( array(
+				'items' => $mobile_orders,
+				'l10n'  => array(
+					'customer'   => __( 'Customer', 'wpdm-premium-packages' ),
+					'payment'    => __( 'Payment', 'wpdm-premium-packages' ),
+					'items'      => __( 'Items', 'wpdm-premium-packages' ),
+					'order_date' => __( 'Order Date', 'wpdm-premium-packages' ),
+					'expire'     => __( 'Expire Date', 'wpdm-premium-packages' ),
+					'renew'      => __( 'Renew Cycle', 'wpdm-premium-packages' ),
+					'auto_renew' => __( 'Auto Renew', 'wpdm-premium-packages' ),
+					'downloaded' => __( 'Downloaded', 'wpdm-premium-packages' ),
+					'via'        => __( 'via', 'wpdm-premium-packages' ),
+					'yes'        => __( 'Yes', 'wpdm-premium-packages' ),
+					'no'         => __( 'No', 'wpdm-premium-packages' ),
+					'view'       => __( 'View Order', 'wpdm-premium-packages' ),
+					'empty'      => __( 'No orders found.', 'wpdm-premium-packages' ),
+				),
+			) ); ?>;
+		</script>
+		<script>
+			(function () {
+				var cfg = window.wpdmppOrdersData || { items: [], l10n: {} };
+				if (typeof Vue === 'undefined' || !document.getElementById('wpdmpp-orders-mobile')) return;
+				Vue.createApp({
+					data: function () { return { orders: cfg.items || [], L: cfg.l10n || {} }; },
+					methods: {
+						pill: function (s) { return 'wpmo-pill--' + String(s || '').toLowerCase(); }
+					},
+					template:
+						'<div class="wpmo-list">' +
+						'  <p v-if="!orders.length" class="wpmo-empty">{{ L.empty }}</p>' +
+						'  <div class="wpmo-card" v-for="o in orders" :key="o.id">' +
+						'    <div class="wpmo-card__head">' +
+						'      <a class="wpmo-card__id" :href="o.view_url">{{ o.id }}</a>' +
+						'      <span class="wpmo-pill" :class="pill(o.order_status)">{{ o.order_status }}</span>' +
+						'    </div>' +
+						'    <div class="wpmo-amount">{{ o.total }} <span class="wpmo-via" v-if="o.payment_method">{{ L.via }} {{ o.payment_method }}</span></div>' +
+						'    <div class="wpmo-meta">' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.customer }}</span><span class="wpmo-v"><template v-if="o.customer">{{ o.customer }}<br></template><a v-if="o.email" :href="\'mailto:\' + o.email">{{ o.email }}</a></span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.payment }}</span><span class="wpmo-pill" :class="pill(o.payment_status)">{{ o.payment_status }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.items }}</span><span class="wpmo-v">{{ o.items }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.order_date }}</span><span class="wpmo-v">{{ o.order_date }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.expire }}</span><span class="wpmo-v">{{ o.expire_date }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.renew }}</span><span class="wpmo-v">{{ o.renew_cycle }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.auto_renew }}</span><span class="wpmo-v" :class="o.auto_renew ? \'wpmo-on\' : \'wpmo-off\'">{{ o.auto_renew ? L.yes : L.no }}</span></div>' +
+						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.downloaded }}</span><span class="wpmo-v" :class="o.downloaded ? \'wpmo-on\' : \'wpmo-off\'">{{ o.downloaded ? L.yes : L.no }}</span></div>' +
+						'    </div>' +
+						'    <a class="wpmo-view" :href="o.view_url">{{ L.view }}</a>' +
+						'  </div>' +
+						'</div>'
+				}).mount('#wpdmpp-orders-mobile');
+				var wrap = document.querySelector('.wpdmpp-orders-responsive');
+				if (wrap) wrap.classList.add('is-vue-ready');
+			})();
+		</script>
 		<?php
 
 		$page_links = paginate_links( array(
