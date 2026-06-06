@@ -1059,10 +1059,11 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			$settings  = get_option( '_wpdmpp_settings' );
 			$cart_page = isset( $settings['page_id'] ) ? $settings['page_id'] : 0;
 
-			wp_enqueue_script( 'wpdm-pp-js', WPDMPP_BASE_URL . 'assets/js/wpdmpp-front.js', array(
+			$wpdmpp_js_suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+			wp_enqueue_script( 'wpdm-pp-js', WPDMPP_BASE_URL . "assets/js/wpdmpp-front{$wpdmpp_js_suffix}.js", array(
 				'jquery',
 				'jquery-form'
-			) );
+			), WPDMPP_VERSION );
 			wp_localize_script( 'wpdm-pp-js', 'wpdmppIcons', \WPDMPP\UI\Icons::toJson( 16 ) );
 			wp_localize_script( 'wpdm-pp-js', 'wpdmppApi', [
 				'root'  => esc_url_raw( rest_url( 'wpdmpp/v1/' ) ),

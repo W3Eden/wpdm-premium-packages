@@ -701,6 +701,9 @@ function wpdmpp_withdraw_request() {
         // Check if matured balance is greater than 0
         $seller_balances = wpdmpp_seller_balances();
         if ( $seller_balances['matured'] <= 0 ) {
+            if ( wpdm_is_ajax() ) {
+                wp_send_json( [ 'success' => false, 'denied' => true, 'msg' => __( 'Request denied. Matured balance is 0!', 'wpdm-premium-packages' ) ] );
+            }
             wp_die( 'denied' );
         }
         $payout_method   = wpdm_query_var( 'payout_method', 'txt' );
@@ -1009,6 +1012,10 @@ function wpdmpp_head() {
             'cart_button_label'     => get_wpdmpp_option( 'a2cbtn_label', \WPDMPP\UI\Icons::get('basket', 16) . ' ' . __( 'Add To Cart', 'wpdm-premium-packages' ) ),
             'pay_now'               => get_wpdmpp_option( 'cobtn_label', __( 'Complete Purchase', 'wpdm-premium-packages' ) ),
             'checkout_button_label' => get_wpdmpp_option( 'cobtn_label', __( 'Complete Purchase', 'wpdm-premium-packages' ) ),
+            'resolve_tracking'      => __( 'Tracking Order...', 'wpdm-premium-packages' ),
+            'resolve_success'       => __( 'Order is linked with your account successfully.', 'wpdm-premium-packages' ),
+            'resolve_not_found'     => __( 'Order not found!', 'wpdm-premium-packages' ),
+            'resolve_error'         => __( 'Something went wrong. Please try again.', 'wpdm-premium-packages' ),
     );
 
     ?>
@@ -1554,7 +1561,7 @@ function wpdmpp_download_order_note_attachment() {
     if ( ! $order || ( $order->getUserId() != $current_user->ID && ! current_user_can( 'manage_options' ) ) ) {
         wp_die( 'Unauthorized Access' );
     }
-    $order_notes = $order->getOrderNotes();
+    $order_notes = $order->getNotes();
     $files    = $order_notes['messages'][ $key[1] ]['file'];
     $filename = preg_replace( "/^[0-9]+?wpdm_/", "", wpdm_basename( $key[2] ) );
     if ( in_array( $key[2], $files ) ) {

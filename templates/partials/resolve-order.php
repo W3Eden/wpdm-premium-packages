@@ -71,27 +71,3 @@ if (!defined('ABSPATH')) {
         </div>
     </div>
 </div>
-<script>
-    jQuery(function ($) {
-        $('#resolveorder').submit(function () {
-            $('#resolveorder').slideUp();
-            $('#w8o').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Tracking Order...', 'wpdm-premium-packages'); ?>").slideDown();
-            $(this).ajaxSubmit({
-                url: '<?php echo admin_url('admin-ajax.php'); ?>',
-                success: function (res) {
-                    if (res == 'ok') {
-                        $('#w8o').html('<span class="text-success"><?php echo \WPDMPP\UI\Icons::get('check', 16); ?> <?php _e('Order is linked with your account successfully.', 'wpdm-premium-packages'); ?></span>');
-                        location.href = location.href;
-                    }
-                    else
-                        $('#w8o').html(res);
-                }
-            });
-            return false;
-        });
-        $('#w8o').click(function () {
-            jQuery(this).slideUp();
-            $('#resolveorder').slideDown();
-        });
-    });
-</script>

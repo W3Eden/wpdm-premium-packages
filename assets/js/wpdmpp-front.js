@@ -17,6 +17,38 @@ jQuery(function ($) {
         });
     });
 
+    // Resolve unassigned order -> link it to the current account (User Dashboard).
+    // Delegated so it works even though the dashboard injects this form via AJAX.
+    $body.on('submit', '#resolveorder', function (e) {
+        e.preventDefault();
+        $('#resolveorder').slideUp();
+        $('#w8o').html(wpdmppIcons.spinner + ' ' + wpdmpp_txt.resolve_tracking).slideDown();
+        $.ajax({
+            url: wpdm_url.ajax,
+            type: 'post',
+            dataType: 'json',
+            data: $(this).serialize(),
+            success: function (res) {
+                if (res && res.success) {
+                    $('#w8o').html('<span class="text-success">' + wpdmppIcons.check + ' ' + wpdmpp_txt.resolve_success + '</span>');
+                    location.reload();
+                } else {
+                    var msg = (res && res.data && res.data.message) ? res.data.message : wpdmpp_txt.resolve_not_found;
+                    $('#w8o').html('<span class="text-danger">' + msg + '</span>');
+                }
+            },
+            error: function () {
+                $('#w8o').html('<span class="text-danger">' + wpdmpp_txt.resolve_error + '</span>');
+            }
+        });
+        return false;
+    });
+
+    $body.on('click', '#w8o', function () {
+        $(this).slideUp();
+        $('#resolveorder').slideDown();
+    });
+
     $body.on('click', '.file-price', function () {
         var pid = $(this).data('pid'), ps = 0, files = [], uc = 0, al = '';
         var haslic = parseInt($('.license-' + pid).length);

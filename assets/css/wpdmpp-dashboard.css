@@ -337,16 +337,18 @@
     background: var(--o-bg-card);
     color: var(--o-text-secondary);
     cursor: pointer;
-    text-decoration: none;
+    text-decoration: none !important;
     transition: all var(--o-transition);
     white-space: nowrap;
     line-height: 1.4;
 }
 
-.wpdmpp-btn:hover {
+.wpdmpp-btn:hover,
+.wpdmpp-btn:focus {
     background: var(--o-bg);
     color: var(--o-text);
     border-color: rgba(var(--o-primary-rgb), 0.2);
+    text-decoration: none !important;
 }
 
 .wpdmpp-btn svg { flex-shrink: 0; }
