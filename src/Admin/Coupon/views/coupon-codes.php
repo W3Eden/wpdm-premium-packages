@@ -188,11 +188,12 @@ if (!empty($where_values)) {
             //if(!confirm('Are you sure?')) return false;
 
         });
-        $('#allc').on('click', function () {
-            if($(this).is(":checked"))
-                $('.allc').attr('checked', 'checked');
-            else
-                $('.allc').removeAttr('checked');
+        $('#allc').on('change', function () {
+            $('.allc').prop('checked', $(this).prop('checked'));
+        });
+        $(document).on('change', '.allc', function () {
+            var $all = $('.allc');
+            $('#allc').prop('checked', $all.length > 0 && $all.length === $all.filter(':checked').length);
         });
         $('#delsel, #apply').on('click', function (e) {
             e.preventDefault();

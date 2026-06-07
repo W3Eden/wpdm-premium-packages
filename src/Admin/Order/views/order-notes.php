@@ -47,127 +47,137 @@ if(isset($order_notes['messages'])){
             <div id="filelist" class="pull-right"></div>
             <div id="wpdm-drag-drop-area">
 
-                <button id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px" type="button" class="btn btn-xs btn-info"><?php echo Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager");  ?></button>
+                <label for="wpdm-browse-input" id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px;cursor:pointer;margin-bottom:0" class="btn btn-xs btn-info"><?php echo Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager");  ?></label>
+                <input type="file" id="wpdm-browse-input" accept="<?php echo esc_attr('.' . str_replace(',', ',.', get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))); ?>" style="display:none" multiple />
                 <div class="progress" id="wmprogressbar" style="width: 111px;height: 20px !important;border-radius: 2px !important;margin: 0;position: relative;background: #0d406799;display: none;box-shadow: none">
                     <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%;line-height: 20px;background-color: #007bff"></div>
                     <div class="fetfont" style="font-size:8px;position: absolute;line-height: 20px;height: 20px;width: 100%;z-index: 999;text-align: center;color: #ffffff;letter-spacing: 1px">UPLOADING... <span id="wmloaded">0</span>%</div>
                 </div>
 
-
-
-                <?php
-
-                $plupload_init = array(
-                    'runtimes'            => 'html5,silverlight,flash,html4',
-                    'browse_button'       => 'wpdm-browse-button',
-                    'container'           => 'wpdm-upload-ui',
-                    'drop_element'        => 'wpdm-drag-drop-area',
-                    'file_data_name'      => 'attach_file',
-                    'multiple_queues'     => false,
-                    'url'                 => admin_url('admin-ajax.php'),
-                    'flash_swf_url'       => includes_url('js/plupload/plupload.flash.swf'),
-                    'silverlight_xap_url' => includes_url('js/plupload/plupload.silverlight.xap'),
-                    'filters'             => array(array('title' => __('Allowed Files'), 'extensions' => get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))),
-                    'multipart'           => true,
-                    'urlstream_upload'    => true,
-
-
-                    'multipart_params'    => array(
-                        '_ajax_nonce' => wp_create_nonce(NONCE_KEY),
-                        'action'      => 'wpdm_frontend_file_upload',
-                        'section'     => 'wpdm_order_note',
-                    ),
-                );
-
-                $plupload_init['max_file_size'] = wp_max_upload_size().'b';
-
-
-                $plupload_init = apply_filters('plupload_init', $plupload_init); ?>
-
                 <script type="text/javascript">
-
-
-
                     jQuery(function($){
+                        var uploadCfg = {
+                            url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
+                            nonce: '<?php echo wp_create_nonce(NONCE_KEY); ?>',
+                            allowed: '<?php echo esc_js(get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt')); ?>'.split(',').map(function (e) { return e.trim().toLowerCase(); }),
+                            maxBytes: <?php echo (int) wp_max_upload_size(); ?>
+                        };
 
+                        var $browseBtn = $('#wpdm-browse-button');
+                        var $browseInput = $('#wpdm-browse-input');
+                        var $progressBar = $('#wmprogressbar');
+                        var $progressFill = $('#wmprogress');
+                        var $progressText = $('#wmloaded');
+                        var $fileList = $('#filelist');
 
-                        var uploader = new plupload.Uploader(<?php echo json_encode($plupload_init); ?>);
+                        function formatSize(bytes) {
+                            if (!bytes) return '0 B';
+                            var units = ['B', 'KB', 'MB', 'GB'], i = 0;
+                            while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+                            return bytes.toFixed(1) + ' ' + units[i];
+                        }
 
-                        uploader.bind('Init', function(up){
-                            var uploaddiv = $('#wpdm-upload-ui');
+                        function setProgress(pct) {
+                            $progressFill.css('width', pct + '%');
+                            $progressText.html(pct);
+                        }
 
-                            if(up.features.dragdrop){
-                                uploaddiv.addClass('drag-drop');
-                                $('#drag-drop-area')
-                                    .bind('dragover.wp-uploader', function(){ uploaddiv.addClass('drag-over'); })
-                                    .bind('dragleave.wp-uploader, drop.wp-uploader', function(){ uploaddiv.removeClass('drag-over'); });
-
-                            }else{
-                                uploaddiv.removeClass('drag-drop');
-                                $('#drag-drop-area').unbind('.wp-uploader');
+                        function uploadFile(file) {
+                            var ext = (file.name.split('.').pop() || '').toLowerCase();
+                            if (uploadCfg.allowed.length && uploadCfg.allowed.indexOf(ext) === -1) {
+                                if (typeof WPDM !== 'undefined' && WPDM.bootAlert) {
+                                    WPDM.bootAlert('Error', '<?php echo esc_js(__('File type not allowed.', 'wpdm-premium-packages')); ?> (' + ext + ')', 400);
+                                } else {
+                                    alert('<?php echo esc_js(__('File type not allowed.', 'wpdm-premium-packages')); ?>');
+                                }
+                                return;
                             }
+                            if (uploadCfg.maxBytes && file.size > uploadCfg.maxBytes) {
+                                if (typeof WPDM !== 'undefined' && WPDM.bootAlert) {
+                                    WPDM.bootAlert('Error', '<?php echo esc_js(__('File is too large.', 'wpdm-premium-packages')); ?>', 400);
+                                } else {
+                                    alert('<?php echo esc_js(__('File is too large.', 'wpdm-premium-packages')); ?>');
+                                }
+                                return;
+                            }
+
+                            var form = new FormData();
+                            form.append('action', 'wpdm_frontend_file_upload');
+                            form.append('_ajax_nonce', uploadCfg.nonce);
+                            form.append('section', 'wpdm_order_note');
+                            form.append('name', file.name);
+                            form.append('attach_file', file, file.name);
+
+                            $browseBtn.hide();
+                            $progressBar.show();
+                            setProgress(0);
+
+                            $.ajax({
+                                url: uploadCfg.url,
+                                type: 'POST',
+                                data: form,
+                                contentType: false,
+                                processData: false,
+                                xhr: function () {
+                                    var xhr = new window.XMLHttpRequest();
+                                    if (xhr.upload) {
+                                        xhr.upload.addEventListener('progress', function (e) {
+                                            if (e.lengthComputable) {
+                                                setProgress(Math.round((e.loaded / e.total) * 100));
+                                            }
+                                        });
+                                    }
+                                    return xhr;
+                                },
+                                success: function (response) {
+                                    $progressBar.hide();
+                                    $browseBtn.show();
+                                    setProgress(0);
+
+                                    var parts = (typeof response === 'string' ? response : '').split('|||');
+                                    var filename = parts.length > 1 ? parts[1] : '';
+                                    if (!filename) {
+                                        if (typeof WPDM !== 'undefined' && WPDM.bootAlert) {
+                                            WPDM.bootAlert('Error', '<?php echo esc_js(__('Upload failed.', 'wpdm-premium-packages')); ?>', 400);
+                                        }
+                                        return;
+                                    }
+                                    var id = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                                    var html = "<span id='" + id + "' class='atcf'><a href='#' rel='#" + id + "' class='del-file text-danger'><?php echo Icons::get('close', 12); ?></a> &nbsp; <input type='hidden' name='file[]' value='" + filename.replace(/'/g, '&#39;') + "' />" + filename + "</span>";
+                                    $fileList.prepend(html);
+                                },
+                                error: function () {
+                                    $progressBar.hide();
+                                    $browseBtn.show();
+                                    if (typeof WPDM !== 'undefined' && WPDM.bootAlert) {
+                                        WPDM.bootAlert('Error', '<?php echo esc_js(__('Upload failed.', 'wpdm-premium-packages')); ?>', 400);
+                                    }
+                                }
+                            });
+                        }
+
+                        $browseInput.on('change', function () {
+                            var files = this.files;
+                            if (!files || !files.length) return;
+                            for (var i = 0; i < files.length; i++) uploadFile(files[i]);
+                            this.value = '';
                         });
 
-                        uploader.init();
-
-                        uploader.bind('Error', function(uploader, error){
-                            WPDM.bootAlert('Error', error.message, 400);
-                            $('#wmprogressbar').hide();
-                            $('#wpdm-browse-button').show();
-                        });
-
-
-                        uploader.bind('FilesAdded', function(up, files){
-                            /*var hundredmb = 100 * 1024 * 1024, max = parseInt(up.settings.max_file_size, 10); */
-
-                            $('#wpdm-browse-button').hide();
-                            $('#wmprogressbar').show();
-
-                            plupload.each(files, function(file){
-                                $('#wmprogress').css('width', file.percent+"%");
-                                $('#wmloaded').html(file.percent);
-                                jQuery('#filelist').append(
-                                    '<div class="file pull-left" id="' + file.id + '"><b>' +
-                                    file.name + '</b> (<span>' + plupload.formatSize(0) + '</span>/' + plupload.formatSize(file.size) + ') </div>');
+                        var $dropZone = $('#wpdm-drag-drop-area');
+                        $dropZone
+                            .on('dragover dragenter', function (e) { e.preventDefault(); e.stopPropagation(); $(this).addClass('drag-over'); })
+                            .on('dragleave dragend drop', function (e) { e.preventDefault(); e.stopPropagation(); $(this).removeClass('drag-over'); })
+                            .on('drop', function (e) {
+                                var files = e.originalEvent.dataTransfer && e.originalEvent.dataTransfer.files;
+                                if (!files || !files.length) return;
+                                for (var i = 0; i < files.length; i++) uploadFile(files[i]);
                             });
 
-
-
-                            up.refresh();
-                            up.start();
+                        $fileList.on('click', '.del-file', function (e) {
+                            e.preventDefault();
+                            $($(this).attr('rel')).remove();
                         });
-
-                        uploader.bind('UploadProgress', function(up, file) {
-                            $('#wmprogress').css('width', file.percent+"%");
-                            $('#wmloaded').html(file.percent);
-                            jQuery('#' + file.id + " .fileprogress").width(file.percent + "%");
-                            jQuery('#' + file.id + " span").html(plupload.formatSize(parseInt(file.size * file.percent / 100)));
-                        });
-
-
-                        uploader.bind('FileUploaded', function(up, file, data) {
-                            console.log(data);
-                            data = data.response;
-                            data = data.split("|||");
-                            console.log(data);
-                            $('#wmprogressbar').hide();
-                            $('#wpdm-browse-button').show();
-
-                            jQuery('#' + file.id ).remove();
-                            var d = new Date();
-                            var ID = d.getTime();
-                            var filename = data[1];
-                            var fileinfo = "<span id='file_"+ID+"' class='atcf' ><a href='#' rel='#file_"+ID+"' class='del-file text-danger'><?php echo Icons::get('close', 12); ?></a> &nbsp; <input type='hidden' name='file[]' value='"+filename+"' />"+filename+"</span>";
-                            jQuery('#filelist').prepend(fileinfo);
-
-
-                        });
-
-
                     });
-
-
-
                 </script>
 
                 <div class="clear"></div>
@@ -254,9 +264,7 @@ if(isset($order_notes['messages'])){
 <div class="modal fade" id="nontmodal" tabindex="-1" role="dialog" aria-labelledby="preview" aria-hidden="true">
     <div class="modal-dialog">
         <form method="post" id="newontform">
-            <input type="hidden" name="action" value="wpdm_save_order_note_template">
             <input type="hidden" name="id" id="_tid" value="">
-            <input type="hidden" name="__ontxnonce" value="<?php echo wp_create_nonce(NONCE_KEY); ?>">
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title" id="myModalLabel"><?php _e( "New Template" , "download-manager" ); ?></h4>
@@ -282,13 +290,22 @@ if(isset($order_notes['messages'])){
     var __wpdm_onts = Vue.createApp({
         data() {
             return {
-                templates: []
+                templates: {}
             };
         }
     }).mount('#__wpdm_onts');
     jQuery(function($){
 
         let $body = $('body');
+        const wpdmppOntApi = {
+            base: '<?php echo esc_url_raw(rest_url('wpdmpp/v1/admin/order-note-templates')); ?>',
+            nonce: '<?php echo wp_create_nonce('wp_rest'); ?>'
+        };
+
+        function wpdmppOntNormalize(templates) {
+            return templates && typeof templates === 'object' ? templates : {};
+        }
+
         <?php if(version_compare(WPDM_VERSION, '6.7.0', '>')) { ?>
         $body.on('click', '#sgc', function () {
             WPDM.blockUI('#post-order-note');
@@ -322,8 +339,15 @@ if(isset($order_notes['messages'])){
         });
         <?php } ?>
 
-        $.get(ajaxurl, {action: 'wpdm_get_order_note_templates', __ontgnonce: '<?= wp_create_nonce(WPDM_PRI_NONCE) ?>'}, function (res) {
-            __wpdm_onts.templates = res;
+        $.ajax({
+            url: wpdmppOntApi.base,
+            method: 'GET',
+            headers: { 'X-WP-Nonce': wpdmppOntApi.nonce },
+            success: function (res) {
+                if (res && res.success && res.data) {
+                    __wpdm_onts.templates = wpdmppOntNormalize(res.data.templates);
+                }
+            }
         });
 
         $body.on('click', '.insert-ont', function () {
@@ -336,14 +360,27 @@ if(isset($order_notes['messages'])){
             e.preventDefault();
             var obtnlbl = $('#newontformsubmit').html();
             $('#newontformsubmit').html('<?php echo Icons::spinner(14); ?>').attr('disabled', 'disabled');
-            $(this).ajaxSubmit({
-                url: ajaxurl,
-                resetForm: true,
+            $.ajax({
+                url: wpdmppOntApi.base,
+                method: 'POST',
+                headers: { 'X-WP-Nonce': wpdmppOntApi.nonce },
+                data: {
+                    id: $('#_tid').val(),
+                    name: $('#tag_name').val(),
+                    content: $('#tag_value').val()
+                },
                 success: function (response) {
                     $('#newontformsubmit').html(obtnlbl).removeAttr('disabled');
                     $(arow).hide();
-                    __wpdm_onts.templates = response;
+                    if (response && response.success && response.data) {
+                        __wpdm_onts.templates = wpdmppOntNormalize(response.data.templates);
+                    }
+                    $('#newontform')[0].reset();
+                    $('#_tid').val('');
                     $('#nontmodal').modal('hide');
+                },
+                error: function () {
+                    $('#newontformsubmit').html(obtnlbl).removeAttr('disabled');
                 }
             });
         });
@@ -351,22 +388,39 @@ if(isset($order_notes['messages'])){
             $('#nontmodal').modal('show');
             WPDM.blockUI('#newontform');
             arow = $(this).data('row');
-            $.get(ajaxurl, {id: $(this).data('ont'), action: 'wpdm_edit_order_note_template'}, function (response) {
-                $('#_tid').val(response.id);
-                $('#tag_name').val(response.name);
-                $('#tag_value').val(response.content);
-                WPDM.unblockUI('#newontform');
-            })
+            $.ajax({
+                url: wpdmppOntApi.base + '/' + encodeURIComponent($(this).data('ont')),
+                method: 'GET',
+                headers: { 'X-WP-Nonce': wpdmppOntApi.nonce },
+                success: function (response) {
+                    if (response && response.success && response.data && response.data.template) {
+                        var tpl = response.data.template;
+                        $('#_tid').val(tpl.id);
+                        $('#tag_name').val(tpl.name);
+                        $('#tag_value').val(tpl.content);
+                    }
+                    WPDM.unblockUI('#newontform');
+                },
+                error: function () {
+                    WPDM.unblockUI('#newontform');
+                }
+            });
         });
         $('body').on('click', '.ont-delete', function (e) {
             e.preventDefault();
             arow = $(this).data('row');
-            if(!confirm('<?php echo __( "Are you sure?", "download-manager" ); ?>')) return false;
-            var tag = $(this).data('tag');
-            $.get(ajaxurl, {id: $(this).data('ont'), action: 'wpdm_delete_order_note_template'}, function (response) {
-                $(arow).hide();
-                __wpdm_onts.templates = response;
-            })
+            if(!confirm('<?php echo esc_js(__( "Are you sure?", "download-manager" )); ?>')) return false;
+            $.ajax({
+                url: wpdmppOntApi.base + '/' + encodeURIComponent($(this).data('ont')),
+                method: 'DELETE',
+                headers: { 'X-WP-Nonce': wpdmppOntApi.nonce },
+                success: function (response) {
+                    $(arow).hide();
+                    if (response && response.success && response.data) {
+                        __wpdm_onts.templates = wpdmppOntNormalize(response.data.templates);
+                    }
+                }
+            });
         });
     });
 

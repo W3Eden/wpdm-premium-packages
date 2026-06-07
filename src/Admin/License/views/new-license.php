@@ -1,6 +1,12 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 global $wpdb;
+
+$wpdmpp_license_form_error_key = 'wpdmpp_license_form_error_' . get_current_user_id();
+$wpdmpp_license_form_error     = get_transient( $wpdmpp_license_form_error_key );
+if ( $wpdmpp_license_form_error ) {
+    delete_transient( $wpdmpp_license_form_error_key );
+}
 ?>
 <div class="w3eden">
     <?php
@@ -11,6 +17,9 @@ global $wpdb;
 
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus);
     ?>
+    <?php if ( $wpdmpp_license_form_error ) : ?>
+        <div class="notice notice-error" style="margin: 12px 0;"><p><?php echo esc_html( $wpdmpp_license_form_error ); ?></p></div>
+    <?php endif; ?>
 
     <div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
         <div class="panel-body">

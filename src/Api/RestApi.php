@@ -18,6 +18,7 @@ use WPDMPP\Api\Endpoints\LicenseEndpoint;
 use WPDMPP\Api\Endpoints\ProductEndpoint;
 use WPDMPP\Api\Endpoints\CustomerEndpoint;
 use WPDMPP\Api\Endpoints\InvoiceEndpoint;
+use WPDMPP\Api\Endpoints\OrderNoteTemplateEndpoint;
 use WPDMPP\Api\Endpoints\PayPalWebhookEndpoint;
 
 defined('ABSPATH') || exit;
@@ -78,6 +79,10 @@ class RestApi {
         // Register invoice endpoints
         $invoice = new InvoiceEndpoint();
         $invoice->register();
+
+        // Register order note template endpoints
+        $orderNoteTemplate = new OrderNoteTemplateEndpoint();
+        $orderNoteTemplate->register();
 
         // Register PayPal webhook endpoint
         $paypalWebhook = new PayPalWebhookEndpoint();

@@ -80,7 +80,7 @@ global $wpdb;
                                 <div class="col-md-4">
                                     <div class="form-group">
                                         <label><?php _e('Expire Date:','wpdm-premium-packages'); ?></label>
-                                        <input class="form-control" placeholder="Never" id="expdate" type="text" name="coupon[expire_date]" value="<?php echo isset($coupon->expire_date) && $coupon->expire_date > 0  ? wp_date("Y-m-d H:i a", $coupon->expire_date):''; ?>" />
+                                        <input class="form-control" placeholder="Never" id="expdate" type="datetime-local" name="coupon[expire_date]" value="<?php echo isset($coupon->expire_date) && $coupon->expire_date > 0 ? esc_attr(wp_date('Y-m-d\TH:i', $coupon->expire_date)) : ''; ?>" />
                                     </div>
                                 </div>
                                 <div class="col-md-4">
@@ -140,8 +140,8 @@ global $wpdb;
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                     <h4 class="modal-title" id="product-src-modalLabel"><?php _e('Select Product','wpdm-premium-packages'); ?></h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body">
                     <input type="text" placeholder="<?php _e('Search Product...','wpdm-premium-packages'); ?>" class="form-control input-lg" id="srcp">
@@ -157,23 +157,66 @@ global $wpdb;
 </div>
 <script>
     jQuery(function($){
-        $('#expdate').datetimepicker({dateFormat:"yy-mm-dd", timeFormat: "hh:mm tt"});
+        // Scheme-relative REST URL inherits the page protocol (avoids HTTP/HTTPS mixed-content/CORS).
+        var _wpdmppSearchUrl   = <?php echo wp_json_encode( wp_make_link_relative( wpdm_rest_url( 'search' ) ) ); ?>;
+        // Pre-rendered SVGs. Kept in JS vars so the SVG's double-quoted attributes
+        // don't terminate the surrounding JS string literal (parse error).
+        var _wpdmppPlusIcon    = <?php echo wp_json_encode( \WPDMPP\UI\Icons::get( 'plus-circle', 16 ) ); ?>;
+        var _wpdmppSpinnerIcon = <?php echo wp_json_encode( \WPDMPP\UI\Icons::spinner( 16 ) ); ?>;
+        var _wpdmppSearchTimer = null;
+        var _wpdmppSearchXhr   = null;
+
+        function _wpdmppEscape(s) {
+            return $('<div/>').text(s == null ? '' : String(s)).html();
+        }
+
+        function _wpdmppRowHtml(pid, index, label) {
+            return '<div class="list-group-item">' +
+                '<a style="opacity:1;margin-right:-5px" href="#"' +
+                ' data-pid="' + _wpdmppEscape(pid) + '"' +
+                ' data-index="' + _wpdmppEscape(index) + '"' +
+                ' class="pull-right wpdm-insert-pid color-green">' + _wpdmppPlusIcon + '</a>' +
+                label + '</div>';
+        }
 
         function search_product()
         {
-            $.get('<?= wpdm_rest_url('search') ?>', { search: $('#srcp').val(), premium: 1 }, function (res) {
+            var keyword = ($('#srcp').val() || '').trim();
+            $('#productlist').html('');
+            if (keyword.length < 1) return;
 
-                $('#productlist').html("");
+            if (_wpdmppSearchXhr && _wpdmppSearchXhr.readyState !== 4) {
+                _wpdmppSearchXhr.abort();
+            }
 
-                $(res.packages).each(function( i, package ) {
-                    var licenses = package.licenses;
-                    $("#productlist").append("<div class='list-group-item'><a style='opacity: 1;margin-right: -5px;' href='#' data-pid='" + package.ID + "' data-index='" + i + "' class='pull-right wpdm-insert-pid color-green'><?php echo \WPDMPP\UI\Icons::get('plus-circle', 16); ?></a>" + package.post_title + "</div>");
-                });
+            _wpdmppSearchXhr = $.ajax({
+                url: _wpdmppSearchUrl,
+                method: 'GET',
+                dataType: 'json',
+                data: { search: keyword, premium: 1 },
+                success: function (res) {
+                    var pkgs = (res && res.packages) ? res.packages : [];
+                    var $list = $('#productlist').html('');
+                    if (!pkgs.length) {
+                        $list.append('<div class="list-group-item text-muted">' + <?php echo wp_json_encode( __( 'No matching products found.', 'wpdm-premium-packages' ) ); ?> + '</div>');
+                        return;
+                    }
+                    $.each(pkgs, function (i, pkg) {
+                        $list.append(_wpdmppRowHtml(pkg.ID, i, _wpdmppEscape(pkg.post_title)));
+                    });
+                },
+                error: function (xhr, status) {
+                    if (status === 'abort') return;
+                    var msg = <?php echo wp_json_encode( __( 'Search failed:', 'wpdm-premium-packages' ) ); ?>;
+                    $('#productlist').html('<div class="list-group-item text-danger">' + msg + ' ' + _wpdmppEscape(xhr.statusText || status) + '</div>');
+                }
             });
         }
 
-        $('body').on('keyup', '#srcp', function () {
-            search_product();
+        // Debounce keystrokes so we don't flood the server while the user types.
+        $('body').on('input keyup', '#srcp', function () {
+            clearTimeout(_wpdmppSearchTimer);
+            _wpdmppSearchTimer = setTimeout(search_product, 200);
         });
 
         $('body').on('click', '.wpdm-insert-pid', function (e) {
@@ -183,11 +226,12 @@ global $wpdb;
         });
 
         $('#add-license-form').on('submit', function () {
-            $('#add-license-form .btn-primary.btn-lg').css('width', $('#add-license-form .btn-primary.btn-lg').css('width')).html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> Saving...").attr('disabled', 'disabled');
+            var $btn = $('#add-license-form .btn-primary.btn-lg');
+            $btn.css('width', $btn.css('width')).html(_wpdmppSpinnerIcon + ' <?php echo esc_js(__('Saving...', 'wpdm-premium-packages')); ?>').attr('disabled', 'disabled');
         });
 
-        $('body').on('click', '#dtypes', function () {
-            var stype = $(this).val() == 'percent'?'%':'<?php echo wpdmpp_currency_sign(); ?>';
+        $('body').on('change click', '#dtypes', function () {
+            var stype = $(this).val() == 'percent' ? '%' : <?php echo wp_json_encode( wpdmpp_currency_sign() ); ?>;
             $('#dtp').html(stype);
         });
         $('.ttip').tooltip();

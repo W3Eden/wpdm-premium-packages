@@ -294,6 +294,9 @@ class Plugin {
         $couponAdmin = CouponAdminService::getInstance();
         $couponAdmin->register();
 
+        // Register license admin form handlers
+        \WPDMPP\Admin\License\LicenseAdminService::getInstance()->register();
+
         // Register log admin AJAX handlers
         $logAdmin = $this->container->get(LogAdminService::class);
         $logAdmin->register();

@@ -11,6 +11,7 @@
 namespace WPDMPP\Admin\License;
 
 use WPDMPP\Admin\HasViews;
+use WPDMPP\License\LicenseService;
 
 defined('ABSPATH') || exit;
 
@@ -24,6 +25,11 @@ class LicenseAdminService
      * @var LicenseAdminService|null
      */
     private static ?LicenseAdminService $instance = null;
+
+    /**
+     * Whether hooks have been registered.
+     */
+    private bool $registered = false;
 
     /**
      * Get singleton instance
@@ -43,6 +49,22 @@ class LicenseAdminService
      */
     private function __construct()
     {
+    }
+
+    /**
+     * Register early hooks.
+     *
+     * Form submission must run on admin_init so the success redirect happens
+     * before WP starts emitting the admin page HTML.
+     */
+    public function register(): void
+    {
+        if ($this->registered) {
+            return;
+        }
+        $this->registered = true;
+
+        add_action('admin_init', [$this, 'handleAddLicense']);
     }
 
     /**
@@ -74,6 +96,65 @@ class LicenseAdminService
                 $this->renderLicenseList($wpdb, $s, $l, $p);
                 break;
         }
+    }
+
+    /**
+     * Handle the "Add New License" form submission.
+     *
+     * Hooked to admin_init so a successful insert can redirect to the license
+     * list before WP emits any HTML (avoids "headers already sent").
+     *
+     * @return void
+     */
+    public function handleAddLicense(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+        if (!isset($_POST['do']) || $_POST['do'] !== 'addlicense') {
+            return;
+        }
+        // Only on the license admin page.
+        if (!isset($_GET['page']) || $_GET['page'] !== 'pp-license') {
+            return;
+        }
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+        if (!isset($_POST['__suc']) || !wp_verify_nonce($_POST['__suc'], NONCE_KEY)) {
+            return;
+        }
+
+        $raw = isset($_POST['license']) && is_array($_POST['license']) ? wpdm_sanitize_array($_POST['license']) : [];
+
+        // Map form field names to LicenseService::createLicense() keys.
+        $data = [
+            'license_no'      => isset($raw['licenseno']) ? sanitize_text_field($raw['licenseno']) : '',
+            'order_id'        => isset($raw['oid']) ? sanitize_text_field($raw['oid']) : '',
+            'product_id'      => isset($raw['pid']) ? (int) $raw['pid'] : 0,
+            'domain_limit'    => isset($raw['domain_limit']) ? (int) $raw['domain_limit'] : 1,
+            'activation_date' => isset($raw['activation_date']) ? sanitize_text_field($raw['activation_date']) : '',
+            'expire_date'     => isset($raw['expire_date']) ? sanitize_text_field($raw['expire_date']) : '',
+        ];
+
+        // Domains textarea → array of trimmed, non-empty lines.
+        if (isset($raw['domain']) && trim((string) $raw['domain']) !== '') {
+            $domains = preg_split('/\r\n|\r|\n/', (string) $raw['domain']);
+            $domains = array_filter(array_map('trim', (array) $domains), 'strlen');
+            $data['domains'] = array_map('sanitize_text_field', $domains);
+        }
+
+        $result = LicenseService::getInstance()->createLicense($data);
+
+        if (!empty($result['success'])) {
+            wp_safe_redirect(admin_url('edit.php?post_type=wpdmpro&page=pp-license&msg=added'));
+            exit;
+        }
+
+        // On failure, stash the first error in a transient so the re-rendered form can surface it.
+        $errors  = isset($result['errors']) && is_array($result['errors']) ? $result['errors'] : [];
+        $message = !empty($errors) ? (string) reset($errors) : __('Failed to create license.', 'wpdm-premium-packages');
+        set_transient('wpdmpp_license_form_error_' . get_current_user_id(), $message, 30);
     }
 
     /**
