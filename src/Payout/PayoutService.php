@@ -499,7 +499,7 @@ class PayoutService
      */
     public function ajaxSaveUserPaymentAccount(): void
     {
-        if (!function_exists('__::isAuthentic')) {
+        if (!method_exists('\WPDM\__\__', 'isAuthentic')) {
             wp_send_json_error(['message' => 'Authentication failed.']);
         }
 
@@ -526,7 +526,7 @@ class PayoutService
      */
     public function ajaxRequestWithdrawal(): void
     {
-        if (!function_exists('__::isAuthentic')) {
+        if (!method_exists('\WPDM\__\__', 'isAuthentic')) {
             wp_send_json_error(['message' => 'Authentication failed.']);
         }
 

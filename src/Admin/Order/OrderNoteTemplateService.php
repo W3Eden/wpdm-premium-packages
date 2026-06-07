@@ -166,7 +166,7 @@ class OrderNoteTemplateService
      */
     public function ajaxGetTemplates(): void
     {
-        if (!function_exists('__::isAuthentic')) {
+        if (!method_exists('\WPDM\__\__', 'isAuthentic')) {
             wp_send_json_error(['message' => 'Authentication failed.']);
         }
 
@@ -198,7 +198,7 @@ class OrderNoteTemplateService
      */
     public function ajaxGetTemplate(): void
     {
-        if (!function_exists('__::isAuthentic')) {
+        if (!method_exists('\WPDM\__\__', 'isAuthentic')) {
             wp_send_json_error(['message' => 'Authentication failed.']);
         }
 
@@ -219,7 +219,7 @@ class OrderNoteTemplateService
      */
     public function ajaxDeleteTemplate(): void
     {
-        if (!function_exists('__::isAuthentic')) {
+        if (!method_exists('\WPDM\__\__', 'isAuthentic')) {
             wp_send_json_error(['message' => 'Authentication failed.']);
         }
 
