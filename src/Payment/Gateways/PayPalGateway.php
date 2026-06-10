@@ -701,6 +701,31 @@ class PayPalGateway extends AbstractGateway {
      *
      * @return array{unit: string, count: int}
      */
+    /**
+     * Build a PayPal billing interval from a plan's own billing cycle
+     * (e.g. membership period = 1, unit = "month"). Falls back to the global
+     * order-validity-based interval if the unit is not recognised.
+     *
+     * @param int    $period Number of units per billing cycle.
+     * @param string $unit   One of day|week|month|year.
+     * @return array{unit: string, count: int}
+     */
+    public function intervalFromPeriod(int $period, string $unit): array {
+        $map = [
+            'day'   => 'DAY',
+            'week'  => 'WEEK',
+            'month' => 'MONTH',
+            'year'  => 'YEAR',
+        ];
+        $unit = strtolower($unit);
+
+        if (!isset($map[$unit])) {
+            return $this->calculateBillingInterval();
+        }
+
+        return ['unit' => $map[$unit], 'count' => max(1, $period)];
+    }
+
     public function calculateBillingInterval(): array {
         $days = (int) get_wpdmpp_option('order_validity_period', 365, 'int');
         $days = $days ?: 365;

@@ -517,20 +517,36 @@ class CheckoutEndpoint {
 
         try {
             $paypal = new PayPalGateway();
-            $interval = $paypal->calculateBillingInterval();
 
-            // Check cart items for trial/membership metadata
+            // Inspect the cart for membership metadata (trial, full price, billing period).
             $trialDays = 0;
             $fullPrice = 0;
+            $membershipPeriod = 0;
+            $membershipUnit = '';
             $cart = CartService::instance()->getCart();
             foreach ($cart as $item) {
                 $info = $item->getInfo();
+                if (empty($info)) {
+                    continue;
+                }
                 if (!empty($info['trial_days'])) {
                     $trialDays = (int) $info['trial_days'];
                     $fullPrice = (float) ($info['full_price'] ?? 0);
+                }
+                if (!empty($info['period']) && !empty($info['period_unit'])) {
+                    $membershipPeriod = (int) $info['period'];
+                    $membershipUnit = (string) $info['period_unit'];
+                }
+                if ($trialDays > 0 || $membershipPeriod > 0) {
                     break;
                 }
             }
+
+            // Bill on the membership plan's own cycle when present; otherwise fall
+            // back to the global order validity period.
+            $interval = $membershipPeriod > 0
+                ? $paypal->intervalFromPeriod($membershipPeriod, $membershipUnit)
+                : $paypal->calculateBillingInterval();
 
             $productId = $paypal->createSubscriptionProduct($order->getTitle(), $order_id);
             if (!$productId) {
