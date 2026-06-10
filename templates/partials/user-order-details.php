@@ -45,6 +45,35 @@ if ($has_auto_renew) {
         $order_id
     ) );
 }
+
+// Membership order — the renewal period comes from the membership plan, not
+// the global order validity period. Read the snapshot stored at order creation;
+// fall back to the plan post meta for orders placed before the snapshot existed.
+$membership_meta        = $order->getMeta('membership');
+$is_membership          = is_array($membership_meta);
+$membership_period      = $is_membership ? (int) ($membership_meta['period'] ?? 0) : 0;
+$membership_period_unit = $is_membership ? (string) ($membership_meta['period_unit'] ?? '') : '';
+
+if (!$is_membership) {
+    foreach ((array) $items as $_mi) {
+        $_pid = $_mi['pid'] ?? 0;
+        if ($_pid && get_post_type($_pid) === 'wpdm_plan') {
+            $is_membership          = true;
+            $membership_period      = (int) get_post_meta($_pid, '_plan_period', true);
+            $membership_period_unit = (string) get_post_meta($_pid, '_plan_period_unit', true);
+            break;
+        }
+    }
+}
+
+$membership_cycle_label = '';
+if ($is_membership && $membership_period > 0 && $membership_period_unit !== '') {
+    $membership_cycle_label = sprintf(
+        _n('Every %1$d %2$s', 'Every %1$d %2$ss', $membership_period, 'wpdm-premium-packages'),
+        $membership_period,
+        $membership_period_unit
+    );
+}
 ?>
 
 <div class="wpdmpp-order-detail<?php echo $dark_class; ?>" id="wpdmpp-od-root"<?php if ($color_scheme === 'system') echo ' data-cs="system"'; ?>>
@@ -133,7 +162,7 @@ $status_icon = $status_icon_map[$status_key] ?? 'circle-dot';
 </div>
 
 <?php // ── Subscription Info ── ?>
-<?php if($has_auto_renew) : ?>
+<?php if($has_auto_renew || $is_membership) : ?>
 <div class="wpdmpp-od__subscription">
     <div class="wpdmpp-od__sub-card">
         <div class="wpdmpp-od__sub-label"><?php _e('Auto Renew', 'wpdm-premium-packages'); ?></div>
@@ -148,8 +177,13 @@ $status_icon = $status_icon_map[$status_key] ?? 'circle-dot';
         <div class="wpdmpp-od__sub-value"><?php echo wp_date(get_option('date_format'), $order->getExpireDate()); ?></div>
     </div>
     <div class="wpdmpp-od__sub-card">
-        <div class="wpdmpp-od__sub-label"><?php _e('Renew Cycle', 'wpdm-premium-packages'); ?></div>
-        <div class="wpdmpp-od__sub-value"><?php echo $renew_count; ?></div>
+        <?php if ($is_membership && $membership_cycle_label !== '') : ?>
+            <div class="wpdmpp-od__sub-label"><?php _e('Billing Period', 'wpdm-premium-packages'); ?></div>
+            <div class="wpdmpp-od__sub-value"><?php echo esc_html($membership_cycle_label); ?></div>
+        <?php else : ?>
+            <div class="wpdmpp-od__sub-label"><?php _e('Renew Cycle', 'wpdm-premium-packages'); ?></div>
+            <div class="wpdmpp-od__sub-value"><?php echo $renew_count; ?></div>
+        <?php endif; ?>
     </div>
 </div>
 <?php endif; ?>
