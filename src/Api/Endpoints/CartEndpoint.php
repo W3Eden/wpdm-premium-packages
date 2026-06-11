@@ -113,6 +113,12 @@ class CartEndpoint {
                     'type' => 'string',
                     'sanitize_callback' => 'sanitize_text_field',
                 ],
+                'email' => [
+                    'required' => false,
+                    'type' => 'string',
+                    'default' => '',
+                    'sanitize_callback' => 'sanitize_email',
+                ],
             ],
         ]);
 
@@ -409,7 +415,8 @@ class CartEndpoint {
             );
         }
 
-        $result = $this->cartService->applyCoupon($code);
+        $email = (string) $request->get_param('email');
+        $result = $this->cartService->applyCoupon($code, $email ?: null);
 
         if (!$result['success']) {
             return RestApi::error($result['message'], 400);

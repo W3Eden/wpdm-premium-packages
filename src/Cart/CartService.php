@@ -320,9 +320,10 @@ class CartService {
      * Apply coupon to cart
      *
      * @param string $code
+     * @param string|null $email Customer email for restricted coupons (falls back to the logged-in user)
      * @return array{success: bool, message: string, discount: float}
      */
-    public function applyCoupon(string $code): array {
+    public function applyCoupon(string $code, ?string $email = null): array {
         $cart = $this->getCart();
 
         // Validate the coupon using CouponService
@@ -337,7 +338,20 @@ class CartService {
             ];
         }
 
-        $result = $couponService->validateCoupon($code, (float) $cart->getSubtotal());
+        if (($email === null || trim($email) === '') && is_user_logged_in()) {
+            $email = wp_get_current_user()->user_email;
+        }
+
+        // Plain item arrays so product-specific restrictions and discounts resolve
+        $items = [];
+        foreach ($cart->getItems() as $productId => $item) {
+            $items[$productId] = [
+                'price' => $item->getPrice(),
+                'quantity' => $item->getQuantity(),
+            ];
+        }
+
+        $result = $couponService->validateCoupon($code, (float) $cart->getSubtotal(), $items, $email ?: null);
         $discount = $result['discount'] ?? 0;
 
         if (!$result['valid'] || $discount <= 0) {

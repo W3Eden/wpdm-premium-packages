@@ -257,6 +257,31 @@ class CheckoutEndpoint {
             return RestApi::error(__('Please agree to the privacy policy.', 'wpdm-premium-packages'), 400);
         }
 
+        // Re-validate any applied coupon against the billing email — the
+        // apply-time check can't see the email a guest enters later in the
+        // same form, so this is the authoritative gate.
+        $coupon = \wpdmpp_get_cart_coupon();
+        if (!empty($coupon['code'])) {
+            $couponValidation = \WPDMPP\Coupon\CouponService::getInstance()->validateCoupon(
+                (string) $coupon['code'],
+                (float) \wpdmpp_get_cart_subtotal(),
+                $cart_items,
+                $request->get_param('email') ?: null
+            );
+            if (!$couponValidation['valid']) {
+                \WPDMPP\Cart\CartService::instance()->removeCoupon();
+                return RestApi::error(
+                    sprintf(
+                        __('The coupon "%s" was removed: %s', 'wpdm-premium-packages'),
+                        $coupon['code'],
+                        $couponValidation['message']
+                    ),
+                    400,
+                    ['coupon_removed' => true]
+                );
+            }
+        }
+
         // Create order via OrderService
         $billingInfo = [
             'first_name' => $request->get_param('first_name'),

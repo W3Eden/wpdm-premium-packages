@@ -1402,11 +1402,16 @@ function wpdmpp_apply_coupon_ajax() {
     $cartTotal = (float) wpdmpp_get_cart_subtotal();
     $cartItems = wpdmpp_get_cart_data();
 
+    // Email for restricted coupons: logged-in user, else the email sent by the form
+    $email = is_user_logged_in()
+        ? wp_get_current_user()->user_email
+        : (sanitize_email(wpdm_query_var('email', 'txt')) ?: null);
+
     $couponService = CouponService::getInstance();
-    $result = $couponService->validateCoupon($code, $cartTotal, $cartItems);
+    $result = $couponService->validateCoupon($code, $cartTotal, $cartItems, $email);
 
     if ($result['valid']) {
-        $couponService->applyCoupon($code, $cartTotal, $cartItems);
+        $couponService->applyCoupon($code, $cartTotal, $cartItems, $email);
         wp_send_json_success([
             'message' => __('Coupon applied successfully!', 'wpdm-premium-packages'),
             'discount' => $result['discount'] ?? 0,

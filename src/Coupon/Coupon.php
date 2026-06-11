@@ -451,11 +451,20 @@ class Coupon {
             }
         }
 
-        // Check email restriction
-        if ($this->hasEmailRestriction() && $email !== null) {
-            $emailLower = strtolower($email);
-            $allowed = array_map('strtolower', $this->allowedEmails);
-            if (!in_array($emailLower, $allowed)) {
+        // Check email restriction. A restricted coupon with no known email must
+        // NOT pass — treating null as "skip" would let anyone use it.
+        if ($this->hasEmailRestriction()) {
+            if ($email === null || trim($email) === '') {
+                return [
+                    'valid' => false,
+                    'error' => self::ERROR_EMAIL_NOT_ALLOWED,
+                    'message' => __('This coupon is restricted to specific customers. Please enter your billing email first.', 'wpdm-premium-packages'),
+                    'discount' => 0,
+                ];
+            }
+            $emailLower = strtolower(trim($email));
+            $allowed = array_map('strtolower', array_map('trim', $this->allowedEmails));
+            if (!in_array($emailLower, $allowed, true)) {
                 return [
                     'valid' => false,
                     'error' => self::ERROR_EMAIL_NOT_ALLOWED,

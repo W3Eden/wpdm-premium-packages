@@ -119,7 +119,7 @@ foreach ($cart_items as $_cid => $_citem) {
 }
 
 // Enqueue checkout assets (with cache buster for development)
-$asset_version = WPDMPP_VERSION . '.2';
+$asset_version = WPDMPP_VERSION . '.3';
 wp_enqueue_style('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/css/checkout.css', [], $asset_version);
 wp_enqueue_script('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/js/checkout.js', ['jquery'], $asset_version, true);
 

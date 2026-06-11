@@ -765,13 +765,16 @@
         var $btn = $('#coupon-apply');
         $btn.prop('disabled', true).text('...');
 
+        // Email-restricted coupons validate against the billing email
+        var email = $.trim($('#checkout-email').val() || '');
+
         fetch(config.cartRestUrl + '/coupon', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'X-WP-Nonce': config.restNonce
             },
-            body: JSON.stringify({ code: code })
+            body: JSON.stringify({ code: code, email: email })
         })
         .then(function(r) { return r.json(); })
         .then(function(result) {

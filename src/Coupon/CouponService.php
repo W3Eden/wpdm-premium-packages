@@ -274,8 +274,11 @@ class CouponService {
         $bestCoupon = null;
         $bestDiscount = 0;
 
+        // Email-restricted coupons can only auto-apply for a known (logged-in) email
+        $email = is_user_logged_in() ? wp_get_current_user()->user_email : null;
+
         foreach ($autoApplyCoupons as $coupon) {
-            $validation = $coupon->validate($cartTotal, $cartItems);
+            $validation = $coupon->validate($cartTotal, $cartItems, $email);
             if (!$validation['valid']) {
                 continue;
             }
