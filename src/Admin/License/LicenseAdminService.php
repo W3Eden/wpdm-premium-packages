@@ -168,21 +168,39 @@ class LicenseAdminService
         $lid = wpdm_query_var('id', 'int');
 
         // Handle license update
-        if (isset($_POST['do']) && $_POST['do'] == 'updatelicense' && current_user_can('manage_options')) {
-            \WPDM\__\__::isAuthentic('__suc', NONCE_KEY, 'manage_options', false);
-            $license = wpdm_sanitize_array($_POST['license']);
+        if ($lid && isset($_POST['do']) && $_POST['do'] === 'updatelicense'
+            && current_user_can('manage_options')
+            && isset($_POST['__suc']) && wp_verify_nonce($_POST['__suc'], NONCE_KEY)) {
 
-            if (isset($license['domain']) && trim($license['domain']) != '') {
-                $license['domain'] = explode("\n", $license['domain']);
-                $license['domain'] = array_map('sanitize_text_field', $license['domain']);
-                $license['domain'] = maybe_serialize($license['domain']);
+            $raw = isset($_POST['license']) && is_array($_POST['license']) ? wpdm_sanitize_array(wp_unslash($_POST['license'])) : [];
+
+            // Only whitelisted columns; dates go into int columns as timestamps.
+            $data = [];
+            $formats = [];
+
+            if (isset($raw['domain_limit'])) {
+                $data['domain_limit'] = (int) $raw['domain_limit'];
+                $formats[] = '%d';
             }
 
-            if (isset($license['activation_date'])) {
-                $license['activation_date'] = strtotime(sanitize_text_field($license['activation_date']));
+            if (isset($raw['domain'])) {
+                $domains = preg_split('/\r\n|\r|\n/', (string) $raw['domain']);
+                $domains = array_filter(array_map('trim', (array) $domains), 'strlen');
+                $data['domain'] = maybe_serialize(array_values(array_map('sanitize_text_field', $domains)));
+                $formats[] = '%s';
             }
 
-            $wpdb->update("{$wpdb->prefix}ahm_licenses", $license, array('id' => wpdm_query_var('lid', 'int')));
+            foreach (['activation_date', 'expire_date'] as $dateField) {
+                if (isset($raw[$dateField])) {
+                    $timestamp = strtotime(sanitize_text_field($raw[$dateField]));
+                    $data[$dateField] = $timestamp ?: 0;
+                    $formats[] = '%d';
+                }
+            }
+
+            if ($data) {
+                $wpdb->update("{$wpdb->prefix}ahm_licenses", $data, ['id' => $lid], $formats, ['%d']);
+            }
         }
 
         $license = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ahm_licenses WHERE id = %d", $lid));
