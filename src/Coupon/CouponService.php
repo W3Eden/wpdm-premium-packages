@@ -126,7 +126,11 @@ class CouponService {
                 'valid' => false,
                 'coupon' => $coupon,
                 'error' => $validation['error'],
-                'message' => $this->getErrorMessage($validation['error'], $coupon),
+                // Prefer the entity's specific message (e.g. "enter your billing
+                // email first") over the generic per-error fallback.
+                'message' => !empty($validation['message'])
+                    ? $validation['message']
+                    : $this->getErrorMessage($validation['error'], $coupon),
             ];
         }
 
@@ -743,7 +747,7 @@ class CouponService {
                     wpdmpp_currency_sign() . number_format($coupon->getMaxOrderAmount(), 2)
                 );
 
-            case Coupon::ERROR_PRODUCT_MISMATCH:
+            case Coupon::ERROR_PRODUCT_NOT_IN_CART:
                 return __('This coupon is not valid for items in your cart.', 'wpdm-premium-packages');
 
             case Coupon::ERROR_EMAIL_NOT_ALLOWED:
