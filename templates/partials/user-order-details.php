@@ -188,6 +188,16 @@ $status_icon = $status_icon_map[$status_key] ?? 'circle-dot';
 </div>
 <?php endif; ?>
 
+<?php
+/**
+ * Fires after the order-details subscription cards.
+ * Add-ons (e.g. wpdm-membership) can render their own info panel here.
+ *
+ * @param \WPDMPP\Order\Order $order The current order.
+ */
+do_action('wpdmpp_order_details_after_subscription', $order);
+?>
+
 <?php // ── Order Items ── ?>
 <div class="wpdmpp-od__section">
     <h3 class="wpdmpp-od__section-title"><?php echo \WPDMPP\UI\Icons::get('shopping-bag', 18); ?> <?php _e("Order Items", "wpdm-premium-packages"); ?></h3>
