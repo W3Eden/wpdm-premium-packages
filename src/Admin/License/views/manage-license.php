@@ -38,7 +38,7 @@ global $wpdb;
                     <input type="text" placeholder="<?php _e('Website/IP:','wpdm-premium-packages'); ?>" class="form-control" name="link" value="<?php echo wpdm_query_var('link', 'escattr'); ?>">
                 </div>
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-default btn-block action"><?php echo \WPDMPP\UI\Icons::get('search', 16); ?> Search License</button>
+                    <button type="submit" class="btn btn-secondary btn-block action"><?php _e('Search','wpdm-premium-packages'); ?></button>
                 </div>
 
             </div>
