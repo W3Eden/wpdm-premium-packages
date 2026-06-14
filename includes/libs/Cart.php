@@ -501,24 +501,33 @@ class Cart
      */
     public function addDynamicItem($key, $nameOrData = [], $price = 0, $data = []): array
     {
-        // Handle legacy 4-argument signature: addDynamicItem($key, $name, $price, $data)
+        // Normalize both call styles into (name, price, extras):
+        //   legacy: addDynamicItem($key, $name, $price, $data)
+        //   array:  addDynamicItem($key, $dataArray)
         if (is_string($nameOrData)) {
-            $data['product_name'] = $nameOrData;
-            $data['name'] = $nameOrData;
-            $data['price'] = (float) $price;
-        } elseif (is_array($nameOrData)) {
-            $data = $nameOrData;
+            $name   = $nameOrData;
+            $extras = is_array($data) ? $data : [];
+        } else {
+            $arr    = is_array($nameOrData) ? $nameOrData : [];
+            $name   = (string) ($arr['product_name'] ?? $arr['name'] ?? '');
+            $price  = $arr['price'] ?? $price;
+            $extras = $arr;
         }
 
         $service = self::service();
         if ($service) {
-            $service->addDynamicItem($key, $data);
+            // CartService::addDynamicItem($itemId, string $name, float $price, array $extras)
+            $service->addDynamicItem($key, (string) $name, (float) $price, (array) $extras);
             return $this->getCart();
         }
 
-        // Ensure cart is loaded
+        // No new service available — store a raw cart entry.
         $this->getCart();
-        $this->cart[$key] = $data;
+        $this->cart[$key] = array_merge((array) $extras, [
+            'product_name' => (string) $name,
+            'name'         => (string) $name,
+            'price'        => (float) $price,
+        ]);
         $this->saveCart();
         return $this->cart;
     }
