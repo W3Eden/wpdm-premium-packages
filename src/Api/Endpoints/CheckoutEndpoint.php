@@ -575,14 +575,18 @@ class CheckoutEndpoint {
 
             $productId = $paypal->createSubscriptionProduct($order->getTitle(), $order_id);
             if (!$productId) {
-                return RestApi::error(__('Failed to create PayPal subscription product.', 'wpdm-premium-packages'), 500);
+                $reason = $paypal->getLastApiError();
+                $message = __('Failed to create PayPal subscription product.', 'wpdm-premium-packages');
+                return RestApi::error($reason ? $message . ' ' . $reason : $message, 500);
             }
 
             // For trial subscriptions, use full price as recurring amount (not $0 order total)
             $recurringPrice = $trialDays > 0 && $fullPrice > 0 ? $fullPrice : (float) $order_total;
             $planId = $paypal->createSubscriptionPlan($productId, $recurringPrice, $interval['count'], $interval['unit'], $trialDays);
             if (!$planId) {
-                return RestApi::error(__('Failed to create PayPal subscription plan.', 'wpdm-premium-packages'), 500);
+                $reason = $paypal->getLastApiError();
+                $message = __('Failed to create PayPal subscription plan.', 'wpdm-premium-packages');
+                return RestApi::error($reason ? $message . ' ' . $reason : $message, 500);
             }
 
             // Store plan_id in order meta

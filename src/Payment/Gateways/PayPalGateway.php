@@ -61,6 +61,42 @@ class PayPalGateway extends AbstractGateway {
     private const API_SANDBOX = 'api-m.sandbox.paypal.com';
 
     /**
+     * Human-readable reason for the most recent PayPal API failure, surfaced to
+     * the caller so checkout errors are actionable instead of generic.
+     */
+    private ?string $lastApiError = null;
+
+    /**
+     * Reason for the most recent API failure on this instance, or null.
+     */
+    public function getLastApiError(): ?string {
+        return $this->lastApiError;
+    }
+
+    /**
+     * Build a readable message from a PayPal error response body.
+     *
+     * @param mixed $body Decoded JSON body (array) or null.
+     * @param int   $code HTTP status code.
+     */
+    private function formatApiError($body, int $code): string {
+        if (is_array($body)) {
+            $msg = $body['message'] ?? ($body['error_description'] ?? '');
+            if (!empty($body['details'][0]) && is_array($body['details'][0])) {
+                $d = $body['details'][0];
+                $detail = trim(($d['issue'] ?? '') . ' ' . ($d['description'] ?? ''));
+                if ($detail !== '') {
+                    $msg = trim($msg . ' (' . $detail . ')');
+                }
+            }
+            if (is_string($msg) && $msg !== '') {
+                return $msg;
+            }
+        }
+        return sprintf(__('PayPal returned HTTP %d.', 'wpdm-premium-packages'), $code);
+    }
+
+    /**
      * Constructor
      */
     public function __construct() {
@@ -750,8 +786,11 @@ class PayPalGateway extends AbstractGateway {
      * @return string|null Product ID or null on failure
      */
     public function createSubscriptionProduct(string $name, string $requestId): ?string {
+        $this->lastApiError = null;
+
         $accessToken = $this->getAccessToken();
         if (!$accessToken) {
+            $this->lastApiError = __('Could not authenticate with PayPal — check the API client ID/secret and that the environment (Live/Sandbox) matches the keys.', 'wpdm-premium-packages');
             return null;
         }
 
@@ -763,11 +802,17 @@ class PayPalGateway extends AbstractGateway {
             'description' => substr($name, 0, 256),
             'type' => 'SERVICE',
             'category' => 'SOFTWARE',
-            'home_url' => home_url('/'),
         ];
 
+        // PayPal validates home_url/image_url and rejects the request when they
+        // are not public HTTPS URLs (e.g. on localhost / http dev sites). Both
+        // are optional, so only include them when they qualify.
+        $homeUrl = home_url('/');
+        if (stripos($homeUrl, 'https://') === 0) {
+            $payload['home_url'] = $homeUrl;
+        }
         $imageUrl = get_site_icon_url();
-        if ($imageUrl) {
+        if ($imageUrl && stripos($imageUrl, 'https://') === 0) {
             $payload['image_url'] = $imageUrl;
         }
 
@@ -783,6 +828,7 @@ class PayPalGateway extends AbstractGateway {
 
         if (is_wp_error($response)) {
             $this->log('Failed to create subscription product', ['error' => $response->get_error_message()], 'error');
+            $this->lastApiError = $response->get_error_message();
             return null;
         }
 
@@ -791,6 +837,7 @@ class PayPalGateway extends AbstractGateway {
 
         if (($code !== 201 && $code !== 200) || empty($body['id'])) {
             $this->log('Invalid subscription product response', ['code' => $code, 'body' => $body], 'error');
+            $this->lastApiError = $this->formatApiError($body, $code);
             return null;
         }
 
@@ -808,8 +855,11 @@ class PayPalGateway extends AbstractGateway {
      * @return string|null Plan ID or null on failure
      */
     public function createSubscriptionPlan(string $productId, float $price, int $intervalCount, string $intervalUnit, int $trialDays = 0): ?string {
+        $this->lastApiError = null;
+
         $accessToken = $this->getAccessToken();
         if (!$accessToken) {
+            $this->lastApiError = __('Could not authenticate with PayPal — check the API client ID/secret and that the environment (Live/Sandbox) matches the keys.', 'wpdm-premium-packages');
             return null;
         }
 
@@ -883,6 +933,7 @@ class PayPalGateway extends AbstractGateway {
 
         if (is_wp_error($response)) {
             $this->log('Failed to create subscription plan', ['error' => $response->get_error_message()], 'error');
+            $this->lastApiError = $response->get_error_message();
             return null;
         }
 
@@ -891,6 +942,7 @@ class PayPalGateway extends AbstractGateway {
 
         if (($code !== 201 && $code !== 200) || empty($body['id'])) {
             $this->log('Invalid subscription plan response', ['code' => $code, 'body' => $body], 'error');
+            $this->lastApiError = $this->formatApiError($body, $code);
             return null;
         }
 
