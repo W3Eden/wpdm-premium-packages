@@ -178,8 +178,13 @@ class CartService {
     public function addItem(int $productId, array $data = []): Cart {
         $cart = $this->getCart();
 
+        // A locked cart holds an exclusive recurring subscription (e.g. a
+        // membership plan). Regular products and subscriptions can't share a
+        // cart, so adding a product replaces the subscription instead of being
+        // silently rejected — mirroring addDynamicItem() clearing the cart when
+        // a recurring item is added.
         if ($cart->isLocked()) {
-            return $cart;
+            $cart->clear();
         }
 
         // Build CartItem from data
