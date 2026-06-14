@@ -208,7 +208,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
             </div>
 
             <!-- Payment Section -->
-            <div class="wpdmpp-checkout__section" id="payment-section" <?php if(!empty($payment_methods) && count($payment_methods) == 1) echo 'style="display:none !important;"'; ?>>
+            <div class="wpdmpp-checkout__section" id="payment-section" <?php /* if(!empty($payment_methods) && count($payment_methods) == 1) echo 'style="display:none !important;"'; */ ?>>
                 <div class="wpdmpp-checkout__section-header">
                     <h3 class="wpdmpp-checkout__section-title"><?php _e('Payment Method', 'wpdm-premium-packages'); ?></h3>
                 </div>
