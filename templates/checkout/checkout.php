@@ -56,6 +56,11 @@ $paymentService = \WPDMPP\Payment\PaymentService::instance();
 $payment_methods = $paymentService->getPaymentMethodNames(true);
 $settings = maybe_unserialize(get_option('_wpdmpp_settings', []));
 
+// When the user is not logged in and guest checkout is disabled, the payment section
+// is replaced by the login/register form (the order summary / cart still shows).
+$guest_checkout = (is_array($settings) && isset($settings['guest_checkout']) && $settings['guest_checkout'] == 1) ? 1 : 0;
+$login_required = !$is_logged_in && $guest_checkout == 0;
+
 // Apply saved sort order
 if (!empty($settings['pmorders']) && is_array($settings['pmorders']) && count($settings['pmorders']) >= count($payment_methods)) {
     $sorted = [];
@@ -158,6 +163,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     <div class="wpdmpp-checkout__content">
         <!-- Left Column: Billing + Payment -->
         <div class="wpdmpp-checkout__main">
+            <?php if (!$login_required): ?>
             <!-- Billing Section -->
             <div class="wpdmpp-checkout__section" id="billing-section">
                 <div class="wpdmpp-checkout__section-header">
@@ -206,14 +212,17 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
-            <!-- Payment Section -->
-            <div class="wpdmpp-checkout__section" id="payment-section" <?php /* if(!empty($payment_methods) && count($payment_methods) == 1) echo 'style="display:none !important;"'; */ ?>>
+            <!-- Payment Section (replaced by login/register form when login is required) -->
+            <div class="wpdmpp-checkout__section" id="payment-section">
                 <div class="wpdmpp-checkout__section-header">
-                    <h3 class="wpdmpp-checkout__section-title"><?php _e('Payment Method', 'wpdm-premium-packages'); ?></h3>
+                    <h3 class="wpdmpp-checkout__section-title"><?php echo $login_required ? esc_html__('Login or Register', 'wpdm-premium-packages') : esc_html__('Payment Method', 'wpdm-premium-packages'); ?></h3>
                 </div>
                 <div class="wpdmpp-checkout__section-body">
-                    <?php if (empty($payment_methods)): ?>
+                    <?php if ($login_required): ?>
+                        <?php include wpdm_tpl_path('checkout-cart/checkout-login-register.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK); ?>
+                    <?php elseif (empty($payment_methods)): ?>
                         <div class="wpdmpp-checkout__alert wpdmpp-checkout__alert--warning">
                             <?php _e('No payment methods available.', 'wpdm-premium-packages'); ?>
                         </div>
@@ -270,6 +279,8 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                 </div>
             </div>
 
+            <?php if (!$login_required): ?>
+
             <?php if ($require_privacy): ?>
             <!-- Privacy Agreement -->
             <div class="wpdmpp-checkout__privacy">
@@ -298,6 +309,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                     </svg>
                 </button>
             </div>
+            <?php endif; /* !$login_required */ ?>
 
             <!-- Alerts -->
             <div id="checkout-alerts"></div>

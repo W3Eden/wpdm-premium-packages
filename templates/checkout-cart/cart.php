@@ -25,11 +25,9 @@ if ( is_array( $cart_data ) && count( $cart_data ) > 0 ) { ?>
 
         <div id="wpdm-checkout">
             <?php
-            if ($login_required) {
-                include wpdm_tpl_path('checkout-cart/checkout-login-register.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
-            } else {
-                include wpdm_tpl_path('checkout/checkout.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
-            }
+            // Always render the full checkout (incl. order summary / cart). When login is
+            // required, checkout.php swaps its payment section for the login/register form.
+            include wpdm_tpl_path('checkout/checkout.php', WPDMPP_TPL_DIR, WPDMPP_TPL_FALLBACK);
             ?>
         </div>
 
