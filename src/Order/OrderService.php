@@ -691,8 +691,111 @@ class OrderService {
             return false;
         }
 
+        // Email a copy of the note to the selected recipients. Restores behavior
+        // lost when the legacy Order::add_note() was removed in the OrderService
+        // migration. All note paths (REST user/admin + legacy AJAX) funnel here.
+        $this->sendNoteNotifications($orderId, $note, $data, $options);
+
         $data['time'] = $time;
         return $data;
+    }
+
+    /**
+     * Email a copy of an order note to the selected recipients.
+     *
+     * Mirrors the original legacy Order::add_note() which emailed the admin and
+     * customer copies via the "default" template; the seller copy (resolved from
+     * the purchased items' authors) is also wired here. Sending is skipped when
+     * no recipient flag is set, or when an explicit `email => 0` opt-out is passed.
+     *
+     * @param array $data    Stored note data (carries admin/seller/customer flags).
+     * @param array $options Original options passed to addNote().
+     */
+    private function sendNoteNotifications(string $orderId, string $note, array $data, array $options): void
+    {
+        // Legacy opt-out: an explicit email=0 suppresses notifications.
+        if (isset($options['email']) && (int) $options['email'] === 0) {
+            return;
+        }
+
+        $wantAdmin    = !empty($data['admin']);
+        $wantCustomer = !empty($data['customer']);
+        $wantSeller   = !empty($data['seller']);
+        if (!$wantAdmin && !$wantCustomer && !$wantSeller) {
+            return;
+        }
+
+        $order = $this->getOrder($orderId);
+        if (!$order) {
+            return;
+        }
+
+        $noteHtml = wp_kses($note, [
+            'strong' => [], 'b' => [], 'br' => [], 'p' => [], 'hr' => [],
+            'em' => [], 'i' => [],
+            'a' => ['href' => [], 'title' => []],
+        ]);
+
+        $customerLink = '<a class="button" style="display:block;margin:0;padding:10px 0 !important;" href="'
+            . esc_url(wpdmpp_orders_page('id=' . $orderId)) . '">' . __('View Order', 'wpdm-premium-packages') . '</a>';
+        $adminLink = '<a class="button" style="display:block;margin:0;padding:10px 0 !important;" href="'
+            . esc_url(admin_url('edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . $orderId)) . '">'
+            . __('View Order', 'wpdm-premium-packages') . '</a>';
+
+        $subject = sprintf(__('New Note: Order# %s', 'wpdm-premium-packages'), $orderId);
+        $sent    = []; // dedupe recipients by email
+
+        $send = function ($email, string $link) use ($subject, $noteHtml, &$sent): void {
+            $email = is_string($email) ? trim($email) : '';
+            if ($email === '' || !is_email($email) || isset($sent[strtolower($email)])) {
+                return;
+            }
+            $sent[strtolower($email)] = true;
+            $message = '<strong>' . __('Note:', 'wpdm-premium-packages') . '</strong>'
+                . '<div class="uibox" style="padding:20px;background:#ffffff;border:1px solid #d7dcea;border-radius:4px;margin:10px 0">'
+                . wpautop($noteHtml) . $link . '</div>';
+            Email::send('default', [
+                'subject'  => $subject,
+                'to_email' => $email,
+                'message'  => $message,
+            ]);
+        };
+
+        if ($wantAdmin) {
+            $send(get_option('admin_email'), $adminLink);
+        }
+
+        if ($wantCustomer) {
+            // Account email (legacy behavior), with guest fallback to billing email.
+            $customerEmail = '';
+            if ($order->getUserId() > 0) {
+                $user = get_userdata($order->getUserId());
+                if ($user) {
+                    $customerEmail = $user->user_email;
+                }
+            }
+            if ($customerEmail === '') {
+                $customerEmail = $order->getBillingEmail();
+            }
+            $send($customerEmail, $customerLink);
+        }
+
+        if ($wantSeller) {
+            foreach ($order->getProductIds() as $pid) {
+                $pid = (int) $pid;
+                if ($pid <= 0) {
+                    continue; // dynamic items have no product/author
+                }
+                $authorId = (int) get_post_field('post_author', $pid);
+                if ($authorId <= 0) {
+                    continue;
+                }
+                $seller = get_userdata($authorId);
+                if ($seller) {
+                    $send($seller->user_email, $customerLink);
+                }
+            }
+        }
     }
 
     /**
