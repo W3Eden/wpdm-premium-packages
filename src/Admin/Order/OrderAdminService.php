@@ -492,13 +492,21 @@ class OrderAdminService
         if (!$order) {
             wp_send_json_error(['message' => __('Order not found', 'wpdm-premium-packages')]);
         }
-        $logs = json_decode($order->activity_log);
+        // Entries are stored keyed by an integer timestamp, so the JSON is an OBJECT,
+        // not an array. Decode associatively (true) or json_decode() returns a stdClass
+        // and the is_array() gate below silently skips every entry (blank modal).
+        $logs = json_decode($order->activity_log, true);
         echo "<ul class='list-group'>";
-        if (is_array($logs)) {
-            foreach ($logs as $log) {
-                $date = wp_date(get_option('date_format'), $log->time);
-                echo "<li class='list-group-item'>" . esc_html($log->msg) . " &mdash; <span class='color-purple'>" . esc_html($date) . "</span></li>";
+        if (is_array($logs) && !empty($logs)) {
+            foreach ($logs as $key => $log) {
+                // 'time' may be an int timestamp or a pre-formatted date string; the key is the timestamp.
+                $time = isset($log['time']) ? $log['time'] : $key;
+                $date = is_numeric($time) ? wp_date(get_option('date_format'), (int) $time) : (string) $time;
+                $msg  = isset($log['msg']) ? $log['msg'] : '';
+                echo "<li class='list-group-item'>" . esc_html($msg) . " &mdash; <span class='color-purple'>" . esc_html($date) . "</span></li>";
             }
+        } else {
+            echo "<li class='list-group-item text-muted'>" . esc_html__('No activity yet', 'wpdm-premium-packages') . "</li>";
         }
         echo "</ul>";
         wp_die();

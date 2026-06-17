@@ -319,10 +319,10 @@ class AbandonedOrderService {
             Email::send('recovered-order-confirmation', $params);
         }
 
-        // Update activity log
+        // Update activity log (store an int timestamp, consistent with the other writer)
         $activityLog[time()] = [
             'msg' => __('Congratulation! Customer completed the payment', 'wpdm-premium-packages'),
-            'time' => wp_date(get_option('date_format')),
+            'time' => time(),
         ];
 
         $wpdb->update(
