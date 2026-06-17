@@ -187,21 +187,44 @@ use WPDMPP\UI\Icons;
             });
             $('body').on('click', '.auto-renew-order', function (e) {
                 e.preventDefault();
-                if(!confirm(('<?= __('Are you sure?', WPDMPP_TEXT_DOMAIN)?>'))) return false;
-                $this = $(this);
-                $this.find('.rns').html(<?php echo wp_json_encode( Icons::spinner(16) ); ?>);
+                var $link = $(this);
+                if ($link.data('busy')) return false; // ignore clicks while a toggle is in flight
+                if (!confirm('<?php echo esc_js( __( 'Are you sure?', WPDMPP_TEXT_DOMAIN ) ); ?>')) return false;
+
+                // The clickable badge rendered by Icons::statusBadge().
+                var $badge = $link.find('.wpdmpp-status-badge');
+                var prevHtml = $badge.html();
+                var prevClass = $badge.attr('class');
+
+                // Progress indicator: swap the icon for a spinner.
+                $link.data('busy', true);
+                $badge.html(<?php echo wp_json_encode( Icons::spinner( 14 ) ); ?>);
+
                 $.get(ajaxurl, {
-                    orderid: $(this).data('order'),
+                    orderid: $link.data('order'),
                     action: 'wpdmpp_toggle_auto_renew',
                     '__arnonce': '<?php echo wp_create_nonce( NONCE_KEY ); ?>'
                 }, function (res) {
-                    if (res.renew !== undefined) {
-                        if (res.renew === 0) {
-                            $this.find('.rns').removeClass('renew-active').addClass('renew-cancelled').html(<?php echo wp_json_encode( Icons::get('times-circle', 16) ); ?>);
+                    $link.data('busy', false);
+                    if (res && res.renew !== undefined) {
+                        // Live status change — mirror the server-rendered badge exactly.
+                        if (parseInt(res.renew, 10) === 1) {
+                            $badge.attr('class', 'wpdmpp-status-badge renew-active')
+                                  .html(<?php echo wp_json_encode( Icons::get( 'check', 14 ) ); ?>);
+                            WPDM.notify('<?php echo esc_js( __( 'Auto-renew enabled', WPDMPP_TEXT_DOMAIN ) ); ?>', 'success', 'top-right');
                         } else {
-                            $this.find('.rns').removeClass('renew-cancelled').addClass('renew-active').html(<?php echo wp_json_encode( Icons::get('check-circle', 16) ); ?>);
+                            $badge.attr('class', 'wpdmpp-status-badge renew-cancelled')
+                                  .html(<?php echo wp_json_encode( Icons::get( 'close', 14 ) ); ?>);
+                            WPDM.notify('<?php echo esc_js( __( 'Auto-renew disabled', WPDMPP_TEXT_DOMAIN ) ); ?>', 'success', 'top-right');
                         }
+                    } else {
+                        $badge.attr('class', prevClass).html(prevHtml);
+                        WPDM.notify((res && res.data && res.data.message) ? res.data.message : '<?php echo esc_js( __( 'Could not update auto-renew status.', WPDMPP_TEXT_DOMAIN ) ); ?>', 'error', 'top-right');
                     }
+                }, 'json').fail(function () {
+                    $link.data('busy', false);
+                    $badge.attr('class', prevClass).html(prevHtml);
+                    WPDM.notify('<?php echo esc_js( __( 'Request failed. Please try again.', WPDMPP_TEXT_DOMAIN ) ); ?>', 'error', 'top-right');
                 });
             });
 
