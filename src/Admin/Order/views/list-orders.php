@@ -66,6 +66,15 @@ if ( $orderby_input != '' && in_array( $orderby_input, $allowed_orderby, true ) 
 $t      = $orderObj->totalOrders( $qry );
 $orders = $orderObj->GetAllOrders( $qry, $s, $l );
 
+// Any active filter? The global stats cards/totals don't reflect a filtered
+// result set, so they are hidden whenever a filter is applied.
+$has_filter = wpdm_query_var( 'oid', 'txt' ) !== ''
+	|| wpdm_query_var( 'customer', 'txt' ) !== ''
+	|| wpdm_query_var( 'ost', 'txt' ) !== ''
+	|| wpdm_query_var( 'pst', 'txt' ) !== ''
+	|| wpdm_query_var( 'sdate', 'txt' ) !== ''
+	|| wpdm_query_var( 'edate', 'txt' ) !== '';
+
 $osi = array('Pending'=>'ellipsis','Processing'=>'clock','Completed'=>'check','Cancelled'=>'close','Refunded'=>'redo','Expired' => 'times-circle','Gifted' => 'gift','Disputed'=>'info-circle');
 if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 	// Cache key based on current date (refreshes daily at minimum)
@@ -145,7 +154,7 @@ foreach ($renews as $renew){
 }
 ?>
 <div class="order summery row">
-<?php if(!wpdm_query_var('customer') && !wpdm_query_var('oid')) { ?>
+<?php if(!$has_filter) { ?>
                 <div class="col-lg-2 col-md-4">
                     <div class="panel panel-default text-center">
                         <div class="panel-heading"><?php echo __( "Completed Orders", WPDMPP_TEXT_DOMAIN ); ?></div>
@@ -226,15 +235,12 @@ foreach ($renews as $renew){
 				</div>
 
 			</div>
-			<?php if(!wpdm_query_var('customer') && !wpdm_query_var('oid')) { ?>
-			<div class="panel-footer"><?php
-				// Calculate Total Sales
-
-				?>
+			<div class="panel-footer">
+				<?php if(!$has_filter) { // Global completed-sales total only makes sense unfiltered. ?>
 				<span class="pull-right color-green"> <b><?php _e("Total Sales:","wpdm-premium-packages");?> <?php echo wpdmpp_price_format($completed->sales, true, true); ?></b></span>
-				<b><?php echo $completed->orders; ?> <?php _e("order(s) found","wpdm-premium-packages");?></b>
+				<?php } ?>
+				<b><?php echo number_format_i18n($t); ?> <?php _e("order(s) found","wpdm-premium-packages");?></b>
 			</div>
-            <?php } ?>
 		</div>
 	</form>
 	<div class="clear"></div>
