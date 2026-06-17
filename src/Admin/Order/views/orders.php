@@ -102,30 +102,60 @@ use WPDMPP\UI\Icons;
                 });
             });
 
+            var wpdmppDeleteNonce = '<?php echo wp_create_nonce( 'wpdmpp_delete_orders' ); ?>';
+
+            // In-page toast. WPDM.notify() renders the styled toast directly (unlike
+            // WPDM.pushNotify(), which routes through the browser Notification API and
+            // shows nothing without notification permission).
+            function wpdmppDeleteToast(message, type) {
+                type = type || 'success';
+                var heading = (type === 'error')
+                    ? '<?php echo esc_js( __( 'Error', 'wpdm-premium-packages' ) ); ?>'
+                    : '<?php echo esc_js( __( 'Done', 'wpdm-premium-packages' ) ); ?>';
+                WPDM.notify('<strong>' + heading + '</strong><br/>' + message, type, 'top-right');
+            }
+
             $("#delete_selected").on('click', function () {
-                if (confirm("<?php _e( 'Are you sure you want to delete selected orders?', 'wpdm-premium-packages' ); ?>")) {
-                    $("#delete_confirm").val("1");
-                    WPDM.blockUI('#orders-form');
-                    $('#orders-form').ajaxSubmit({
-                        success: function (res) {
-                            $('#orders-form').html($(res).find('#orders-form').html());
-                            $('#order-search').html($(res).find('#order-search').html());
-                            WPDM.pushNotify("Done!", "Selected items are deleted successfully");
-                            WPDM.unblockUI('#orders-form');
-                        }
-                    });
-                } else {
+                var ids = $('.cboid:checked').map(function () { return this.value; }).get();
+                if (ids.length === 0) {
+                    WPDM.notify("<?php echo esc_js( __( 'Please select at least one order to delete.', 'wpdm-premium-packages' ) ); ?>", 'warning', 'top-right');
                     return false;
                 }
+                if (!confirm("<?php echo esc_js( __( 'Are you sure you want to delete selected orders?', 'wpdm-premium-packages' ) ); ?>")) {
+                    return false;
+                }
+                WPDM.blockUI('#orders-form');
+                $.post(ajaxurl, {
+                    action: 'wpdmpp_delete_orders',
+                    _wpnonce: wpdmppDeleteNonce,
+                    ids: ids
+                }, function (res) {
+                    WPDM.unblockUI('#orders-form');
+                    if (res && res.success) {
+                        $.each(res.deleted || [], function (i, oid) {
+                            $('.cboid[value="' + oid + '"]').closest('tr').fadeOut(250, function () { $(this).remove(); });
+                        });
+                        wpdmppDeleteToast(res.message, 'success');
+                    } else {
+                        wpdmppDeleteToast((res && res.message) ? res.message : "<?php echo esc_js( __( 'Could not delete the selected orders.', 'wpdm-premium-packages' ) ); ?>", 'error');
+                    }
+                }, 'json');
             });
 
-            $(".delete-all-sts").on('click', function () {
-                var status = $(this).data('status');
-                if (confirm("<?php _e( 'Are you sure to delete all \'#_#\' orders?', 'wpdm-premium-packages' ); ?>".replace("#_#", status))) {
-                    location.href = "edit.php?post_type=wpdmpro&page=orders&delete_all_by_payment_sts=" + status;
-                } else {
-                    return false;
-                }
+            // Select-all (header/footer) toggles every row checkbox, and the header
+            // stays in sync when rows are ticked individually. Target th.column-cb
+            // (only the header cells carry it) so this never matches the per-row
+            // .cboid checkboxes, which sit in th.check-column[scope=row].
+            // Delegated so it keeps working after the list refreshes via #order-search.
+            $(document).on('change', '#orders-form th.column-cb input[type="checkbox"]', function () {
+                var checked = this.checked;
+                $('#orders-form .cboid').prop('checked', checked);
+                $('#orders-form th.column-cb input[type="checkbox"]').prop('checked', checked);
+            });
+            $(document).on('change', '#orders-form .cboid', function () {
+                var total = $('#orders-form .cboid').length;
+                var checked = $('#orders-form .cboid:checked').length;
+                $('#orders-form th.column-cb input[type="checkbox"]').prop('checked', total > 0 && total === checked);
             });
 
             $('span.wpdmpp-status-badge').tooltip({

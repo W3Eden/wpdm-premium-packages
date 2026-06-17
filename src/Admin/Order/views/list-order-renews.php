@@ -392,9 +392,7 @@ foreach ($renews as $renew){
 				</div>
 			<?php } ?>
 
-			<div class="alignleft actions" style="height: 35px;">
-				<input type="hidden" id="delete_confirm" name="delete_confirm" value="0" />
-			</div>
+			<div class="alignleft actions" style="height: 35px;"></div>
 
 
 			<br class="clear">

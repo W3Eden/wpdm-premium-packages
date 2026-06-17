@@ -87,6 +87,84 @@ class OrderAdminService
         add_action('wp_ajax_wpdmpp_admin_cart_html', [$this, 'generateCartHTML']);
         add_action('wp_ajax_wpdmpp_empty_cart', [$this, 'emptyCart']);
         add_action('wpdmpp_after_addtocart', [$this, 'afterAddToCart']);
+
+        // Asynchronous deletion of selected orders.
+        add_action('wp_ajax_wpdmpp_delete_orders', [$this, 'deleteOrders']);
+    }
+
+    /**
+     * Asynchronously delete the selected orders.
+     *
+     * Accepts an explicit selection (`ids[]`). Each order is removed via
+     * OrderService::deleteOrder() so items, renewals and meta are cascaded and the
+     * wpdmpp_order_deleted hook fires.
+     * Returns JSON: { success, count, requested, deleted: [order_id, …], message }.
+     */
+    public function deleteOrders(): void
+    {
+        if (!current_user_can(WPDMPP_ADMIN_CAP) || !check_ajax_referer('wpdmpp_delete_orders', '_wpnonce', false)) {
+            wp_send_json([
+                'success' => false,
+                'message' => esc_html__('Permission denied or your session expired. Please refresh and try again.', 'wpdm-premium-packages'),
+            ]);
+        }
+
+        $orderService = OrderService::instance();
+
+        // Resolve the target order IDs from the explicit selection.
+        $ids = [];
+        if (isset($_POST['ids']) && is_array($_POST['ids'])) {
+            $ids = array_values(array_filter(array_map('sanitize_text_field', wp_unslash($_POST['ids']))));
+        }
+
+        if (empty($ids)) {
+            wp_send_json([
+                'success' => false,
+                'message' => esc_html__('No orders selected.', 'wpdm-premium-packages'),
+            ]);
+        }
+
+        $deleted = [];
+        foreach ($ids as $oid) {
+            if ($orderService->deleteOrder($oid)) {
+                $deleted[] = $oid;
+            }
+        }
+
+        $count     = count($deleted);
+        $requested = count($ids);
+
+        // Nothing actually deleted (e.g. stale IDs) — report it as a failure so the
+        // UI doesn't show a misleading success toast.
+        if ($count === 0) {
+            wp_send_json([
+                'success'   => false,
+                'count'     => 0,
+                'requested' => $requested,
+                'deleted'   => [],
+                'message'   => esc_html__('No orders could be deleted.', 'wpdm-premium-packages'),
+            ]);
+        }
+
+        $message = sprintf(
+            _n('%d order deleted.', '%d orders deleted.', $count, 'wpdm-premium-packages'),
+            $count
+        );
+        if ($count < $requested) {
+            $message .= ' ' . sprintf(
+                /* translators: %d: number of orders that could not be deleted */
+                __('%d could not be deleted.', 'wpdm-premium-packages'),
+                $requested - $count
+            );
+        }
+
+        wp_send_json([
+            'success'   => true,
+            'count'     => $count,
+            'requested' => $requested,
+            'deleted'   => $deleted,
+            'message'   => $message,
+        ]);
     }
 
     /**
@@ -539,51 +617,19 @@ class OrderAdminService
         $order_id = isset($_GET['id']) && is_array($_GET['id']) ? wpdm_sanitize_array($_GET['id']) : wpdm_query_var('id', 'txt');
         $msg = '';
 
-        // Handle delete single order
-        if (isset($_GET['task']) && $_GET['task'] == 'delete_order' && wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_delete_order')) {
+        // Handle delete single order. Requires the same capability as the async
+        // bulk delete, and routes through deleteOrder() so items, renewals and meta
+        // are cascaded and the wpdmpp_order_deleted hook fires (raw SQL did neither).
+        if (isset($_GET['task']) && $_GET['task'] == 'delete_order'
+            && current_user_can(WPDMPP_ADMIN_CAP)
+            && wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_delete_order')) {
             $order_id = wpdm_query_var('id', 'txt');
-            $ret = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s", $order_id));
-
-            if ($ret) {
-                $ret = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s", $order_id));
-                if ($ret) {
-                    $msg = __("Order ($order_id) is deleted successfully", "wpdm-premium-packages");
-                }
-            }
+            $msg = $orderObj->deleteOrder($order_id)
+                ? sprintf(__('Order (%s) is deleted successfully', 'wpdm-premium-packages'), $order_id)
+                : __('Could not delete the order.', 'wpdm-premium-packages');
         }
-        // Handle bulk delete
-        elseif (isset($_GET['delete_confirm']) && $_GET['delete_confirm'] == 1 && wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_bulk_delete_orders')) {
-            $order_ids = isset($_GET['id']) && is_array($_GET['id']) ? $_GET['id'] : array();
-            if (!empty($order_ids)) {
-                $msg = "Selected orders are deleted";
-                foreach ($order_ids as $key => $oid) {
-                    $oid = sanitize_text_field($oid);
-                    $ret = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s", $oid));
-                    if ($ret) {
-                        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s", $oid));
-                    }
-                }
-            }
-        }
-        // Handle delete by payment status
-        elseif (isset($_GET['delete_all_by_payment_sts']) && $_GET['delete_all_by_payment_sts'] != "" && wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_delete_by_status')) {
-            $payment_status = sanitize_text_field($_GET['delete_all_by_payment_sts']);
-
-            $order_ids = $wpdb->get_results(
-                $wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}ahm_orders WHERE payment_status = %s", $payment_status),
-                ARRAY_A
-            );
-            if ($order_ids) {
-                foreach ($order_ids as $row) {
-                    $oid = $row['order_id'];
-                    $ret = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_orders WHERE order_id = %s", $oid));
-                    if ($ret) {
-                        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_order_items WHERE oid = %s", $oid));
-                    }
-                }
-                $msg = sprintf(__("All orders with payment status <b>%s</b> are deleted", "wpdm-premium-packages"), $payment_status);
-            }
-        }
+        // Bulk delete (selected orders) and delete-by-payment-status are now handled
+        // asynchronously via the wp_ajax_wpdmpp_delete_orders endpoint (deleteOrders()).
 
         // Include the orders template
         $this->includeView('orders', compact('orderObj', 'l', 'currency_sign', 'p', 's', 'order_id', 'msg'));
