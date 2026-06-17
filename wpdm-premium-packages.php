@@ -125,6 +125,16 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			add_action( 'admin_notices', array( $this, 'notice' ) );
 
+			// Register billing-info profile hooks early (priority 1). Its save handler
+			// listens on 'wpdm_update_profile', which core's EditProfile fires on init
+			// priority 10 — so the listener must be added before then or the billing
+			// data never saves. register() only adds hooks (no __()), so it is safe
+			// here, before the textdomain loads in the priority-10 callback below.
+			add_action( 'init', function () {
+				if ( class_exists( '\WPDMPP\Customer\BillingInfoService' ) ) {
+					\WPDMPP\Customer\BillingInfoService::getInstance()->register();
+				}
+			}, 1 );
 
 			add_action( 'init', function () {
 				// Load textdomain first — must happen before any __() calls

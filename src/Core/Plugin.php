@@ -256,6 +256,12 @@ class Plugin {
         // Register abandoned order recovery handler (runs on both frontend and admin)
         $abandonedOrderService = $this->container->get(AbandonedOrderService::class);
         $abandonedOrderService->register();
+
+        // NOTE: BillingInfoService is registered earlier (init priority 1, in the main
+        // plugin file) rather than here. Its save hook listens on 'wpdm_update_profile',
+        // which the core EditProfile fires on init priority 10 — the same priority this
+        // Plugin::init() runs at. Registering here would add the listener too late
+        // (core's updateProfile runs first), so the billing data would never save.
     }
 
     /**
