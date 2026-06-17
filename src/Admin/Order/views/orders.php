@@ -39,15 +39,17 @@ use WPDMPP\UI\Icons;
         ];
 
 
-	$actions = [
-		[
-			"type"  => "button",
-			"id"    => "delete_selected",
-			"class" => "danger btn-sm",
-			"name"  => Icons::get('trash', 14) . ' ' . __( "Delete Selected", "wpdm-premium-packages" ),
-			"attrs" => [ "id" => "delete_selected" ]
-		],
-	];
+    if(wpdm_query_var('task') !== 'acr_attempts') {
+        $actions = [
+                [
+                        "type"  => "button",
+                        "id"    => "delete_selected",
+                        "class" => "danger btn-sm",
+                        "name"  => Icons::get( 'trash', 14 ) . ' ' . __( "Delete Selected", "wpdm-premium-packages" ),
+                        "attrs" => [ "id" => "delete_selected" ]
+                ],
+        ];
+    } else $actions = [];
 
 	$menu_content_pages = [
 		''             => 'list-orders.php',
