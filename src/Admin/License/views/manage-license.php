@@ -11,7 +11,7 @@ global $wpdb;
 
     $actions = [
         [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => \WPDMPP\UI\Icons::get('server', 16), "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
-        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
+        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "disabled" => "disabled"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus, $actions);
@@ -189,6 +189,29 @@ global $wpdb;
             e.preventDefault();
             $('#pp-license-form').submit();
         });
+
+        // "Delete Selected" stays disabled until at least one license is ticked.
+        function wpdmppToggleDeleteBtn() {
+            var checked = $('#pp-license-form input[name="id[]"]:checked').length;
+            $('#apply').prop('disabled', checked === 0);
+        }
+
+        // Select-all (header/footer) toggles every row checkbox and stays in sync
+        // when rows are ticked individually. Per-row boxes carry name="id[]"; the
+        // select-all boxes sit in th.column-cb, so the selectors never overlap.
+        // Delegated so they survive the list refresh from #search-license-form.
+        $(document).on('change', '#pp-license-form th.column-cb input[type="checkbox"]', function () {
+            var checked = this.checked;
+            $('#pp-license-form input[name="id[]"]').prop('checked', checked);
+            $('#pp-license-form th.column-cb input[type="checkbox"]').prop('checked', checked);
+            wpdmppToggleDeleteBtn();
+        });
+        $(document).on('change', '#pp-license-form input[name="id[]"]', function () {
+            var total = $('#pp-license-form input[name="id[]"]').length;
+            var checked = $('#pp-license-form input[name="id[]"]:checked').length;
+            $('#pp-license-form th.column-cb input[type="checkbox"]').prop('checked', total > 0 && total === checked);
+            wpdmppToggleDeleteBtn();
+        });
         $('body').on('click', '.unlock-license', function (e) {
             e.preventDefault();
             var $this = $(this);
@@ -214,6 +237,9 @@ global $wpdb;
                     // it stays frozen at the initial total on every search.
                     $('.wpdmpp-license-count').html($res.find('.wpdmpp-license-count').html());
                     WPDM.unblockUI('#pp-license-form');
+                    // Rows re-render unchecked; #apply sits in the page header (outside
+                    // #pp-license-form), so reset it to disabled to match the cleared selection.
+                    wpdmppToggleDeleteBtn();
                 }
             });
         });

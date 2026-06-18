@@ -45,8 +45,8 @@ use WPDMPP\UI\Icons;
                         "type"  => "button",
                         "id"    => "delete_selected",
                         "class" => "danger btn-sm",
-                        "name"  => Icons::get( 'trash', 14 ) . ' ' . __( "Delete Selected", "wpdm-premium-packages" ),
-                        "attrs" => [ "id" => "delete_selected" ]
+                        "name"  =>  __( "Delete Selected", "wpdm-premium-packages" ),
+                        "attrs" => [ "id" => "delete_selected", "disabled" => "disabled" ]
                 ],
         ];
     } else $actions = [];
@@ -100,6 +100,9 @@ use WPDMPP\UI\Icons;
                         }, "", "edit.php?" + params);
                         WPDM.unblockUI('#orders-form');
                         $('.ttip').tooltip();
+                        // Rows re-render unchecked; the button sits outside #orders-form
+                        // so reset it to disabled to match the cleared selection.
+                        wpdmppToggleDeleteBtn();
                     }
                 });
             });
@@ -144,6 +147,12 @@ use WPDMPP\UI\Icons;
                 }, 'json');
             });
 
+            // "Delete Selected" stays disabled until at least one order is ticked.
+            function wpdmppToggleDeleteBtn() {
+                var checked = $('#orders-form .cboid:checked').length;
+                $('#delete_selected').prop('disabled', checked === 0);
+            }
+
             // Select-all (header/footer) toggles every row checkbox, and the header
             // stays in sync when rows are ticked individually. Target th.column-cb
             // (only the header cells carry it) so this never matches the per-row
@@ -153,11 +162,13 @@ use WPDMPP\UI\Icons;
                 var checked = this.checked;
                 $('#orders-form .cboid').prop('checked', checked);
                 $('#orders-form th.column-cb input[type="checkbox"]').prop('checked', checked);
+                wpdmppToggleDeleteBtn();
             });
             $(document).on('change', '#orders-form .cboid', function () {
                 var total = $('#orders-form .cboid').length;
                 var checked = $('#orders-form .cboid:checked').length;
                 $('#orders-form th.column-cb input[type="checkbox"]').prop('checked', total > 0 && total === checked);
+                wpdmppToggleDeleteBtn();
             });
 
             $('span.wpdmpp-status-badge').tooltip({
