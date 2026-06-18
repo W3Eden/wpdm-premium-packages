@@ -249,8 +249,11 @@ class LicenseAdminService
 
         $where_sql = implode(' AND ', $where_clauses);
 
+        // COUNT must use the same INNER JOIN against posts as the listing query
+        // below — otherwise a license whose product post was deleted is counted
+        // but never listed, so "N license(s) found" would exceed the rows shown.
         if (!empty($where_values)) {
-            $t = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}ahm_licenses WHERE {$where_sql}", $where_values));
+            $t = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}ahm_licenses l, {$wpdb->prefix}posts f WHERE l.pid = f.ID AND {$where_sql}", $where_values));
             $where_values[] = $s;
             $where_values[] = $l;
             $licenses = $wpdb->get_results($wpdb->prepare(
@@ -258,7 +261,7 @@ class LicenseAdminService
                 $where_values
             ));
         } else {
-            $t = $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}ahm_licenses");
+            $t = $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}ahm_licenses l, {$wpdb->prefix}posts f WHERE l.pid = f.ID");
             $licenses = $wpdb->get_results($wpdb->prepare(
                 "SELECT l.*, f.post_title AS productname FROM {$wpdb->prefix}ahm_licenses l, {$wpdb->prefix}posts f WHERE l.pid = f.ID ORDER BY id DESC LIMIT %d, %d",
                 $s,

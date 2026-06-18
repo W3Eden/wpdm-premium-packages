@@ -43,7 +43,7 @@ global $wpdb;
 
             </div>
             <div class="panel-footer">
-                <b><?php printf(__('%d license(s) found','wpdm-premium-packages'), $t); ?></b>
+                <b class="wpdmpp-license-count"><?php printf(__('%d license(s) found','wpdm-premium-packages'), (int) $t); ?></b>
             </div>
         </div>
     </form>
@@ -207,7 +207,12 @@ global $wpdb;
             WPDM.blockUI('#pp-license-form');
             $('#search-license-form').ajaxSubmit({
                 success: function (res) {
-                    $('#pp-license-form').html($(res).find('#pp-license-form').html());
+                    var $res = $(res);
+                    $('#pp-license-form').html($res.find('#pp-license-form').html());
+                    // The result count lives in the search form's footer, outside
+                    // #pp-license-form, so refresh it from the response too — otherwise
+                    // it stays frozen at the initial total on every search.
+                    $('.wpdmpp-license-count').html($res.find('.wpdmpp-license-count').html());
                     WPDM.unblockUI('#pp-license-form');
                 }
             });
