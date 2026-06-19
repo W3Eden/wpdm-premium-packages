@@ -60,7 +60,7 @@ $payouts = $wpdb->get_results($sql);
             var $this = $(this);
             var $pst = $('#pstatus-'+$this.data('id'));
             var _id = $(this).data('id');
-            $this.html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?>");
+            $this.html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?>');
 
             WPDM.confirm('<?= __('Payout Request Status!', WPDM_TEXT_DOMAIN); ?>', '<?= __('Changing payout status! Are you sure?', WPDM_TEXT_DOMAIN); ?>', [
                 {
@@ -68,12 +68,12 @@ $payouts = $wpdb->get_results($sql);
                     class: 'btn btn-danger',
                     callback: function () {
                         let $mod = $(this);
-                        $mod.find('.modal-body').html("<?php echo \WPDMPP\UI\Icons::spinner(16); ?> Processing...");
+                        $mod.find('.modal-body').html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?> Processing...');
                         $.post(ajaxurl, {action: 'wpdmpp_change_payout_status', id: _id, __psnonce: '<?php echo wp_create_nonce(NONCE_KEY); ?>'}, function (res) {
-                            $this.html("<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>");
+                            $this.html('<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>');
                             $pst.html(res.status);
                             $mod.modal('hide');
-                            $this.html("<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>");
+                            $this.html('<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>');
                         });
                     }
                 },
@@ -82,7 +82,7 @@ $payouts = $wpdb->get_results($sql);
                     class: 'btn btn-info',
                     callback: function () {
                         $(this).modal('hide');
-                        $this.html("<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>");
+                        $this.html('<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>');
                     }
                 }
             ]);
