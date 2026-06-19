@@ -122,6 +122,10 @@ $sbilling =  array
         var _wpdmppPlusIcon    = <?php echo wp_json_encode( Icons::get( 'plus-circle', 16, 'color-green' ) ); ?>;
         var _wpdmppSearchTimer = null;
         var _wpdmppSearchXhr   = null;
+        // Nonce for the admin-cart AJAX endpoints (wpdmpp_admin_cart_html / wpdmpp_empty_cart).
+        // Both run __::isAuthentic('wpdmpp_cart_nonce', WPDM_PRI_NONCE, ...) and die without it,
+        // which previously left "Empty Cart" unable to actually clear the server-side cart.
+        var _wpdmppCartNonce   = <?php echo wp_json_encode( wp_create_nonce( WPDM_PRI_NONCE ) ); ?>;
 
         function _wpdmppEscape(s) {
             return $('<div/>').text(s == null ? '' : String(s)).html();
@@ -188,7 +192,7 @@ $sbilling =  array
 
 
         $('#admin-cart-body').html(<?php echo wp_json_encode( '<tr><td colspan="4">' . Icons::spinner(14) . ' Fetching Cart...</td></tr>' ); ?>);
-        $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html'}, function (res) {
+        $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html', wpdmpp_cart_nonce: _wpdmppCartNonce}, function (res) {
             $('#admin-cart-body').html(res.cart_html);
             $('#ototal').html(res.cart_total);
         });
@@ -207,7 +211,7 @@ $sbilling =  array
             $.get('<?= home_url('/') ?>', {addtocart: $(this).data('pid'), license: $(this).data('license'), custom_order: 1}, function (res) {
                 //$('#admin-cart-body').html(res.cart_html);
                 //$('#ototal').html(res.cart_total);
-                $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html'}, function (res) {
+                $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html', wpdmpp_cart_nonce: _wpdmppCartNonce}, function (res) {
                     $('#admin-cart-body').html(res.cart_html);
                     $('#ototal').html(res.cart_total);
                 });
@@ -226,8 +230,9 @@ $sbilling =  array
                     label: 'Yes, Clear!',
                     callback: function () {
                         var modal = this;
-                        $.get(ajaxurl, {action: 'wpdmpp_empty_cart'}, function (){
+                        $.get(ajaxurl, {action: 'wpdmpp_empty_cart', wpdmpp_cart_nonce: _wpdmppCartNonce}, function (){
                             $('#admin-cart-body').html(<?php echo wp_json_encode( '<tr><td colspan="4">' . Icons::get('shopping-cart', 14) . ' ' . __( 'Cart is empty', 'wpdm-premium-packages' ) . '</td></tr>' ); ?>);
+                            $('#ototal').html('<?php echo esc_js( $currency_sign ); ?>0.00');
                             modal.modal('hide');
                         });
                     }
@@ -249,7 +254,12 @@ $sbilling =  array
             if(!confirm('<?= esc_attr__( 'Delete item from cart?', WPDMPP_TEXT_DOMAIN ) ?>')) return;
             var pid = $(this).data('pid');
             $.get('<?= home_url('/') ?>', {wpdmpp_remove_cart_item: pid}, function (){
-                $('#citem-'+pid).hide();
+                // Re-read the server cart so both the rows and the order total stay
+                // in sync (just hiding the row left #ototal stale until reload).
+                $.get(ajaxurl, {action: 'wpdmpp_admin_cart_html', wpdmpp_cart_nonce: _wpdmppCartNonce}, function (res) {
+                    $('#admin-cart-body').html(res.cart_html);
+                    $('#ototal').html(res.cart_total);
+                });
             });
         });
 

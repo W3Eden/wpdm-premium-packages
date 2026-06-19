@@ -447,6 +447,9 @@ class OrderAdminService
                 $order_id = $order->getOrderId();
                 $orderService->updateOrder(['uid' => 0], $order_id);
                 $orderService->completeOrder($order_id, false);
+                // Clear the cart so the next manual order starts empty instead of
+                // inheriting the items just saved.
+                WPDMPP()->cart->clear();
                 wp_send_json(array('status' => 1, 'oid' => $order_id));
             }
         }
