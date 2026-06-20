@@ -46,7 +46,7 @@ use WPDMPP\UI\Icons;
                         "id"    => "delete_selected",
                         "class" => "danger btn-sm",
                         "name"  =>  __( "Delete Selected", "wpdm-premium-packages" ),
-                        "attrs" => [ "id" => "delete_selected", "disabled" => "disabled" ]
+                        "attrs" => [ "id" => "delete_selected", "style" => "display:none" ]
                 ],
         ];
     } else $actions = [];
@@ -147,10 +147,10 @@ use WPDMPP\UI\Icons;
                 }, 'json');
             });
 
-            // "Delete Selected" stays disabled until at least one order is ticked.
+            // "Delete Selected" stays hidden until at least one order is ticked.
             function wpdmppToggleDeleteBtn() {
                 var checked = $('#orders-form .cboid:checked').length;
-                $('#delete_selected').prop('disabled', checked === 0);
+                $('#delete_selected').toggle(checked > 0);
             }
 
             // Select-all (header/footer) toggles every row checkbox, and the header

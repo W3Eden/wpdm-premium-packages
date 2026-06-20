@@ -11,7 +11,7 @@ global $wpdb;
 
     $actions = [
         [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => \WPDMPP\UI\Icons::get('server', 16), "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
-        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "disabled" => "disabled"]],
+        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "style" => "display:none"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus, $actions);
@@ -190,10 +190,10 @@ global $wpdb;
             $('#pp-license-form').submit();
         });
 
-        // "Delete Selected" stays disabled until at least one license is ticked.
+        // "Delete Selected" stays hidden until at least one license is ticked.
         function wpdmppToggleDeleteBtn() {
             var checked = $('#pp-license-form input[name="id[]"]:checked').length;
-            $('#apply').prop('disabled', checked === 0);
+            $('#apply').toggle(checked > 0);
         }
 
         // Select-all (header/footer) toggles every row checkbox and stays in sync
