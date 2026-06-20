@@ -12,35 +12,6 @@ if ( isset($_POST['csub']) && wp_verify_nonce( wpdm_query_var('_wpdmpp_payout_no
     update_option("wpdmpp_user_comission", $comission_data);
 }
 
-if ( isset($_POST['pschange']) && wp_verify_nonce( wpdm_query_var('_wpdmpp_payout_nonce'), 'wpdmpp_payout_bulk' ) && current_user_can( WPDM_ADMIN_CAP ) ) {
-    global $wpdb;
-    $payout_status = isset($_POST['payout_status']) ? (int) $_POST['payout_status'] : -1;
-
-    if ( $payout_status !== -1 && $payout_status !== 2 && isset($_POST['poutid']) && is_array($_POST['poutid']) ) {
-        foreach ($_POST['poutid'] as $payout_id) {
-            $payout_id = absint($payout_id);
-            if ( $payout_id > 0 ) {
-                $wpdb->update(
-                    "{$wpdb->prefix}ahm_withdraws",
-                    array( 'status' => $payout_status ),
-                    array( 'ID' => $payout_id ),
-                    array( '%d' ),
-                    array( '%d' )
-                );
-            }
-        }
-    }
-
-    if ( $payout_status === 2 && isset($_POST['poutid']) && is_array($_POST['poutid']) ) {
-        foreach ($_POST['poutid'] as $payout_id) {
-            $payout_id = absint($payout_id);
-            if ( $payout_id > 0 ) {
-                $wpdb->delete( "{$wpdb->prefix}ahm_withdraws", array( 'ID' => $payout_id ), array( '%d' ) );
-            }
-        }
-    }
-}
-
 $payout_min_amount = get_option("wpdmpp_payout_min_amount", ['paypal' => 10, 'payoneer' => 50]);
 $payout_duration = (int)get_option("wpdmpp_payout_duration", 0);
 $comission = get_option("wpdmpp_user_comission");

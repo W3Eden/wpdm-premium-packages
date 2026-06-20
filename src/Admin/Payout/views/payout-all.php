@@ -8,13 +8,12 @@ $payouts = $wpdb->get_results($sql);
 <form action="" method="post">
     <div class="panel panel-default">
         <div class="panel-heading">
-            <select name="payout_status" class="form-control wpdm-custom-select" style="display: inline-block;width: 200px">
-                <option value="-1"><?php _e('Payout Status:','wpdm-premium-packages'); ?></option>
+            <select name="payout_status" id="payout-status-filter" class="form-control wpdm-custom-select" style="display: inline-block;width: 200px">
+                <option value="-1"><?php _e('All Statuses','wpdm-premium-packages'); ?></option>
                 <option value="0"><?php _e('Pending','wpdm-premium-packages'); ?></option>
                 <option value="1"><?php _e('Completed','wpdm-premium-packages'); ?></option>
-                <option value="2"><?php _e('Cancel','wpdm-premium-packages'); ?></option>
             </select>
-            <button type="submit" name="pschange" class="btn btn-info"><?php _e('Apply', 'wpdm-premium-packages');  ?></button>
+
         </div>
         <table cellspacing="0" class="table table-striped">
         <thead>
@@ -44,7 +43,7 @@ $payouts = $wpdb->get_results($sql);
 	        $currency_sign = wpdmpp_currency_sign();
             $acc = wpdm_valueof($payment_account, 'account');
 	        $sync_icon = \WPDMPP\UI\Icons::get('sync', 16);
-	        echo "<tr><td><a href='user-edit.php?user_id={$payout->uid}' >".get_userdata($payout->uid)->display_name."</a></td><td>{$payment_account['name']} [ {$payout->payment_account} ]</td><td >{$currency_sign}{$payout->amount}</td><td ><button type='button' class='pull-right btn btn-xs btn-primary btn-payout-status ttip' title='Change Status' data-status='{$sta}' data-id='{$payout->id}'>{$sync_icon}</button><span id='pstatus-{$payout->id}'>" . __($st, "wpdm-premium-packages") . "</span></td></tr>";
+	        echo "<tr class='payout-row' data-status='" . (int) $payout->status . "'><td><a href='user-edit.php?user_id={$payout->uid}' >".get_userdata($payout->uid)->display_name."</a></td><td>{$payment_account['name']} [ {$payout->payment_account} ]</td><td >{$currency_sign}{$payout->amount}</td><td ><button type='button' class='pull-right btn btn-xs btn-primary btn-payout-status ttip' title='Change Status' data-status='{$sta}' data-id='{$payout->id}'>{$sync_icon}</button><span id='pstatus-{$payout->id}'>" . __($st, "wpdm-premium-packages") . "</span></td></tr>";
         }
         ?>
 
@@ -55,6 +54,19 @@ $payouts = $wpdb->get_results($sql);
 
 <script>
     jQuery(function ($) {
+
+        // Status filter: show only payout rows matching the selected status
+        // (-1 = all). Rows carry data-status="0|1" (Pending|Completed).
+        function filterPayouts() {
+            var val = $('#payout-status-filter').val();
+            $('.payout-row').each(function () {
+                var $row = $(this);
+                $row.toggle(val === '-1' || $row.attr('data-status') === val);
+            });
+        }
+        $('#apply-payout-filter').on('click', filterPayouts);
+        $('#payout-status-filter').on('change', filterPayouts);
+
         $('.btn-payout-status').on('click', function () {
 
             var $this = $(this);
@@ -72,8 +84,11 @@ $payouts = $wpdb->get_results($sql);
                         $.post(ajaxurl, {action: 'wpdmpp_change_payout_status', id: _id, __psnonce: '<?php echo wp_create_nonce(NONCE_KEY); ?>'}, function (res) {
                             $this.html('<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>');
                             $pst.html(res.status);
+                            // Keep the row's data-status in sync so the active filter
+                            // stays correct after a toggle.
+                            $this.closest('.payout-row').attr('data-status', res.status === 'Completed' ? '1' : '0');
+                            filterPayouts();
                             $mod.modal('hide');
-                            $this.html('<?php echo \WPDMPP\UI\Icons::get('sync', 16); ?>');
                         });
                     }
                 },
