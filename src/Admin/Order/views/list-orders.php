@@ -136,88 +136,327 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 	$renewtoday = $stats['renewtoday'];
 }
 
-// Build safe IN clause for order IDs
-$renews = array();
-if ( ! empty( $orders ) ) {
-	$order_ids = array();
-	foreach ( $orders as $order ) {
-		$order_ids[] = sanitize_text_field( $order->order_id );
-	}
-	if ( ! empty( $order_ids ) ) {
-		$placeholders = implode( ', ', array_fill( 0, count( $order_ids ), '%s' ) );
-		$renews = $wpdb->get_results( $wpdb->prepare( "SELECT COUNT(*) AS renew_cycle, order_id FROM {$wpdb->prefix}ahm_order_renews WHERE order_id IN ($placeholders) GROUP BY order_id", $order_ids ) );
-	}
-}
-$renew_cycle = array();
-foreach ($renews as $renew){
-	$renew_cycle[$renew->order_id] = $renew->renew_cycle;
-}
 ?>
-<div class="order summery row">
-<?php if(!$has_filter) { ?>
-                <div class="col-lg-2 col-md-4">
-                    <div class="panel panel-default text-center">
-                        <div class="panel-heading"><?php echo __( "Completed Orders", WPDMPP_TEXT_DOMAIN ); ?></div>
-<div class="panel-body"><h3 class="color-green"><?php echo wpdmpp_price_format($completed->sales, true, true); ?>/<?php echo $completed->orders; ?></h3></div>
-</div>
-</div>
-    <div class="col-lg-2 col-md-4">
-        <div class="panel panel-default text-center">
-            <div class="panel-heading"><?php echo __( "Renewed Orders", WPDMPP_TEXT_DOMAIN ) ?></div>
-            <div class="panel-body"><h3 class="color-blue"><?php echo wpdmpp_price_format($allrenews->sales, true, true); ?>/<?php echo $allrenews->orders; ?></h3></div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4">
-        <div class="panel panel-default text-center">
-            <div class="panel-heading"><?php echo __( "New Orders Today", WPDMPP_TEXT_DOMAIN ) ?></div>
-            <div class="panel-body"><h3 class="color-blue"><?php echo wpdmpp_price_format($newtoday->sales, true, true); ?>/<?php echo $newtoday->orders; ?></h3></div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4">
-        <div class="panel panel-default text-center">
-            <div class="panel-heading"><?php echo __( "Renewed Orders Today", WPDMPP_TEXT_DOMAIN ) ?></div>
-            <div class="panel-body"><h3 class="color-blue"><?php echo wpdmpp_price_format(@$renewtoday->sales, true, true); ?>/<?php echo (int)@$renewtoday->orders; ?></h3></div>
-        </div>
-    </div>
-<div class="col-lg-2 col-md-4">
-	<div class="panel panel-default text-center">
-		<div class="panel-heading"><?php echo __( "Refunded Orders", WPDMPP_TEXT_DOMAIN ); ?></div>
-		<div class="panel-body"><h3 class="color-red"><?php echo wpdmpp_price_format($refunded->sales, true, true); ?>/<?php echo $refunded->orders; ?></h3></div>
-	</div>
-</div>
-<div class="col-lg-2 col-md-4">
-	<div class="panel panel-default text-center">
-		<div class="panel-heading"><?php echo __( "Expired Orders", WPDMPP_TEXT_DOMAIN ); ?></div>
-		<div class="panel-body">
+<div class="wpdmpp-ol">
+<style>
+/* ==========================================================================
+   Orders list — enterprise admin surface. Scoped under .wpdmpp-ol so it never
+   leaks into other admin screens. Tokens fall back to literals so the design
+   holds even where the WPDM theme variables aren't defined.
+   ========================================================================== */
+.wpdmpp-ol{
+	--ol-surface:var(--color-bg-card,#fff);
+	--ol-surface-2:#f8fafc;
+	--ol-text:var(--color-text,#0f172a);
+	--ol-muted:var(--color-muted,#64748b);
+	--ol-faint:#94a3b8;
+	--ol-border:var(--color-border,#e7eaef);
+	--ol-border-soft:#eef1f5;
+	--ol-primary:var(--color-primary,#4f46e5);
+	--ol-primary-rgb:var(--color-primary-rgb,79,70,229);
+	--ol-radius:14px;
+	--ol-radius-sm:9px;
+	--ol-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px -12px rgba(15,23,42,.12);
+	--ol-shadow-sm:0 1px 2px rgba(15,23,42,.05);
+	--ol-font:var(--wpdm-font,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif);
+	font-family:var(--ol-font);
+	color:var(--ol-text);
+	font-size:14px;
+	line-height:1.5;
+}
+.wpdmpp-ol *{box-sizing:border-box;}
+.wpdmpp-ol a{color:var(--ol-primary);text-decoration:none;}
+.wpdmpp-ol a:hover{text-decoration:underline;}
 
-			<h3 class="color-purple">
-				<?php echo wpdmpp_price_format($expired->sales, true, true); ?>/<?php echo $expired->orders; ?>
-			</h3>
+/* --- KPI strip ----------------------------------------------------------- */
+.wpdmpp-ol__kpis{
+	display:grid;
+	grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+	gap:12px;
+	margin:0 0 18px;
+}
+.wpdmpp-ol__kpi{
+	position:relative;
+	background:var(--ol-surface);
+	border:1px solid var(--ol-border);
+	border-radius:var(--ol-radius);
+	padding:16px 18px 15px;
+	box-shadow:var(--ol-shadow-sm);
+	overflow:hidden;
+	transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease;
+}
+.wpdmpp-ol__kpi:hover{box-shadow:var(--ol-shadow);transform:translateY(-1px);}
+.wpdmpp-ol__kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--ol-faint);opacity:.85;}
+.wpdmpp-ol__kpi--success::before{background:#16a34a;}
+.wpdmpp-ol__kpi--info::before{background:#2563eb;}
+.wpdmpp-ol__kpi--violet::before{background:#7c3aed;}
+.wpdmpp-ol__kpi--danger::before{background:#dc2626;}
+.wpdmpp-ol__kpi--amber::before{background:#d97706;}
+.wpdmpp-ol__kpi-label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ol-muted);}
+.wpdmpp-ol__kpi-value{display:block;margin:7px 0 2px;font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--ol-text);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__kpi-meta{display:block;font-size:12.5px;color:var(--ol-faint);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__kpi-meta b{color:var(--ol-muted);font-weight:600;}
+
+/* --- Surfaces ------------------------------------------------------------ */
+.wpdmpp-ol .panel.panel-default{
+	background:var(--ol-surface);
+	border:1px solid var(--ol-border);
+	border-radius:var(--ol-radius);
+	box-shadow:var(--ol-shadow-sm);
+	margin-bottom:16px;
+	overflow:hidden;
+}
+.wpdmpp-ol .panel .panel-body{padding:16px 18px;}
+
+/* --- Filter toolbar ------------------------------------------------------ */
+.wpdmpp-ol__toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px 14px;}
+.wpdmpp-ol__field{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 160px;}
+.wpdmpp-ol__field--wide{flex:1.4 1 210px;}
+.wpdmpp-ol__field--action{flex:0 0 auto;}
+.wpdmpp-ol__label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ol-muted);}
+.wpdmpp-ol .panel-body .wpdmpp-ol__field .form-control,
+.wpdmpp-ol .panel-body .wpdmpp-ol__field select.form-control{
+	height:38px;width:100%;padding:8px 12px;
+	border:1px solid var(--ol-border);border-radius:var(--ol-radius-sm);
+	background:var(--ol-surface);color:var(--ol-text);font-size:13.5px;
+	box-shadow:none;transition:border-color .15s ease,box-shadow .15s ease;
+}
+.wpdmpp-ol .wpdmpp-ol__field .form-control:focus{
+	border-color:var(--ol-primary);
+	box-shadow:0 0 0 3px rgba(var(--ol-primary-rgb),.16);
+	outline:none;
+}
+.wpdmpp-ol .wpdmpp-ol__field .form-control::placeholder{color:var(--ol-faint);}
+.wpdmpp-ol__search-btn.btn{
+	height:38px;display:inline-flex;align-items:center;gap:7px;
+	padding:0 20px;border-radius:var(--ol-radius-sm);
+	background:var(--ol-primary);border:1px solid var(--ol-primary);color:#fff;
+	font-weight:600;font-size:13.5px;box-shadow:var(--ol-shadow-sm);
+	transition:filter .15s ease,box-shadow .15s ease;
+}
+.wpdmpp-ol__search-btn.btn:hover{filter:brightness(1.06);color:#fff;box-shadow:0 4px 14px -4px rgba(var(--ol-primary-rgb),.5);}
+.wpdmpp-ol__search-btn.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(var(--ol-primary-rgb),.35);}
+.wpdmpp-ol__search-btn svg{width:15px;height:15px;}
+
+/* result meta bar (inside #order-search, swapped on AJAX search) */
+.wpdmpp-ol__resultbar{
+	display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+	padding:11px 18px;border-top:1px solid var(--ol-border-soft);
+	background:var(--ol-surface-2);
+	font-size:13px;color:var(--ol-muted);
+}
+.wpdmpp-ol__resultbar .ol-count{font-weight:600;color:var(--ol-text);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__resultbar .ol-total{font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__resultbar .ol-total b{color:#15803d;}
+
+/* --- Table --------------------------------------------------------------- */
+/* Higher specificity than .panel.panel-default so its overflow:hidden (for rounded
+   corners) doesn't clip the wide table — the right-hand columns scroll instead. */
+.wpdmpp-ol .wpdmpp-orders-tablewrap.panel.panel-default{width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:0;}
+.wpdmpp-ol table.table-wpdmpp{width:100%;min-width:1040px;border-collapse:separate;border-spacing:0;margin:0;background:var(--ol-surface);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol table.table-wpdmpp thead th{
+	position:sticky;top:0;z-index:2;
+	background:var(--ol-surface-2);
+	padding:11px 14px;text-align:left;vertical-align:middle;
+	font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+	color:var(--ol-muted);white-space:nowrap;
+	border-bottom:1px solid var(--ol-border);
+}
+.wpdmpp-ol table.table-wpdmpp thead th a{color:var(--ol-muted);font-weight:600;display:inline-flex;align-items:center;gap:4px;}
+.wpdmpp-ol table.table-wpdmpp thead th a:hover{color:var(--ol-text);text-decoration:none;}
+.wpdmpp-ol table.table-wpdmpp tbody td{
+	padding:13px 14px;vertical-align:middle;
+	border-bottom:1px solid var(--ol-border-soft);
+	color:var(--ol-text);font-size:13.5px;background:transparent;
+}
+.wpdmpp-ol table.table-wpdmpp.table-striped tbody tr:nth-of-type(odd) td{background:transparent;}
+.wpdmpp-ol table.table-wpdmpp tbody tr{transition:background .12s ease;}
+.wpdmpp-ol table.table-wpdmpp tbody tr:hover td{background:rgba(var(--ol-primary-rgb),.035);}
+.wpdmpp-ol table.table-wpdmpp tbody tr:last-child td{border-bottom:0;}
+.wpdmpp-ol table.table-wpdmpp tbody tr.row-focus td{background:rgba(var(--ol-primary-rgb),.08);box-shadow:inset 3px 0 0 var(--ol-primary);}
+.wpdmpp-ol .check-column{width:42px;text-align:center;}
+.wpdmpp-ol .check-column input[type=checkbox]{margin:0;cursor:pointer;}
+.wpdmpp-ol .ol-col-order{width:230px;}
+.wpdmpp-ol .ol-order-id{display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-weight:700;font-size:14px;letter-spacing:-.01em;}
+.wpdmpp-ol .ol-sub{display:flex;align-items:center;gap:10px;max-width:230px;font-size:12px;color:var(--ol-faint);margin-top:4px;}
+.wpdmpp-ol .ol-sub svg{width:13px;height:13px;vertical-align:-2px;}
+.wpdmpp-ol .ol-sub__items{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.wpdmpp-ol .ol-sub__txn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wpdmpp-ol .ol-total-amt{font-weight:700;font-size:14px;color:var(--ol-text);white-space:nowrap;}
+.wpdmpp-ol .ol-via{display:block;font-size:11.5px;color:var(--ol-faint);margin-top:2px;text-transform:capitalize;}
+.wpdmpp-ol .ol-cust-name{font-weight:600;}
+.wpdmpp-ol .ol-cust-email{font-size:12.5px;color:var(--ol-muted);}
+.wpdmpp-ol .text-filter{color:var(--ol-faint);display:inline-flex;vertical-align:middle;}
+.wpdmpp-ol .text-filter:hover{color:var(--ol-primary);}
+.wpdmpp-ol .ol-date{font-size:13px;color:var(--ol-text);white-space:nowrap;}
+.wpdmpp-ol .ol-muted{color:var(--ol-muted);}
+
+/* status pills (icon + label) */
+.wpdmpp-ol .ol-pill{
+	display:inline-flex;align-items:center;gap:5px;
+	padding:3px 10px 3px 8px;border-radius:999px;
+	font-size:11.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
+	background:#f1f5f9;color:#475569;border:1px solid transparent;
+}
+.wpdmpp-ol .ol-pill svg{width:13px;height:13px;}
+.wpdmpp-ol .ol-pill--Completed,.wpdmpp-ol .ol-pill--Bonus{background:#dcfce7;color:#15803d;}
+.wpdmpp-ol .ol-pill--Pending,.wpdmpp-ol .ol-pill--Processing{background:#fef3c7;color:#b45309;}
+.wpdmpp-ol .ol-pill--Cancelled,.wpdmpp-ol .ol-pill--Refunded,.wpdmpp-ol .ol-pill--Disputed{background:#fee2e2;color:#b91c1c;}
+.wpdmpp-ol .ol-pill--Expired{background:#dbeafe;color:#1d4ed8;}
+.wpdmpp-ol .ol-pill--Gifted{background:#ede9fe;color:#6d28d9;}
+
+/* boolean indicator dots (downloaded / auto-renew) */
+.wpdmpp-ol .ol-ind{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;}
+.wpdmpp-ol .ol-ind svg{width:15px;height:15px;}
+.wpdmpp-ol .ol-ind--on{background:#dcfce7;color:#15803d;}
+.wpdmpp-ol .ol-ind--off{background:#f1f5f9;color:var(--ol-faint);}
+.wpdmpp-ol a.auto-renew-order{display:inline-flex;}
+/* auto-renew toggle badge — class swapped live by the toggle JS in orders.php */
+.wpdmpp-ol .wpdmpp-status-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#f1f5f9;color:var(--ol-faint);}
+.wpdmpp-ol .wpdmpp-status-badge svg{width:15px;height:15px;}
+.wpdmpp-ol .wpdmpp-status-badge.renew-active{background:#dcfce7;color:#15803d;}
+.wpdmpp-ol .wpdmpp-status-badge.renew-cancelled{background:#fee2e2;color:#b91c1c;}
+
+/* empty state */
+.wpdmpp-ol .ol-empty td{padding:0;border:0;}
+.wpdmpp-ol .ol-empty__inner{display:flex;flex-direction:column;align-items:center;gap:10px;padding:54px 20px;text-align:center;color:var(--ol-muted);}
+.wpdmpp-ol .ol-empty__icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;background:var(--ol-surface-2);color:var(--ol-faint);}
+.wpdmpp-ol .ol-empty__icon svg{width:24px;height:24px;}
+.wpdmpp-ol .ol-empty__title{font-size:15px;font-weight:600;color:var(--ol-text);}
+.wpdmpp-ol .ol-empty__hint{font-size:13px;color:var(--ol-faint);max-width:360px;}
+
+/* --- Pagination / footer ------------------------------------------------- */
+.wpdmpp-ol .tablenav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;height:auto;margin-top:14px;padding:2px;}
+.wpdmpp-ol .tablenav-pages{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.wpdmpp-ol .tablenav .displaying-num{font-size:12.5px;color:var(--ol-muted);font-variant-numeric:tabular-nums;margin-right:8px;}
+.wpdmpp-ol .tablenav-pages .page-numbers{
+	display:inline-flex;align-items:center;justify-content:center;
+	min-width:32px;height:32px;padding:0 9px;margin:0;
+	border:1px solid var(--ol-border);border-radius:8px;
+	background:var(--ol-surface);color:var(--ol-text);
+	font-size:13px;font-weight:600;text-decoration:none;
+	transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+.wpdmpp-ol .tablenav-pages .page-numbers:hover{background:var(--ol-surface-2);border-color:var(--ol-faint);text-decoration:none;}
+.wpdmpp-ol .tablenav-pages .page-numbers.current{background:var(--ol-primary);border-color:var(--ol-primary);color:#fff;}
+.wpdmpp-ol .tablenav-pages .page-numbers.dots{border-color:transparent;background:transparent;}
+
+/* --- Expiring bulk panel ------------------------------------------------- */
+.wpdmpp-ol .ol-expiring ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.wpdmpp-ol .ol-expiring li{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--ol-text);}
+
+/* ==========================================================================
+   Mobile — swap the table for Vue-rendered cards (preserves .wpmo-* + Vue).
+   ========================================================================== */
+#wpdmpp-orders-mobile{display:none;}
+.wpmo-list{display:flex;flex-direction:column;gap:12px;}
+.wpmo-card{background:var(--ol-surface,#fff);border:1px solid var(--ol-border,#e7eaef);border-radius:14px;padding:15px 16px;box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.wpmo-card__head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.wpmo-card__id{font-size:15px;font-weight:700;text-decoration:none;letter-spacing:-.01em;}
+.wpmo-amount{font-size:19px;font-weight:700;color:var(--ol-text,#0f172a);margin-bottom:12px;font-variant-numeric:tabular-nums;}
+.wpmo-via{font-size:12px;font-weight:400;color:var(--ol-muted,#64748b);text-transform:capitalize;}
+.wpmo-meta{display:flex;flex-direction:column;gap:9px;padding-top:11px;border-top:1px solid var(--ol-border-soft,#eef1f5);}
+.wpmo-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;font-size:13px;line-height:1.4;}
+.wpmo-k{color:var(--ol-muted,#64748b);font-weight:600;flex:0 0 auto;}
+.wpmo-v{text-align:right;color:var(--ol-text,#0f172a);word-break:break-word;min-width:0;font-variant-numeric:tabular-nums;}
+.wpmo-v a{word-break:break-all;}
+.wpmo-on{color:#15803d;font-weight:600;}
+.wpmo-off{color:var(--ol-faint,#94a3b8);}
+.wpmo-pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.01em;background:#f1f5f9;color:#475569;white-space:nowrap;}
+.wpmo-pill--completed,.wpmo-pill--bonus{background:#dcfce7;color:#15803d;}
+.wpmo-pill--processing,.wpmo-pill--pending{background:#fef3c7;color:#b45309;}
+.wpmo-pill--cancelled,.wpmo-pill--refunded,.wpmo-pill--disputed{background:#fee2e2;color:#b91c1c;}
+.wpmo-pill--expired{background:#dbeafe;color:#1d4ed8;}
+.wpmo-pill--gifted{background:#ede9fe;color:#6d28d9;}
+.wpmo-view{display:block;text-align:center;margin-top:14px;padding:10px 16px;border-radius:9px;background:var(--ol-primary,#4f46e5);color:#fff !important;font-weight:600;text-decoration:none;}
+.wpmo-empty{padding:34px;text-align:center;color:var(--ol-muted,#64748b);}
+
+@media screen and (max-width:782px){
+	.wpdmpp-ol__toolbar{gap:10px;}
+	.wpdmpp-ol__field,.wpdmpp-ol__field--wide{flex:1 1 100%;}
+	.wpdmpp-ol__field--action{flex:1 1 100%;}
+	.wpdmpp-ol__search-btn.btn{width:100%;justify-content:center;}
+	/* Drop the desktop min-width so the stacked fallback table isn't forced wide. */
+	.wpdmpp-ol table.table-wpdmpp{min-width:0;}
+	.wpdmpp-orders-responsive.is-vue-ready .wpdmpp-orders-tablewrap{display:none;}
+	.wpdmpp-orders-responsive.is-vue-ready #wpdmpp-orders-mobile{display:block;}
+	/* Fallback when Vue is unavailable: stacked table */
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp thead,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tfoot{display:none;}
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tbody,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th{display:block;width:100% !important;box-sizing:border-box;}
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr{margin:0 0 14px;padding:6px 14px;border:1px solid var(--ol-border,#e7eaef);border-radius:10px;background:var(--ol-surface,#fff);}
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:right;padding:9px 0;border-bottom:1px solid var(--ol-border-soft,#eef1f5);}
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr td:last-child{border-bottom:0;}
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td::before,
+	.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column::before{content:attr(data-label);font-weight:600;color:var(--ol-muted,#64748b);text-align:left;margin-right:auto;}
+}
+@media (prefers-reduced-motion:reduce){
+	.wpdmpp-ol *{transition:none !important;}
+}
+</style>
+
+<?php if(!$has_filter) { ?>
+	<div class="wpdmpp-ol__kpis">
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--success">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Completed", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($completed->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$completed->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+		</div>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($allrenews->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$allrenews->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
+		</div>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "New Today", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($newtoday->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$newtoday->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+		</div>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed Today", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format(@$renewtoday->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)@$renewtoday->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
+		</div>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--danger">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Refunded", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($refunded->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$refunded->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+		</div>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--violet">
+			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Expired", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($expired->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$expired->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 	</div>
-
-
-</div>
-    <?php } ?>
+<?php } ?>
 <div class="clear"></div>
-<div class="col-md-12">
+<div class="wpdmpp-ol__main">
 	<form method="get" action="" id="order-search">
 
 		<input type="hidden" name="post_type" value="wpdmpro">
 		<input type="hidden" name="page" value="orders">
 		<div class="panel panel-default">
 			<div class="panel-body">
-				<div class="row">
-					<div class="col-md-2"><select class="select-action form-control wpdm-custom-select" name="ost">
-							<option value=""><?php _e('Order status:','wpdm-premium-packages'); ?></option>
+				<div class="wpdmpp-ol__toolbar">
+					<div class="wpdmpp-ol__field">
+						<label class="wpdmpp-ol__label" for="ol-f-ost"><?php _e('Order Status','wpdm-premium-packages'); ?></label>
+						<select class="select-action form-control wpdm-custom-select" id="ol-f-ost" name="ost">
+							<option value=""><?php _e('All statuses','wpdm-premium-packages'); ?></option>
 							<option value="Pending" <?php if(isset($_REQUEST['ost'])) echo $_REQUEST['ost']=='Pending'?'selected=selected':''; ?>>Pending</option>
 							<option value="Processing" <?php if(isset($_REQUEST['ost'])) echo $_REQUEST['ost']=='Processing'?'selected=selected':''; ?>>Processing</option>
 							<option value="Completed" <?php if(isset($_REQUEST['ost'])) echo $_REQUEST['ost']=='Completed'?'selected=selected':''; ?>>Completed</option>
 							<option value="Cancelled" <?php if(isset($_REQUEST['ost'])) echo $_REQUEST['ost']=='Cancelled'?'selected=selected':''; ?>>Cancelled</option>
 							<option value="Expiring" <?php if(isset($_REQUEST['ost'])) echo $_REQUEST['ost']=='Expiring'?'selected=selected':''; ?>>Expiring ( On Selected Period )</option>
-						</select></div>
-					<div class="col-md-2"><select class="select-action form-control wpdm-custom-select" name="pst">
-							<option value=""><?php _e('Payment status:','wpdm-premium-packages'); ?></option>
+						</select>
+					</div>
+					<div class="wpdmpp-ol__field">
+						<label class="wpdmpp-ol__label" for="ol-f-pst"><?php _e('Payment Status','wpdm-premium-packages'); ?></label>
+						<select class="select-action form-control wpdm-custom-select" id="ol-f-pst" name="pst">
+							<option value=""><?php _e('All payments','wpdm-premium-packages'); ?></option>
 							<option value="Pending" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Pending'?'selected=selected':''; ?>>Pending</option>
 							<option value="Processing" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Processing'?'selected=selected':''; ?>>Processing</option>
 							<option value="Completed" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Completed'?'selected=selected':''; ?>>Completed</option>
@@ -226,20 +465,34 @@ foreach ($renews as $renew){
 							<option value="Cancelled" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Cancelled'?'selected=selected':''; ?>>Cancelled</option>
 							<option value="Disputed" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Disputed'?'selected=selected':''; ?>>Disputed</option>
 							<option value="Refunded" <?php if(isset($_REQUEST['pst'])) echo $_REQUEST['pst']=='Refunded'?'selected=selected':''; ?>>Refunded</option>
-						</select></div>
-					<div class="col-md-1"><input  class="form-control datep" type="text" placeholder="<?php _e("From Date","wpdm-premium-packages");?>" name="sdate" value="<?php if(isset($_REQUEST['sdate'])) echo esc_attr($_REQUEST['sdate']); ?>"></div>
-					<div class="col-md-1"><input  class="form-control datep" type="text" placeholder="<?php _e("To Date","wpdm-premium-packages");?>" name="edate" value="<?php if(isset($_REQUEST['edate'])) echo esc_attr($_REQUEST['edate']); ?>"></div>
-					<div class="col-md-2"><input  class="form-control" type="text" placeholder="<?php _e("Order ID","wpdm-premium-packages");?> " name="oid" value="<?php if(isset($_REQUEST['oid'])) echo esc_attr($_REQUEST['oid']); ?>"></div>
-					<div class="col-md-2"><input  class="form-control" type="text" placeholder="<?php _e("Customer ID / Email / Username","wpdm-premium-packages");?> " name="customer" value="<?php if(isset($_REQUEST['customer'])) echo esc_attr($_REQUEST['customer']); ?>"></div>
-					<div class="col-md-2"><button style="margin: 0" type="submit" class="btn btn-secondary btn-block" id="doaction" name="doaction"><?php echo Icons::get('search', 14); ?> <?php _e('Search','wpdm-premium-packages'); ?></button></div>
+						</select>
+					</div>
+					<div class="wpdmpp-ol__field">
+						<label class="wpdmpp-ol__label" for="ol-f-sdate"><?php _e('From','wpdm-premium-packages'); ?></label>
+						<input class="form-control datep" type="text" placeholder="<?php _e("Start date","wpdm-premium-packages");?>" id="ol-f-sdate" name="sdate" value="<?php if(isset($_REQUEST['sdate'])) echo esc_attr($_REQUEST['sdate']); ?>">
+					</div>
+					<div class="wpdmpp-ol__field">
+						<label class="wpdmpp-ol__label" for="ol-f-edate"><?php _e('To','wpdm-premium-packages'); ?></label>
+						<input class="form-control datep" type="text" placeholder="<?php _e("End date","wpdm-premium-packages");?>" id="ol-f-edate" name="edate" value="<?php if(isset($_REQUEST['edate'])) echo esc_attr($_REQUEST['edate']); ?>">
+					</div>
+					<div class="wpdmpp-ol__field">
+						<label class="wpdmpp-ol__label" for="ol-f-oid"><?php _e('Order ID','wpdm-premium-packages'); ?></label>
+						<input class="form-control" type="text" placeholder="<?php _e("e.g. WPDMPP65A4B3C2","wpdm-premium-packages");?>" id="ol-f-oid" name="oid" value="<?php if(isset($_REQUEST['oid'])) echo esc_attr($_REQUEST['oid']); ?>">
+					</div>
+					<div class="wpdmpp-ol__field wpdmpp-ol__field--wide">
+						<label class="wpdmpp-ol__label" for="ol-f-customer"><?php _e('Customer','wpdm-premium-packages'); ?></label>
+						<input class="form-control" type="text" placeholder="<?php _e("ID, email or username","wpdm-premium-packages");?>" id="ol-f-customer" name="customer" value="<?php if(isset($_REQUEST['customer'])) echo esc_attr($_REQUEST['customer']); ?>">
+					</div>
+					<div class="wpdmpp-ol__field wpdmpp-ol__field--action">
+						<button type="submit" class="btn wpdmpp-ol__search-btn" id="doaction" name="doaction"><?php echo Icons::get('search', 14); ?> <?php _e('Search','wpdm-premium-packages'); ?></button>
+					</div>
 				</div>
-
 			</div>
-			<div class="panel-footer">
+			<div class="wpdmpp-ol__resultbar">
+				<span class="ol-count"><?php echo number_format_i18n($t); ?> <?php _e("order(s) found","wpdm-premium-packages");?></span>
 				<?php if(!$has_filter) { // Global completed-sales total only makes sense unfiltered. ?>
-				<span class="pull-right color-green"> <b><?php _e("Total Sales:","wpdm-premium-packages");?> <?php echo wpdmpp_price_format($completed->sales, true, true); ?></b></span>
+				<span class="ol-total"><?php _e("Total Sales:","wpdm-premium-packages");?> <b><?php echo wpdmpp_price_format($completed->sales, true, true); ?></b></span>
 				<?php } ?>
-				<b><?php echo number_format_i18n($t); ?> <?php _e("order(s) found","wpdm-premium-packages");?></b>
 			</div>
 		</div>
 	</form>
@@ -249,116 +502,37 @@ foreach ($renews as $renew){
 		<input type="hidden" name="page" value="orders">
 
 		<?php if(wpdm_query_var('ost') == 'Expiring'){ ?>
-			<div class="panel panel-default">
+			<div class="panel panel-default ol-expiring">
 				<div class="panel-body">
 					<ul>
-						<li><input type="checkbox" checked="checked" disabled="disabled" style="margin: 0"> Update order status to expired</li>
-						<li><input type="checkbox" checked="checked" disabled="disabled" style="margin: 0"> Send email notification to customers</li>
+						<li><?php echo Icons::get('check-circle', 16); ?> <?php _e('Update order status to expired','wpdm-premium-packages'); ?></li>
+						<li><?php echo Icons::get('check-circle', 16); ?> <?php _e('Send email notification to customers','wpdm-premium-packages'); ?></li>
 					</ul>
 				</div>
-				<div class="panel-footer">
-					<a href="#" class="btn btn-primary" id="expire-orders">Execute</a>
+				<div class="wpdmpp-ol__resultbar" style="justify-content:flex-end">
+					<a href="#" class="btn wpdmpp-ol__search-btn" id="expire-orders"><?php _e('Execute','wpdm-premium-packages'); ?></a>
 				</div>
 			</div>
 		<?php } ?>
 
-		<style>
-			.wpdmpp-orders-tablewrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-			/* Mobile card list (Vue-rendered) — hidden on desktop */
-			#wpdmpp-orders-mobile { display: none; }
-			.wpmo-list { display: flex; flex-direction: column; gap: 12px; }
-			.wpmo-card { background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-			.wpmo-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-			.wpmo-card__id { font-size: 15px; font-weight: 700; text-decoration: none; }
-			.wpmo-amount { font-size: 18px; font-weight: 700; color: var(--color-text, #1e293b); margin-bottom: 12px; }
-			.wpmo-via { font-size: 12px; font-weight: 400; color: var(--color-muted, #64748b); }
-			.wpmo-meta { display: flex; flex-direction: column; gap: 9px; padding-top: 10px; border-top: 1px solid var(--color-border, #f1f5f9); }
-			.wpmo-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 13px; line-height: 1.4; }
-			.wpmo-k { color: var(--color-muted, #64748b); font-weight: 600; flex: 0 0 auto; }
-			.wpmo-v { text-align: right; color: var(--color-text, #1e293b); word-break: break-word; min-width: 0; }
-			.wpmo-v a { word-break: break-all; }
-			.wpmo-on { color: var(--color-success, #10b981); font-weight: 600; }
-			.wpmo-off { color: var(--color-muted, #94a3b8); }
-			.wpmo-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; background: rgba(var(--color-primary-rgb, 99,102,241), .12); color: var(--color-primary, #6366f1); white-space: nowrap; }
-			.wpmo-pill--completed { background: rgba(16,185,129,.14); color: var(--color-success, #10b981); }
-			.wpmo-pill--processing, .wpmo-pill--pending { background: rgba(245,158,11,.16); color: #b45309; }
-			.wpmo-pill--cancelled, .wpmo-pill--refunded, .wpmo-pill--failed { background: rgba(239,68,68,.14); color: var(--color-danger, #ef4444); }
-			.wpmo-pill--expired { background: rgba(59,130,246,.14); color: var(--color-info, #3b82f6); }
-			.wpmo-view { display: block; text-align: center; margin-top: 14px; padding: 9px 16px; border-radius: 8px; background: var(--color-primary, #6366f1); color: #fff !important; font-weight: 600; text-decoration: none; }
-			.wpmo-empty { padding: 30px; text-align: center; color: var(--color-muted, #64748b); }
-
-			@media screen and (max-width: 782px) {
-				/* Vue mounted: swap the table for the card list */
-				.wpdmpp-orders-responsive.is-vue-ready .wpdmpp-orders-tablewrap { display: none; }
-				.wpdmpp-orders-responsive.is-vue-ready #wpdmpp-orders-mobile { display: block; }
-
-				/* Fallback when Vue is unavailable: stacked table */
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp thead,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tfoot { display: none; }
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tbody,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th { display: block; width: 100% !important; box-sizing: border-box; }
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr { margin: 0 0 14px; padding: 6px 14px; border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px; background: var(--color-bg-card, #fff); }
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right; padding: 9px 0; border-bottom: 1px solid var(--color-border, #f1f5f9); }
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp tr td:last-child { border-bottom: 0; }
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp td::before,
-				.wpdmpp-orders-responsive:not(.is-vue-ready) .table-wpdmpp th.check-column::before { content: attr(data-label); font-weight: 600; color: var(--color-muted, #64748b); text-align: left; margin-right: auto; }
-			}
-		</style>
 		<div class="wpdmpp-orders-responsive">
 		<div class="panel panel-default wpdmpp-orders-tablewrap">
 			<table cellspacing="0" class="table table-striped table-wpdmpp">
 				<thead>
 				<tr>
-					<th style="width: 40px" class="manage-column column-cb check-column" id="cb" scope="col"><input type="checkbox"></th>
-					<th style="width: 40px" class="manage-column" id="media" scope="col">
-						<span class="ttip" title="<?php _e("Order Status","wpdm-premium-packages");?>"><?php echo Icons::statusBadge('shopping-cart', ''); ?></span>
-					</th>
-					<th style="" class="manage-column" id="media" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
-					<th style="width: 40px" class="manage-column" id="media" scope="col">
-						<span class="ttip" title="<?php _e("Payment Status","wpdm-premium-packages");?>"><?php echo Icons::statusBadge('money-bill', ''); ?></span>
-					</th>
-					<th style="width: 150px" class="manage-column" id="author" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="author" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
-					<th style="width: 200px" class="manage-column column-parent" id="parent" scope="col"><?php _e("Order Date","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Renew Cycle","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="parent" scope="col"><a href="edit.php?post_type=wpdmpro&page=orders&paged=<?php echo wpdm_query_var('paged') ?>&orderby=expire_date&order=<?php echo wpdm_query_var('order') == 'asc'?'desc':'asc';  ?>"><?php _e("Expire Date","wpdm-premium-packages");?> <?php if(wpdm_query_var('order') == 'desc') echo '&#9660;'; if(wpdm_query_var('order') == 'asc') echo '&#9650;';  ?></a></th>
-					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<span class="ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('download', ''); ?></span>
-					</th>
-					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<span class="ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('sync', ''); ?></span>
-					</th>
+					<th style="width: 42px" class="manage-column column-cb check-column" scope="col"><input type="checkbox" aria-label="<?php esc_attr_e('Select all orders','wpdm-premium-packages'); ?>"></th>
+					<th class="manage-column" scope="col"><?php _e("Status","wpdm-premium-packages");?></th>
+					<th class="manage-column ol-col-order" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
+					<th class="manage-column" scope="col"><?php _e("Payment","wpdm-premium-packages");?></th>
+					<th class="manage-column" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
+					<th class="manage-column" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
+					<th class="manage-column column-parent" scope="col"><?php _e("Order Date","wpdm-premium-packages");?></th>
+					<th class="manage-column" scope="col"><a href="edit.php?post_type=wpdmpro&page=orders&paged=<?php echo wpdm_query_var('paged') ?>&orderby=expire_date&order=<?php echo wpdm_query_var('order') == 'asc'?'desc':'asc';  ?>"><?php _e("Expire Date","wpdm-premium-packages");?> <?php if(wpdm_query_var('order') == 'desc') echo '&#9660;'; if(wpdm_query_var('order') == 'asc') echo '&#9650;';  ?></a></th>
+					<th class="manage-column" scope="col"><?php _e("Downloaded","wpdm-premium-packages");?></th>
+					<th class="manage-column" scope="col"><?php _e("Auto-Renew","wpdm-premium-packages");?></th>
 					<?php do_action("wpdmpp_orders_custom_column_th"); ?>
 				</tr>
 				</thead>
-
-				<tfoot>
-				<tr>
-					<th style="" class="manage-column column-cb check-column" id="cb" scope="col"><input type="checkbox"></th>
-					<th style="" class="manage-column" id="media" scope="col" title="<?php _e("Order Status","wpdm-premium-packages");?>">
-						<?php echo Icons::statusBadge('shopping-cart', ''); ?>
-					</th>
-					<th style="" class="manage-column" id="media" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
-					<th style="width: 40px" class="manage-column" id="media" scope="col" title="<?php _e("Payment Status","wpdm-premium-packages");?>">
-						<?php echo Icons::statusBadge('money-bill', ''); ?>
-					</th>
-					<th style="" class="manage-column" id="author" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column " id="author" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Order Date","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Renew Cycle","wpdm-premium-packages");?></th>
-					<th style="" class="manage-column" id="parent" scope="col"><?php _e("Expire Date","wpdm-premium-packages");?></th>
-					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<span class="ttip" title="<?php _e('Item Download Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('download', ''); ?></span>
-					</th>
-					<th style="width: 40px" class="manage-column" id="parent" scope="col">
-						<span class="ttip" title="<?php _e('Auto Renew Status','wpdm-premium-packages'); ?>"><?php echo Icons::statusBadge('sync', ''); ?></span>
-					</th>
-					<?php do_action("wpdmpp_orders_custom_column_th"); ?>
-				</tr>
-				</tfoot>
 
 				<tbody class="list:post" id="the-list">
 				<?php
@@ -421,48 +595,45 @@ foreach ($renews as $renew){
 						'email'          => is_object( $user_info ) ? $user_info->user_email : $billing['order_email'],
 						'order_date'     => wp_date( get_option('date_format') . ' ' . get_option('time_format'), $order->date ),
 						'expire_date'    => wp_date( get_option('date_format') . ' ' . get_option('time_format'), $order->expire_date ),
-						'renew_cycle'    => isset( $renew_cycle[ $order->order_id ] ) ? sprintf( __( "%d time(s)", 'wpdm-premium-packages' ), $renew_cycle[ $order->order_id ] ) : __( 'First Purchase', 'wpdm-premium-packages' ),
-						'downloaded'     => (int) $order->download,
+							'downloaded'     => (int) $order->download,
 						'auto_renew'     => (int) $order->auto_renew,
 					);
 
 					?>
 					<tr class="<?php echo wpdm_query_var('focus') === $order->order_id ? 'row-focus' : '' ?>">
-						<th class="check-column" scope="row" data-label="<?php esc_attr_e('Select','wpdm-premium-packages'); ?>"><input type="checkbox" class="cboid" value="<?php echo $order->order_id; ?>" name="id[]"></th>
+						<th class="check-column" scope="row" data-label="<?php esc_attr_e('Select','wpdm-premium-packages'); ?>"><input type="checkbox" class="cboid" value="<?php echo $order->order_id; ?>" name="id[]" aria-label="<?php echo esc_attr( sprintf( __('Select order %s','wpdm-premium-packages'), $order->order_id ) ); ?>"></th>
 						<td class="" data-label="<?php esc_attr_e('Status','wpdm-premium-packages'); ?>">
-						    <?php echo Icons::statusBadge($osi[$order->order_status], 'oa-' . $order->order_status . ' ttip', 14); ?>
+							<span class="ol-pill ol-pill--<?php echo esc_attr($order->order_status); ?>"><?php echo Icons::get($osi[$order->order_status] ?? 'info-circle', 13); ?> <?php echo esc_html($order->order_status); ?></span>
 						</td>
-						<td class="" data-label="<?php esc_attr_e('Order','wpdm-premium-packages'); ?>">
-							<strong>
-								<a title="<?php echo __( "View Order Details", WPDMPP_TEXT_DOMAIN ) ?>" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo $order->order_id; ?>"><?php echo $order->order_id; ?></a>
-							</strong><br/>
-							<small class="text-muted">
-								<span class="ttip" style="color: var(--color-info);" title="<?php echo $product_names; ?>"><?php echo Icons::get('list', 14); ?></span> <?php echo $items; ?> <?php $items > 1 ? _e("items","wpdm-premium-packages"):_e("item","wpdm-premium-packages");?>
-								<?php if($order->trans_id !== '') { ?><span class="ttip" title="<?php echo __( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>"><span style="color: var(--color-primary);margin-left: 5px"><?php echo Icons::get('bullseye', 14); ?></span> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
-							</small>
+						<td class="ol-col-order" data-label="<?php esc_attr_e('Order','wpdm-premium-packages'); ?>">
+							<a class="ol-order-id" title="<?php echo esc_attr($order->order_id); ?> — <?php echo esc_attr__( "View Order Details", WPDMPP_TEXT_DOMAIN ) ?>" href="edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=<?php echo $order->order_id; ?>"><?php echo $order->order_id; ?></a>
+							<div class="ol-sub">
+								<span class="ol-sub__items"><span class="ttip" title="<?php echo esc_attr($product_names); ?>"><?php echo Icons::get('list', 13); ?></span> <?php echo (int)$items; ?> <?php $items > 1 ? _e("items","wpdm-premium-packages"):_e("item","wpdm-premium-packages");?></span>
+								<?php if($order->trans_id !== '') { ?><span class="ol-sub__txn ttip" title="<?php echo esc_attr__( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>: <?php echo esc_attr($order->trans_id); ?>"><?php echo Icons::get('bullseye', 13); ?> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
+							</div>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Payment','wpdm-premium-packages'); ?>">
-						    <?php echo Icons::statusBadge($osi[$order->payment_status], 'oa-' . $order->payment_status . ' ttip', 14); ?>
+							<span class="ol-pill ol-pill--<?php echo esc_attr($order->payment_status); ?>"><?php echo Icons::get($osi[$order->payment_status] ?? 'info-circle', 13); ?> <?php echo esc_html($order->payment_status); ?></span>
 						</td>
-						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>"><strong><?php echo wpdmpp_price_format($order->total,true, true); ?></strong><br/>
-							<small class="note"><?php _e('via','wpdm-premium-packages'); echo " ".str_replace("WPDM_", "", $order->payment_method); ?></small>
+						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
+							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span>
+							<span class="ol-via"><?php _e('via','wpdm-premium-packages'); echo " ".esc_html(str_replace("WPDM_", "", $order->payment_method)); ?></span>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Customer','wpdm-premium-packages'); ?>">
 							<?php if(is_object($user_info)){ ?>
-								<b><a href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo $user_info->ID; ?>"><?php echo $user_info->display_name; ?></a></b>
-								<a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $user_info->ID; ?>&focus=<?php echo $order->order_id ?>"><?php echo Icons::get('search', 14); ?></a><br/>
-								<a href="mailto:<?php echo $user_info->user_email; ?>"><?php echo $user_info->user_email; ?></a>
+								<a class="ol-cust-name" href="edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo $user_info->ID; ?>"><?php echo $user_info->display_name; ?></a>
+								<a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $user_info->ID; ?>&focus=<?php echo $order->order_id ?>"><?php echo Icons::get('search', 13); ?></a><br/>
+								<a class="ol-cust-email" href="mailto:<?php echo $user_info->user_email; ?>"><?php echo $user_info->user_email; ?></a>
 							<?php } else { ?>
-								<b><?php echo $billing['first_name'].' '.$billing['last_name']; ?></b>
-								<a class="text-filter" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $billing['order_email']; ?>"><?php echo Icons::get('search', 14); ?></a><br/>
-								<a href="mailto:<?php echo $billing['order_email']; ?>"><?php echo $billing['order_email']; ?></a>
+								<span class="ol-cust-name"><?php echo $billing['first_name'].' '.$billing['last_name']; ?></span>
+								<a class="text-filter" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo $billing['order_email']; ?>"><?php echo Icons::get('search', 13); ?></a><br/>
+								<a class="ol-cust-email" href="mailto:<?php echo $billing['order_email']; ?>"><?php echo $billing['order_email']; ?></a>
 							<?php }?>
 						</td>
-						<td class="" data-label="<?php esc_attr_e('Order Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->date); ?></td>
-						<td class="" data-label="<?php esc_attr_e('Renew Cycle','wpdm-premium-packages'); ?>"><?php echo isset($renew_cycle[$order->order_id])?sprintf(__("%d time(s)", 'wpdm-premium-packages'), $renew_cycle[$order->order_id]):__('First Purchase', 'wpdm-premium-packages'); ?></td>
-						<td class="" data-label="<?php esc_attr_e('Expire Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
+						<td class="ol-date" data-label="<?php esc_attr_e('Order Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->date); ?></td>
+							<td class="ol-date" data-label="<?php esc_attr_e('Expire Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
 						<td class="" data-label="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>">
-							<?php echo Icons::statusBadge($order->download==0?'toggle-off':'toggle-on', 'download-'.($order->download==0?'off':'on').' ttip', 14); ?>
+							<span class="ol-ind <?php echo $order->download==0?'ol-ind--off':'ol-ind--on'; ?>"><?php echo Icons::get($order->download==0?'close':'check', 15); ?></span>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Auto Renew','wpdm-premium-packages'); ?>">
 							<a href="#" class="auto-renew-order" data-order="<?php echo $order->order_id; ?>">
@@ -470,6 +641,17 @@ foreach ($renews as $renew){
 							</a>
 						</td>
 						<?php do_action("wpdmpp_orders_custom_column_td", $order); ?>
+					</tr>
+				<?php } ?>
+				<?php if(empty($orders)){ ?>
+					<tr class="ol-empty">
+						<td colspan="20">
+							<div class="ol-empty__inner">
+								<div class="ol-empty__icon"><?php echo Icons::get('shopping-cart', 24); ?></div>
+								<div class="ol-empty__title"><?php _e('No orders found','wpdm-premium-packages'); ?></div>
+								<div class="ol-empty__hint"><?php _e('No orders match the current filters. Try clearing the search or adjusting the date range.','wpdm-premium-packages'); ?></div>
+							</div>
+						</td>
 					</tr>
 				<?php } ?>
 				</tbody>
@@ -486,7 +668,6 @@ foreach ($renews as $renew){
 					'items'      => __( 'Items', 'wpdm-premium-packages' ),
 					'order_date' => __( 'Order Date', 'wpdm-premium-packages' ),
 					'expire'     => __( 'Expire Date', 'wpdm-premium-packages' ),
-					'renew'      => __( 'Renew Cycle', 'wpdm-premium-packages' ),
 					'auto_renew' => __( 'Auto Renew', 'wpdm-premium-packages' ),
 					'downloaded' => __( 'Downloaded', 'wpdm-premium-packages' ),
 					'via'        => __( 'via', 'wpdm-premium-packages' ),
@@ -521,7 +702,6 @@ foreach ($renews as $renew){
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.items }}</span><span class="wpmo-v">{{ o.items }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.order_date }}</span><span class="wpmo-v">{{ o.order_date }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.expire }}</span><span class="wpmo-v">{{ o.expire_date }}</span></div>' +
-						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.renew }}</span><span class="wpmo-v">{{ o.renew_cycle }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.auto_renew }}</span><span class="wpmo-v" :class="o.auto_renew ? \'wpmo-on\' : \'wpmo-off\'">{{ o.auto_renew ? L.yes : L.no }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.downloaded }}</span><span class="wpmo-v" :class="o.downloaded ? \'wpmo-on\' : \'wpmo-off\'">{{ o.downloaded ? L.yes : L.no }}</span></div>' +
 						'    </div>' +
@@ -565,11 +745,6 @@ foreach ($renews as $renew){
 					echo $page_links_text; ?>
 				</div>
 			<?php } ?>
-
-			<div class="alignleft actions" style="height: 35px;"></div>
-
-
-			<br class="clear">
 		</div>
 
 	</form>
