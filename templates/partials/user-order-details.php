@@ -498,8 +498,14 @@ do_action('wpdmpp_order_details_after_subscription', $order);
             <textarea required id="order-note" name="note" placeholder="<?php esc_attr_e('Write a note...', 'wpdm-premium-packages'); ?>"></textarea>
 
             <div class="wpdmpp-od__note-upload" id="wpdmpp-note-upload-ui">
+                <?php
+                // "*" (alone or in the list) means all files allowed → no accept filter.
+                $wpdm_note_allowed_types = (string) get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt');
+                $wpdm_note_allow_all = trim($wpdm_note_allowed_types) === '*'
+                    || in_array('*', array_map('trim', explode(',', $wpdm_note_allowed_types)), true);
+                ?>
                 <input type="file" id="wpdmpp-note-file-input" style="display:none"
-                       accept="<?php echo esc_attr('.' . str_replace(',', ',.', get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))); ?>" />
+                       accept="<?php echo $wpdm_note_allow_all ? '' : esc_attr('.' . str_replace(',', ',.', $wpdm_note_allowed_types)); ?>" />
                 <label for="wpdmpp-note-file-input" id="wpdmpp-note-browse-btn" class="wpdmpp-btn wpdmpp-btn--sm" style="cursor:pointer;margin:0">
                     <?php echo \WPDMPP\UI\Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager"); ?>
                 </label>

@@ -1,6 +1,12 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 use WPDMPP\UI\Icons;
+
+// Allowed attachment types. "*" (alone or in the list) means all files allowed,
+// so the file picker carries no accept filter and the client-side check is skipped.
+$wpdm_note_allowed_types = (string) get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt');
+$wpdm_note_allow_all = trim($wpdm_note_allowed_types) === '*'
+    || in_array('*', array_map('trim', explode(',', $wpdm_note_allowed_types)), true);
 ?>
 <div id="all-notes">
 <?php
@@ -48,7 +54,7 @@ if(isset($order_notes['messages'])){
             <div id="wpdm-drag-drop-area">
 
                 <label for="wpdm-browse-input" id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px;cursor:pointer;margin-bottom:0" class="btn btn-xs btn-info"><?php echo Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager");  ?></label>
-                <input type="file" id="wpdm-browse-input" accept="<?php echo esc_attr('.' . str_replace(',', ',.', get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt'))); ?>" style="display:none" multiple />
+                <input type="file" id="wpdm-browse-input" accept="<?php echo $wpdm_note_allow_all ? '' : esc_attr('.' . str_replace(',', ',.', $wpdm_note_allowed_types)); ?>" style="display:none" multiple />
                 <div class="progress" id="wmprogressbar" style="width: 111px;height: 20px !important;border-radius: 2px !important;margin: 0;position: relative;background: #0d406799;display: none;box-shadow: none">
                     <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%;line-height: 20px;background-color: #007bff"></div>
                     <div class="fetfont" style="font-size:8px;position: absolute;line-height: 20px;height: 20px;width: 100%;z-index: 999;text-align: center;color: #ffffff;letter-spacing: 1px">UPLOADING... <span id="wmloaded">0</span>%</div>
@@ -59,7 +65,7 @@ if(isset($order_notes['messages'])){
                         var uploadCfg = {
                             url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
                             nonce: '<?php echo wp_create_nonce(NONCE_KEY); ?>',
-                            allowed: '<?php echo esc_js(get_option('__wpdm_allowed_file_types', 'png,pdf,jpg,txt')); ?>'.split(',').map(function (e) { return e.trim().toLowerCase(); }),
+                            allowed: <?php echo $wpdm_note_allow_all ? '[]' : wp_json_encode(array_values(array_map(static function ($e) { return strtolower(trim($e)); }, explode(',', $wpdm_note_allowed_types)))); ?>,
                             maxBytes: <?php echo (int) wp_max_upload_size(); ?>
                         };
 
@@ -69,6 +75,10 @@ if(isset($order_notes['messages'])){
                         var $progressFill = $('#wmprogress');
                         var $progressText = $('#wmloaded');
                         var $fileList = $('#filelist');
+                        // Pre-rendered SVG icon kept in a JS var so its double-quoted
+                        // attributes don't terminate the surrounding JS string literal
+                        // (which would be a parse error that breaks this whole script).
+                        var _wpdmppCloseIcon = <?php echo wp_json_encode( Icons::get('close', 12) ); ?>;
 
                         function formatSize(bytes) {
                             if (!bytes) return '0 B';
@@ -101,6 +111,9 @@ if(isset($order_notes['messages'])){
                                 return;
                             }
 
+                            // Use the same uploader as the front-end (customer) order-note
+                            // attachment: action wpdm_frontend_file_upload with the
+                            // attach_file field, so both paths behave identically.
                             var form = new FormData();
                             form.append('action', 'wpdm_frontend_file_upload');
                             form.append('_ajax_nonce', uploadCfg.nonce);
@@ -143,7 +156,7 @@ if(isset($order_notes['messages'])){
                                         return;
                                     }
                                     var id = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-                                    var html = "<span id='" + id + "' class='atcf'><a href='#' rel='#" + id + "' class='del-file text-danger'><?php echo Icons::get('close', 12); ?></a> &nbsp; <input type='hidden' name='file[]' value='" + filename.replace(/'/g, '&#39;') + "' />" + filename + "</span>";
+                                    var html = "<span id='" + id + "' class='atcf'><a href='#' rel='#" + id + "' class='del-file text-danger'>" + _wpdmppCloseIcon + "</a> &nbsp; <input type='hidden' name='file[]' value='" + filename.replace(/'/g, '&#39;') + "' />" + filename + "</span>";
                                     $fileList.prepend(html);
                                 },
                                 error: function () {
@@ -157,6 +170,7 @@ if(isset($order_notes['messages'])){
                         }
 
                         $browseInput.on('change', function () {
+
                             var files = this.files;
                             if (!files || !files.length) return;
                             for (var i = 0; i < files.length; i++) uploadFile(files[i]);
