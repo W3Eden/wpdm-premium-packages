@@ -167,35 +167,46 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol *{box-sizing:border-box;}
 .wpdmpp-ol a{color:var(--ol-primary);text-decoration:none;}
 .wpdmpp-ol a:hover{text-decoration:underline;}
+/* The jQuery UI datepicker is appended to <body> and gets a z-index computed from
+   the input's stacking context (near 0 here), so it renders behind the table. Force
+   it above the list. !important beats the inline z-index jQuery UI sets on the widget. */
+.ui-datepicker.ui-widget{z-index:9999 !important;}
 
 /* --- KPI strip ----------------------------------------------------------- */
 .wpdmpp-ol__kpis{
 	display:grid;
-	grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-	gap:12px;
-	margin:0 0 18px;
+	grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+	gap:14px;
+	margin:0 0 20px;
 }
 .wpdmpp-ol__kpi{
-	position:relative;
 	background:var(--ol-surface);
 	border:1px solid var(--ol-border);
-	border-radius:var(--ol-radius);
-	padding:16px 18px 15px;
-	box-shadow:var(--ol-shadow-sm);
-	overflow:hidden;
-	transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease;
+	border-radius:16px;
+	padding:18px 18px 16px;
+	box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
-.wpdmpp-ol__kpi:hover{box-shadow:var(--ol-shadow);transform:translateY(-1px);}
-.wpdmpp-ol__kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--ol-faint);opacity:.85;}
-.wpdmpp-ol__kpi--success::before{background:#16a34a;}
-.wpdmpp-ol__kpi--info::before{background:#2563eb;}
-.wpdmpp-ol__kpi--violet::before{background:#7c3aed;}
-.wpdmpp-ol__kpi--danger::before{background:#dc2626;}
-.wpdmpp-ol__kpi--amber::before{background:#d97706;}
-.wpdmpp-ol__kpi-label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ol-muted);}
-.wpdmpp-ol__kpi-value{display:block;margin:7px 0 2px;font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--ol-text);font-variant-numeric:tabular-nums;}
-.wpdmpp-ol__kpi-meta{display:block;font-size:12.5px;color:var(--ol-faint);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__kpi-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.wpdmpp-ol__kpi-icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:11px;flex:0 0 auto;background:#f1f5f9;color:var(--ol-faint);}
+.wpdmpp-ol__kpi-icon svg{width:19px;height:19px;}
+.wpdmpp-ol__kpi-label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ol-muted);}
+.wpdmpp-ol__kpi-value{display:block;font-size:25px;line-height:1.1;font-weight:700;letter-spacing:-.025em;color:var(--ol-text);font-variant-numeric:tabular-nums;}
+.wpdmpp-ol__kpi-meta{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:var(--ol-faint);font-variant-numeric:tabular-nums;}
 .wpdmpp-ol__kpi-meta b{color:var(--ol-muted);font-weight:600;}
+.wpdmpp-ol__kpi-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--ol-faint);}
+/* per-metric tones: icon tile + status dot */
+.wpdmpp-ol__kpi--success .wpdmpp-ol__kpi-icon{background:#ecfdf5;color:#059669;}
+.wpdmpp-ol__kpi--success .wpdmpp-ol__kpi-dot{background:#10b981;}
+.wpdmpp-ol__kpi--indigo .wpdmpp-ol__kpi-icon{background:#eef2ff;color:#4f46e5;}
+.wpdmpp-ol__kpi--indigo .wpdmpp-ol__kpi-dot{background:#6366f1;}
+.wpdmpp-ol__kpi--sky .wpdmpp-ol__kpi-icon{background:#e0f2fe;color:#0284c7;}
+.wpdmpp-ol__kpi--sky .wpdmpp-ol__kpi-dot{background:#0ea5e9;}
+.wpdmpp-ol__kpi--teal .wpdmpp-ol__kpi-icon{background:#f0fdfa;color:#0d9488;}
+.wpdmpp-ol__kpi--teal .wpdmpp-ol__kpi-dot{background:#14b8a6;}
+.wpdmpp-ol__kpi--rose .wpdmpp-ol__kpi-icon{background:#fff1f2;color:#e11d48;}
+.wpdmpp-ol__kpi--rose .wpdmpp-ol__kpi-dot{background:#f43f5e;}
+.wpdmpp-ol__kpi--violet .wpdmpp-ol__kpi-icon{background:#f5f3ff;color:#7c3aed;}
+.wpdmpp-ol__kpi--violet .wpdmpp-ol__kpi-dot{background:#8b5cf6;}
 
 /* --- Surfaces ------------------------------------------------------------ */
 .wpdmpp-ol .panel.panel-default{
@@ -402,34 +413,34 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 <?php if(!$has_filter) { ?>
 	<div class="wpdmpp-ol__kpis">
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--success">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Completed", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('check-circle', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Completed", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($completed->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$completed->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$completed->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
-		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed", WPDMPP_TEXT_DOMAIN ); ?></span>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--indigo">
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('sync', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($allrenews->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$allrenews->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$allrenews->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
 		</div>
-		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "New Today", WPDMPP_TEXT_DOMAIN ); ?></span>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--sky">
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('plus-circle', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "New Today", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($newtoday->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$newtoday->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$newtoday->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
-		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--info">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed Today", WPDMPP_TEXT_DOMAIN ); ?></span>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--teal">
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('calendar', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed Today", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format(@$renewtoday->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)@$renewtoday->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)@$renewtoday->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
 		</div>
-		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--danger">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Refunded", WPDMPP_TEXT_DOMAIN ); ?></span>
+		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--rose">
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('redo', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Refunded", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($refunded->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$refunded->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$refunded->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--violet">
-			<span class="wpdmpp-ol__kpi-label"><?php echo __( "Expired", WPDMPP_TEXT_DOMAIN ); ?></span>
+			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('clock', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Expired", WPDMPP_TEXT_DOMAIN ); ?></span></div>
 			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($expired->sales, true, true); ?></span>
-			<span class="wpdmpp-ol__kpi-meta"><b><?php echo (int)$expired->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
+			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$expired->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 	</div>
 <?php } ?>
