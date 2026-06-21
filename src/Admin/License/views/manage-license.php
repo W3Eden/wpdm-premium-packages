@@ -10,8 +10,8 @@ global $wpdb;
     ];
 
     $actions = [
-        [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => \WPDMPP\UI\Icons::get('server', 16), "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
-        [ "type" => "button",  "class" => "secondary btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "style" => "display:none"]],
+        [ "type" => "button",  "class" => " btn-sm wpdm-facebook", "name" => \WPDMPP\UI\Icons::get('server', 10), "attrs" => ["id" => "server", "data-toggle" => "modal", "data-target" => "#myModal"]],
+        [ "type" => "button",  "class" => "secondary btn-sm", "name" => esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "style" => "display:none"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus, $actions);
@@ -185,9 +185,48 @@ global $wpdb;
             e.preventDefault();
             $('#src-license').slideToggle();
         });
+        var wpdmppLicDeleteNonce = '<?php echo wp_create_nonce('wpdmpp_delete_licenses'); ?>';
+
+        // In-page toast (WPDM.notify renders the styled toast directly).
+        function wpdmppLicToast(message, type) {
+            type = type || 'success';
+            var heading = (type === 'error')
+                ? '<?php echo esc_js(__('Error', 'wpdm-premium-packages')); ?>'
+                : '<?php echo esc_js(__('Done', 'wpdm-premium-packages')); ?>';
+            WPDM.notify('<strong>' + heading + '</strong><br/>' + message, type, 'top-right');
+        }
+
+        // Delete Selected — async, so the page never reloads.
         $('#apply').on('click', function (e) {
             e.preventDefault();
-            $('#pp-license-form').submit();
+            var ids = $('#pp-license-form input[name="id[]"]:checked').map(function () { return this.value; }).get();
+            if (ids.length === 0) {
+                wpdmppLicToast('<?php echo esc_js(__('Please select at least one license to delete.', 'wpdm-premium-packages')); ?>', 'warning');
+                return false;
+            }
+            if (!confirm('<?php echo esc_js(__('Are you sure you want to delete the selected license(s)?', 'wpdm-premium-packages')); ?>')) {
+                return false;
+            }
+            WPDM.blockUI('#pp-license-form');
+            $.post(ajaxurl, {action: 'wpdmpp_delete_licenses', _wpnonce: wpdmppLicDeleteNonce, ids: ids}, function (res) {
+                WPDM.unblockUI('#pp-license-form');
+                if (res && res.success) {
+                    $.each(res.deleted || [], function (i, id) {
+                        $('#pp-license-form input[name="id[]"][value="' + id + '"]').closest('tr').fadeOut(250, function () { $(this).remove(); });
+                    });
+                    $('#apply').hide();
+                    $('#pp-license-form th.column-cb input[type="checkbox"]').prop('checked', false);
+                    // Keep the "N license(s) found" count in sync.
+                    var $cnt = $('.wpdmpp-license-count'), ctext = $cnt.text(), match = ctext.match(/\d[\d,]*/);
+                    if (match) {
+                        var n = parseInt(match[0].replace(/,/g, ''), 10) - res.deleted.length;
+                        $cnt.text(ctext.replace(/\d[\d,]*/, n < 0 ? 0 : n));
+                    }
+                    wpdmppLicToast(res.message, 'success');
+                } else {
+                    wpdmppLicToast((res && res.message) ? res.message : '<?php echo esc_js(__('Could not delete the selected licenses.', 'wpdm-premium-packages')); ?>', 'error');
+                }
+            }, 'json');
         });
 
         // "Delete Selected" stays hidden until at least one license is ticked.

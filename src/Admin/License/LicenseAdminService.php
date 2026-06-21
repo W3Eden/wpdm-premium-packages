@@ -65,6 +65,45 @@ class LicenseAdminService
         $this->registered = true;
 
         add_action('admin_init', [$this, 'handleAddLicense']);
+        add_action('wp_ajax_wpdmpp_delete_licenses', [$this, 'ajaxDeleteLicenses']);
+    }
+
+    /**
+     * AJAX: delete the selected licenses.
+     *
+     * Replaces the old form GET that verified a nonce the form never sent
+     * (the form posts __suc/NONCE_KEY, the handler expected _wpnonce/
+     * wpdmpp_delete_licenses), so deletion silently did nothing.
+     *
+     * @return void
+     */
+    public function ajaxDeleteLicenses(): void
+    {
+        if (!current_user_can('manage_options')) {
+            wp_send_json(['success' => false, 'message' => __('You are not allowed to do this.', 'wpdm-premium-packages')]);
+        }
+        if (!wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_delete_licenses')) {
+            wp_send_json(['success' => false, 'message' => __('Security check failed. Refresh the page and try again.', 'wpdm-premium-packages')]);
+        }
+
+        $ids = isset($_REQUEST['ids']) ? (array) $_REQUEST['ids'] : [];
+        $ids = array_values(array_filter(array_map('absint', $ids)));
+        if (empty($ids)) {
+            wp_send_json(['success' => false, 'message' => __('No licenses selected.', 'wpdm-premium-packages')]);
+        }
+
+        global $wpdb;
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_licenses WHERE id IN ($placeholders)", $ids));
+
+        wp_send_json([
+            'success' => true,
+            'deleted' => $ids,
+            'message' => sprintf(
+                _n('%d license deleted.', '%d licenses deleted.', count($ids), 'wpdm-premium-packages'),
+                count($ids)
+            ),
+        ]);
     }
 
     /**
@@ -218,17 +257,8 @@ class LicenseAdminService
      */
     private function renderLicenseList(\wpdb $wpdb, int $s, int $l, int $p): void
     {
-        // Handle bulk delete
-        if (isset($_GET['task']) && $_GET['task'] == 'delete_selected' && wp_verify_nonce(wpdm_query_var('_wpnonce'), 'wpdmpp_delete_licenses')) {
-            if (current_user_can('manage_options') && wpdm_query_var('id')) {
-                $ids = wpdm_query_var('id');
-                if (is_array($ids)) {
-                    $ids = array_map('absint', $ids);
-                    $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-                    $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ahm_licenses WHERE id IN ($placeholders)", $ids));
-                }
-            }
-        }
+        // Bulk delete is handled asynchronously via the wpdmpp_delete_licenses
+        // AJAX action (see ajaxDeleteLicenses()).
 
         // Build WHERE clauses with prepared statements
         $where_clauses = array('1=1');
