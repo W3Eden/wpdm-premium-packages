@@ -56,7 +56,7 @@ if (!empty($where_values)) {
     ];
 
     $actions = [
-        [ "type" => "button",  "class" => "danger btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply"]],
+        [ "type" => "button",  "class" => "danger btn-sm", "name" => \WPDMPP\UI\Icons::get('trash', 16) . ' '.esc_attr__( 'Delete Selected', WPDMPP_TEXT_DOMAIN ) , "attrs" => ["id" => "apply", "style" => "display:none"]],
     ];
 
     WPDM()->admin->pageHeader(esc_attr__( "Coupon Codes", "wpdm-premium-packages" ), 'ticket-alt fas color-purple', $menus, $actions);
@@ -188,12 +188,19 @@ if (!empty($where_values)) {
             //if(!confirm('Are you sure?')) return false;
 
         });
+        // "Delete Selected" stays hidden until at least one coupon is ticked.
+        function wpdmppToggleCouponDeleteBtn() {
+            $('#apply').toggle($('.allc:checked').length > 0);
+        }
+
         $('#allc').on('change', function () {
             $('.allc').prop('checked', $(this).prop('checked'));
+            wpdmppToggleCouponDeleteBtn();
         });
         $(document).on('change', '.allc', function () {
             var $all = $('.allc');
             $('#allc').prop('checked', $all.length > 0 && $all.length === $all.filter(':checked').length);
+            wpdmppToggleCouponDeleteBtn();
         });
         $('#delsel, #apply').on('click', function (e) {
             e.preventDefault();
@@ -202,6 +209,8 @@ if (!empty($where_values)) {
                 if($(this).is(":checked")) delete_cc($(this).val());
 
             });
+            $('#allc').prop('checked', false);
+            $('#apply').hide();
         });
 
         function delete_cc(id) {
