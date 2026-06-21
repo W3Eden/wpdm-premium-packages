@@ -295,6 +295,13 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol .ol-sub__txn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .wpdmpp-ol .ol-total-amt{font-weight:700;font-size:14px;color:var(--ol-text);white-space:nowrap;}
 .wpdmpp-ol .ol-via{display:block;font-size:11.5px;color:var(--ol-faint);margin-top:2px;text-transform:capitalize;}
+/* compact payment-status indicator beside the total (replaces the Payment column) */
+.wpdmpp-ol .ol-pay-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:7px;vertical-align:middle;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.16);cursor:default;}
+.wpdmpp-ol .ol-pay-dot--Completed,.wpdmpp-ol .ol-pay-dot--Bonus{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16);}
+.wpdmpp-ol .ol-pay-dot--Pending,.wpdmpp-ol .ol-pay-dot--Processing{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18);}
+.wpdmpp-ol .ol-pay-dot--Cancelled,.wpdmpp-ol .ol-pay-dot--Refunded,.wpdmpp-ol .ol-pay-dot--Disputed{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.16);}
+.wpdmpp-ol .ol-pay-dot--Expired{background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.16);}
+.wpdmpp-ol .ol-pay-dot--Gifted{background:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16);}
 .wpdmpp-ol .ol-cust-name{font-weight:600;}
 .wpdmpp-ol .ol-cust-email{font-size:12.5px;color:var(--ol-muted);}
 .wpdmpp-ol .text-filter{color:var(--ol-faint);display:inline-flex;vertical-align:middle;}
@@ -622,7 +629,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 							</div>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
-							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span>
+							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span><span class="ol-pay-dot ol-pay-dot--<?php echo esc_attr($order->payment_status); ?> ttip" title="<?php echo esc_attr( sprintf( __('Payment: %s','wpdm-premium-packages'), $order->payment_status ) ); ?>"></span>
 							<span class="ol-via"><?php _e('via','wpdm-premium-packages'); echo " ".esc_html(str_replace("WPDM_", "", $order->payment_method)); ?></span>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Customer','wpdm-premium-packages'); ?>">
