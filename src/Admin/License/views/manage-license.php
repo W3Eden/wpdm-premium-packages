@@ -164,7 +164,7 @@ global $wpdb;
                         <tr><th>Parameter Name</th><th>Parameter Value</th></tr>
                         <tr><td>wpdmLicense</td><td>validate</td></tr>
                         <tr><td>licenseKey</td><td>[license-key]</td></tr>
-                        <tr><td>doamin</td><td>[domain_name_or_ip]</td></tr>
+                        <tr><td>domain</td><td>[domain_name_or_ip]</td></tr>
                         <tr><td>productId</td><td>[product_code]</td></tr>
                     </table>
                     </div>
@@ -254,14 +254,17 @@ global $wpdb;
         $('body').on('click', '.unlock-license', function (e) {
             e.preventDefault();
             var $this = $(this);
-            $this.html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Wait...', 'wpdm-premium-packages'); ?>');
             var lid = $(this).data('lid');
-            $.post(ajaxurl, {action: 'wpdm_unlock_license', __suc: '<?php echo wp_create_nonce( NONCE_KEY ); ?>', unlock_license: $(this).data('lid')}, function (res) {
-                if(res === 'ok'){
+            $this.html('<?php echo \WPDMPP\UI\Icons::spinner(16); ?> <?php _e('Wait...', 'wpdm-premium-packages'); ?>');
+            $.post(ajaxurl, {action: 'wpdm_unlock_license', __suc: '<?php echo wp_create_nonce( NONCE_KEY ); ?>', unlock_license: lid}, function (res) {
+                if (res === 'ok') {
                     $this.html('<?php echo \WPDMPP\UI\Icons::get('check-square', 16); ?> <?php _e('Unlocked', 'wpdm-premium-packages'); ?>');
-                    $('#dcnt-'+lid).html("0");
+                    $('#dcnt-' + lid).html("0");
+                } else {
+                    $this.html('<?php echo \WPDMPP\UI\Icons::get('unlock', 16); ?> <?php _e('Unlock', 'wpdm-premium-packages'); ?>');
+                    wpdmppLicToast('<?php echo esc_js(__('Could not unlock the license.', 'wpdm-premium-packages')); ?>', 'error');
                 }
-            })
+            });
         });
 
         $('#search-license-form').submit(function (e) {

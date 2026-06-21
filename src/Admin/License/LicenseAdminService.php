@@ -66,6 +66,31 @@ class LicenseAdminService
 
         add_action('admin_init', [$this, 'handleAddLicense']);
         add_action('wp_ajax_wpdmpp_delete_licenses', [$this, 'ajaxDeleteLicenses']);
+        add_action('wp_ajax_wpdm_unlock_license', [$this, 'ajaxUnlockLicense']);
+    }
+
+    /**
+     * AJAX: unlock a license (clear all of its registered domains).
+     *
+     * The view posts this action but no handler was registered (lost in the
+     * admin-service migration), so the click did nothing. Echoes 'ok' on
+     * success to match the view's `res === 'ok'` check.
+     *
+     * @return void
+     */
+    public function ajaxUnlockLicense(): void
+    {
+        if (!current_user_can('manage_options') || !wp_verify_nonce(wpdm_query_var('__suc'), NONCE_KEY)) {
+            wp_die('error');
+        }
+
+        $lid = absint(wpdm_query_var('unlock_license'));
+        if (!$lid) {
+            wp_die('error');
+        }
+
+        $result = LicenseService::getInstance()->clearDomains($lid);
+        wp_die(!empty($result['success']) ? 'ok' : 'error');
     }
 
     /**
