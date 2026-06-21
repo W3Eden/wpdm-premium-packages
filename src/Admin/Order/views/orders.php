@@ -100,6 +100,10 @@ use WPDMPP\UI\Icons;
                         }, "", "edit.php?" + params);
                         WPDM.unblockUI('#orders-form');
                         $('.ttip').tooltip();
+                        // The swap replaced the .datep inputs with fresh DOM nodes, so
+                        // re-bind the datepicker (the page-load init only applied to the
+                        // originals — without this, From/To stop opening after a search).
+                        $('.datep').datetimepicker({dateFormat: "yy-mm-dd", timeFormat: "HH:mm"});
                         // Rows re-render unchecked; the button sits outside #orders-form
                         // so reset it to disabled to match the cleared selection.
                         wpdmppToggleDeleteBtn();
