@@ -534,7 +534,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 					<th style="width: 42px" class="manage-column column-cb check-column" scope="col"><input type="checkbox" aria-label="<?php esc_attr_e('Select all orders','wpdm-premium-packages'); ?>"></th>
 					<th class="manage-column" scope="col"><?php _e("Status","wpdm-premium-packages");?></th>
 					<th class="manage-column ol-col-order" scope="col"><?php _e("Order","wpdm-premium-packages");?></th>
-					<th class="manage-column" scope="col"><?php _e("Payment","wpdm-premium-packages");?></th>
 					<th class="manage-column" scope="col"><?php _e("Total","wpdm-premium-packages");?></th>
 					<th class="manage-column" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
 					<th class="manage-column column-parent" scope="col"><?php _e("Order Date","wpdm-premium-packages");?></th>
@@ -597,7 +596,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 						'id'             => $order->order_id,
 						'view_url'       => admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . rawurlencode( $order->order_id ) ),
 						'order_status'   => $order->order_status,
-						'payment_status' => $order->payment_status,
 						'total'          => wpdmpp_price_format( $order->total, true, true ),
 						'payment_method' => str_replace( 'WPDM_', '', $order->payment_method ),
 						'items'          => (int) $items,
@@ -622,9 +620,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 								<span class="ol-sub__items"><span class="ttip" title="<?php echo esc_attr($product_names); ?>"><?php echo Icons::get('list', 13); ?></span> <?php echo (int)$items; ?> <?php $items > 1 ? _e("items","wpdm-premium-packages"):_e("item","wpdm-premium-packages");?></span>
 								<?php if($order->trans_id !== '') { ?><span class="ol-sub__txn ttip" title="<?php echo esc_attr__( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>: <?php echo esc_attr($order->trans_id); ?>"><?php echo Icons::get('bullseye', 13); ?> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
 							</div>
-						</td>
-						<td class="" data-label="<?php esc_attr_e('Payment','wpdm-premium-packages'); ?>">
-							<span class="ol-pill ol-pill--<?php echo esc_attr($order->payment_status); ?>"><?php echo Icons::get($osi[$order->payment_status] ?? 'info-circle', 13); ?> <?php echo esc_html($order->payment_status); ?></span>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
 							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span>
@@ -675,7 +670,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 				'items' => $mobile_orders,
 				'l10n'  => array(
 					'customer'   => __( 'Customer', 'wpdm-premium-packages' ),
-					'payment'    => __( 'Payment', 'wpdm-premium-packages' ),
 					'items'      => __( 'Items', 'wpdm-premium-packages' ),
 					'order_date' => __( 'Order Date', 'wpdm-premium-packages' ),
 					'expire'     => __( 'Expire Date', 'wpdm-premium-packages' ),
@@ -709,7 +703,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 						'    <div class="wpmo-amount">{{ o.total }} <span class="wpmo-via" v-if="o.payment_method">{{ L.via }} {{ o.payment_method }}</span></div>' +
 						'    <div class="wpmo-meta">' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.customer }}</span><span class="wpmo-v"><template v-if="o.customer">{{ o.customer }}<br></template><a v-if="o.email" :href="\'mailto:\' + o.email">{{ o.email }}</a></span></div>' +
-						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.payment }}</span><span class="wpmo-pill" :class="pill(o.payment_status)">{{ o.payment_status }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.items }}</span><span class="wpmo-v">{{ o.items }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.order_date }}</span><span class="wpmo-v">{{ o.order_date }}</span></div>' +
 						'      <div class="wpmo-row"><span class="wpmo-k">{{ L.expire }}</span><span class="wpmo-v">{{ o.expire_date }}</span></div>' +
