@@ -315,7 +315,6 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                             <?php do_action("wpdmpp_order_action_menu_item", $order); ?>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#refundmodal"><?php _e( "Refund Order", "wpdm-premium-packages" ); ?></button>
                 </div>
             </div>
 
