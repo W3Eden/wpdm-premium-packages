@@ -53,7 +53,7 @@ if(isset($order_notes['messages'])){
             <div id="filelist" class="pull-right"></div>
             <div id="wpdm-drag-drop-area">
 
-                <label for="wpdm-browse-input" id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px;cursor:pointer;margin-bottom:0" class="btn btn-xs btn-info"><?php echo Icons::get('file-upload', 14); ?> <?php _e("Select File", "download-manager");  ?></label>
+                <label for="wpdm-browse-input" id="wpdm-browse-button" style="text-transform: unset;letter-spacing: 1px;cursor:pointer;margin-bottom:0;line-height: 24px" class="btn btn-xs btn-info"><?php _e("Select File", "download-manager");  ?></label>
                 <input type="file" id="wpdm-browse-input" accept="<?php echo $wpdm_note_allow_all ? '' : esc_attr('.' . str_replace(',', ',.', $wpdm_note_allowed_types)); ?>" style="display:none" multiple />
                 <div class="progress" id="wmprogressbar" style="width: 111px;height: 20px !important;border-radius: 2px !important;margin: 0;position: relative;background: #0d406799;display: none;box-shadow: none">
                     <div id="wmprogress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%;line-height: 20px;background-color: #007bff"></div>
