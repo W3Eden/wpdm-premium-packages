@@ -294,7 +294,8 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol .ol-sub__items{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .wpdmpp-ol .ol-sub__txn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .wpdmpp-ol .ol-total-amt{font-weight:700;font-size:14px;color:var(--ol-text);white-space:nowrap;}
-.wpdmpp-ol .ol-via{display:block;font-size:11.5px;color:var(--ol-faint);margin-top:2px;text-transform:capitalize;}
+.wpdmpp-ol .ol-via{display:block;font-size:11.5px;color:var(--ol-faint);margin-top:2px;text-transform:capitalize;white-space:nowrap;}
+.wpdmpp-ol .ol-total-cell{white-space:nowrap;}
 /* compact payment-status indicator beside the total (replaces the Payment column) */
 .wpdmpp-ol .ol-pay-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:7px;vertical-align:middle;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.16);cursor:default;}
 .wpdmpp-ol .ol-pay-dot--Completed,.wpdmpp-ol .ol-pay-dot--Bonus{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16);}
@@ -628,7 +629,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 								<?php if($order->trans_id !== '') { ?><span class="ol-sub__txn ttip" title="<?php echo esc_attr__( "Transaction ID", WPDMPP_TEXT_DOMAIN ) ?>: <?php echo esc_attr($order->trans_id); ?>"><?php echo Icons::get('bullseye', 13); ?> <?php echo apply_filters("wpdmpp_admin_order_details_trans_id", $order->trans_id, $order->payment_method); ?></span><?php } ?>
 							</div>
 						</td>
-						<td class="" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
+						<td class="ol-total-cell" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
 							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span><span class="ol-pay-dot ol-pay-dot--<?php echo esc_attr($order->payment_status); ?> ttip" title="<?php echo esc_attr( sprintf( __('Payment: %s','wpdm-premium-packages'), $order->payment_status ) ); ?>"></span>
 							<span class="ol-via"><?php _e('via','wpdm-premium-packages'); echo " ".esc_html(str_replace("WPDM_", "", $order->payment_method)); ?></span>
 						</td>
