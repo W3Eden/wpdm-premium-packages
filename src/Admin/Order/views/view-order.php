@@ -441,7 +441,9 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                 <div class="wod-col">
 
                     <div class="wod-card wod-cust">
-                        <div class="wod-card__head"><span class="wod-card__head-l"><?php echo Icons::get('user-circle', 17); ?> <?php _e( "Customer", "wpdm-premium-packages" ); ?></span></div>
+                        <div class="wod-card__head"><span class="wod-card__head-l"><?php echo Icons::get('user-circle', 17); ?> <?php _e( "Customer", "wpdm-premium-packages" ); ?></span>
+                            <button type="button" class="btn btn-xs btn-warning pull-right" data-toggle="modal" data-target="#changecustomer"><?php _e( 'Change', 'wpdm-premium-packages' ) ?></button>
+                        </div>
                         <div class="wod-card__body">
                             <div class="wod-cust__top">
                                 <div class="wod-avatar"><?php echo esc_html( $wod_initials ); ?></div>
@@ -463,7 +465,6 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                                 <tr>
                                     <td><?php _e( "Email", "wpdm-premium-packages" ); ?></td>
                                     <td>
-                                        <button type="button" class="btn btn-xs btn-warning pull-right" data-toggle="modal" data-target="#changecustomer"><?php _e( 'Change', 'wpdm-premium-packages' ) ?></button>
                                         <a href='mailto:<?php echo esc_attr( $user->user_email ); ?>'><?php echo esc_html( $user->user_email ); ?></a>
                                     </td>
                                 </tr>
