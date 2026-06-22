@@ -57,8 +57,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
 ?>
 <?php ob_start(); ?>
-
-<table width="100%" cellspacing="0" class="table">
+<table width="100%" cellspacing="0" class="table wpdmpp-od__items">
     <thead>
     <tr>
         <th align="left"><?php _e( "Item Name", "wpdm-premium-packages" ); ?></th>
@@ -150,25 +149,25 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 		endforeach;
 	endif;
 	?>
-    <tr>
+    <tr class="wpdmpp-od__sumrow">
         <td colspan="6" class="text-right"><?php _e( 'Cart Total', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right"><?php echo wpdmpp_price_format( $order_total, $currency_sign, true ); ?></td>
     </tr>
-    <tr>
+    <tr class="wpdmpp-od__sumrow">
         <td colspan="6" class="text-right"><?php _e( 'Cart Coupon Discount', 'wpdm-premium-packages' );  ?> <div class="badge badge-success"><?php echo esc_html($order->coupon_code); ?></div></td>
         <td class="text-right">-<?php echo wpdmpp_price_format( $order->coupon_discount, $currency_sign, true ); ?></td>
     </tr>
-    <tr>
+    <tr class="wpdmpp-od__sumrow">
         <td colspan="6" class="text-right"><?php _e( 'Tax', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right">+<?php echo wpdmpp_price_format( $order->tax, $currency_sign, true ); ?></td>
     </tr>
-    <tr id="refundrow" <?php if ( (int) $order->refund == 0 ) {
+    <tr id="refundrow" class="wpdmpp-od__sumrow" <?php if ( (int) $order->refund == 0 ) {
 		echo "style='display:none;'";
 	} ?>>
         <td colspan="6" class="text-right"><?php _e( 'Refund', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right" id="refundamount">-<?php echo wpdmpp_price_format( $order->refund, $currency_sign, true ); ?></td>
     </tr>
-    <tr>
+    <tr class="wpdmpp-od__grand">
         <td colspan="6" class="text-right"><?php _e( 'Total', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right"><strong id="totalamount"
                                        class="order_total"><?php echo wpdmpp_price_format( $order->total, $currency_sign, true ); ?></strong>
@@ -179,288 +178,293 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 
 
 
-        <div class="view-order">
+        <div class="view-order wpdmpp-od-admin">
+<?php
+$wod_pm = str_ireplace( "wpdm_", "", $order->payment_method );
+$wod_item_count = is_array( $oitems ) ? count( $oitems ) : 0;
+$wod_cname = ( $order->uid > 0 && $user ) ? $user->display_name : trim( $billing['first_name'] . ' ' . $billing['last_name'] );
+$wod_initials = '';
+foreach ( preg_split( '/\s+/', trim( (string) $wod_cname ) ) as $wod_w ) { if ( $wod_w !== '' ) { $wod_initials .= strtoupper( $wod_w[0] ); } }
+$wod_initials = substr( $wod_initials !== '' ? $wod_initials : 'NA', 0, 2 );
+$wod_stcolor = function ( $s ) {
+	$s = strtolower( (string) $s );
+	if ( in_array( $s, [ 'completed', 'bonus', 'gifted' ], true ) ) return [ '#16a34a', '#e7f6ec' ];
+	if ( $s === 'processing' ) return [ '#4f46e5', '#eceaff' ];
+	if ( $s === 'pending' ) return [ '#d97706', '#fef3e2' ];
+	if ( in_array( $s, [ 'cancelled', 'refunded', 'disputed', 'expired' ], true ) ) return [ '#dc2626', '#fdeaea' ];
+	return [ '#6b7280', '#f1f2f6' ];
+};
+list( $wod_oc, $wod_ob ) = $wod_stcolor( $order->order_status );
+list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
+?>
+<style>
+.wpdmpp-od-admin{
+	--wod-ink:#16192c;--wod-mut:#7b8193;--wod-mut2:#9298a8;--wod-sec:#3b4154;
+	--wod-line:#ececf2;--wod-line2:#f1f2f6;--wod-soft:#f4f5f8;
+	--wod-primary:#4f46e5;--wod-primary-h:#4338ca;--wod-primary-l:#eef0ff;
+	--wod-green:#16a34a;--wod-green-l:#e7f6ec;--wod-red:#e0413a;--wod-red-l:#fdf2f2;--wod-amber:#d97706;
+	--wod-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+ 	color:var(--wod-ink);-webkit-font-smoothing:antialiased;
+}
+.wpdmpp-od-admin *{box-sizing:border-box;}
+.wpdmpp-od-admin a{text-decoration:none;}
+.wpdmpp-od-admin .wod-card{background:#fff;border:1px solid var(--wod-line);border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden;}
+.wpdmpp-od-admin .wod-card__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--wod-line2);font-size:15px;font-weight:700;color:var(--wod-ink);}
+.wpdmpp-od-admin .wod-card__head .wod-count{font-size:12.5px;font-weight:600;color:var(--wod-mut2);}
+.wpdmpp-od-admin .wod-card__head-l{display:flex;align-items:center;gap:9px;}
+.wpdmpp-od-admin .wod-card__head-l svg{color:var(--wod-primary);}
+.wpdmpp-od-admin .wod-card__body{padding:20px 22px;}
+.wpdmpp-od-admin .wod-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:0 0 22px;}
+.wpdmpp-od-admin .wod-title{margin:0;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.15;color:var(--wod-ink);}
+.wpdmpp-od-admin .wod-sub{margin:9px 0 0;font-size:13.5px;color:var(--wod-mut);font-weight:500;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.wpdmpp-od-admin .wod-sub__sep{color:#c3c7d4;}
+.wpdmpp-od-admin .wod-head__actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.wpdmpp-od-admin .wod-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;text-transform:capitalize;}
+.wpdmpp-od-admin .wod-pill__dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+.wpdmpp-od-admin .wod-pill__k{font-weight:600;opacity:.7;}
+.wpdmpp-od-admin .wod-summary{margin-bottom:22px;}
+.wpdmpp-od-admin .wod-summary__grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:22px;}
+@media(max-width:980px){.wpdmpp-od-admin .wod-summary__grid{grid-template-columns:repeat(2,1fr);gap:20px;}}
+.wpdmpp-od-admin .wod-field__label{font-size:12px;color:var(--wod-mut2);font-weight:600;margin-bottom:8px;}
+.wpdmpp-od-admin .wod-field__val{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.3;}
+.wpdmpp-od-admin .wod-mono{font-family:var(--wod-mono);}
+.wpdmpp-od-admin .wod-muted{color:var(--wod-mut2);font-weight:600;}
+.wpdmpp-od-admin .wod-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;}
+@media(max-width:1080px){.wpdmpp-od-admin .wod-grid{grid-template-columns:minmax(0,1fr);}}
+.wpdmpp-od-admin .wod-col{display:flex;flex-direction:column;gap:24px;min-width:0;}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items{margin:0;width:100%;background:transparent;border-collapse:collapse;}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items > thead > tr > th{background:#fafbfc;border:0;border-bottom:1px solid var(--wod-line2);padding:13px 22px;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#9aa0b0;}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items > tbody > tr > td{border:0;border-bottom:1px solid #f4f5f8;padding:15px 22px;font-size:13.5px;font-weight:500;color:var(--wod-sec);vertical-align:middle;}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items .wpdmpp-od__sumrow td{background:#fbfbfd;font-weight:600;color:var(--wod-mut);}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items .wpdmpp-od__grand td{font-weight:800;font-size:15px;color:var(--wod-ink);}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items a{color:var(--wod-primary);font-weight:600;}
+.wpdmpp-od-admin .wod-card .wpdmpp-od__items .pprmo_item{color:var(--wod-red);}
+.wpdmpp-od-admin .wod-card__foot{display:flex;justify-content:flex-end;padding:15px 22px;border-top:1px solid var(--wod-line2);background:#fff;}
+.wpdmpp-od-admin .wod-ctrl{margin-bottom:18px;}
+.wpdmpp-od-admin .wod-ctrl:last-child{margin-bottom:0;}
+.wpdmpp-od-admin .wod-ctrl > label{display:block;font-size:12px;font-weight:600;color:var(--wod-mut2);margin-bottom:8px;}
+.wpdmpp-od-admin .wod-ctrl__row{display:flex;gap:10px;align-items:center;}
+.wpdmpp-od-admin #msg{margin:16px 0 0;border-radius:11px;font-size:13px;}
+.wpdmpp-od-admin .wod-cust__top{display:flex;align-items:center;gap:13px;margin-bottom:18px;}
+.wpdmpp-od-admin .wod-avatar{flex:none;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;}
+.wpdmpp-od-admin .wod-cust__name{font-size:15px;font-weight:700;}
+.wpdmpp-od-admin .wod-cust__meta{font-size:12.5px;color:var(--wod-mut2);font-weight:500;margin-top:2px;}
+.wpdmpp-od-admin .wod-cust table{margin:0;background:transparent;width:100%;border-collapse:collapse;}
+.wpdmpp-od-admin .wod-cust table td,.wpdmpp-od-admin .wod-cust table th{border:0;padding:5px 0;font-size:13.5px;vertical-align:top;}
+.wpdmpp-od-admin .wod-cust table td:first-child{color:var(--wod-mut2);font-weight:500;width:62px;white-space:nowrap;}
+.wpdmpp-od-admin .wod-cust table a{color:var(--wod-primary);font-weight:600;}
+.wpdmpp-od-admin .wod-cust table th{color:var(--wod-mut);font-size:12px;font-weight:600;padding-top:10px;text-align:left;}
+.wpdmpp-od-admin .wod-cust .input-group{display:flex;gap:8px;margin-top:6px;}
+.wpdmpp-od-admin .wod-cust .input-group .form-control{height:38px;border-radius:9px;border:1px solid #e4e6ee;flex:1;padding:0 11px;}
+.wpdmpp-od-admin .wod-tiles{display:flex;flex-direction:column;gap:6px;margin-top:16px;}
+.wpdmpp-od-admin .wod-tile{display:flex;align-items:flex-start;gap:12px;padding:6px 0;}
+.wpdmpp-od-admin .wod-tile__ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--wod-soft);display:flex;align-items:center;justify-content:center;color:var(--wod-mut);}
+.wpdmpp-od-admin .wod-tile__ic svg{width:16px;height:16px;}
+.wpdmpp-od-admin .wod-tile__k{font-size:12px;color:var(--wod-mut2);font-weight:600;}
+.wpdmpp-od-admin .wod-tile__v{font-size:13.5px;font-weight:600;margin-top:2px;line-height:1.5;}
+.wpdmpp-od-admin .wod-drow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--wod-line2);}
+.wpdmpp-od-admin .wod-drow:first-child{border-top:0;}
+.wpdmpp-od-admin .wod-drow__k{font-size:13px;color:var(--wod-mut);font-weight:500;display:flex;align-items:center;gap:8px;}
+.wpdmpp-od-admin .wod-drow__k svg{color:var(--wod-mut2);}
+.wpdmpp-od-admin .wod-drow__v{font-size:13.5px;font-weight:600;text-align:right;display:flex;align-items:center;gap:8px;}
+.wpdmpp-od-admin .wod-acts{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
+.wpdmpp-od-admin .wod-acts .rns{line-height:0;}
+.wpdmpp-od-admin .rns.renew-active{color:var(--wod-green);}
+.wpdmpp-od-admin .rns.renew-cancelled{color:var(--wod-mut2);}
+.wpdmpp-od-admin .wpdmpp-od__section-title{font-size:15px;font-weight:700;color:var(--wod-ink);margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+.wpdmpp-od-admin #changepmmodal .wod-pmlist{display:flex;flex-direction:column;gap:8px;}
+.wpdmpp-od-admin #changepmmodal .wod-pm-option{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid var(--wod-line);border-radius:11px;font-size:14px;font-weight:600;color:var(--wod-sec);cursor:pointer;transition:background .15s,border-color .15s;}
+.wpdmpp-od-admin #changepmmodal .wod-pm-option:hover{background:var(--wod-primary-l);border-color:#dcdffb;color:var(--wod-primary);}
+.wpdmpp-od-admin #changepmmodal .wod-pm-option svg{color:var(--wod-primary);flex:none;}
+</style>
 
             <span id="lng" class="color-red" style="margin-left: 20px;display: none"><?php echo Icons::spinner(16); ?> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></span>
 
-            <div class="well" id="orderbar" style="background-image: none">
+            <div class="wod-head">
+                <div>
+                    <h1 class="wod-title"><?php _e( "Order", "wpdm-premium-packages" ); ?> <span class="wod-mono">#<?php echo esc_html( $order->order_id ); ?></span></h1>
+                    <div class="wod-sub">
+                        <span><?php printf( __( "Placed on %s", "wpdm-premium-packages" ), wp_date( "M d, Y \\a\\t h:i a", $order->date ) ); ?></span>
+                        <span class="wod-sub__sep">·</span>
+                        <span><?php printf( _n( "%d item", "%d items", $wod_item_count, "wpdm-premium-packages" ), $wod_item_count ); ?></span>
+                        <span class="wod-sub__sep">·</span>
+                        <span class="wod-pill" style="color:<?php echo esc_attr( $wod_oc ); ?>;background:<?php echo esc_attr( $wod_ob ); ?>;"><span class="wod-pill__dot"></span><span class="wod-pill__k"><?php _e( "Order", "wpdm-premium-packages" ); ?></span> <?php echo esc_html( $order->order_status ); ?></span>
+                        <span class="wod-pill" style="color:<?php echo esc_attr( $wod_pc ); ?>;background:<?php echo esc_attr( $wod_pb ); ?>;"><span class="wod-pill__dot"></span><span class="wod-pill__k"><?php _e( "Payment", "wpdm-premium-packages" ); ?></span> <?php echo esc_html( $order->payment_status ); ?></span>
+                    </div>
+                </div>
+                <div class="wod-head__actions">
+                    <div class="wpdm-order-actions">
+                        <button class="wpdm-order-actions__trigger" type="button" id="orderActionsBtn" aria-haspopup="true" aria-expanded="false">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                            <span><?php _e('Actions', 'wpdm-premium-packages'); ?></span>
+                            <svg class="wpdm-order-actions__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <div class="wpdm-order-actions__menu" id="orderActionsMenu">
+                            <a href="#" class="wpdm-order-actions__item" id="dlh">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                                <?php _e('Download History', 'wpdm-premium-packages'); ?>
+                            </a>
+                            <a href="#" class="wpdm-order-actions__item" onclick="window.open('?id=<?php echo wpdm_query_var('id'); ?>&wpdminvoice=1','Invoice','height=720, width=750, toolbar=0'); return false;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                <?php _e('View Invoice', 'wpdm-premium-packages'); ?>
+                            </a>
+                            <a href="#" class="wpdm-order-actions__item" id="oceml">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                <?php _e('Resend Confirmation Email', 'wpdm-premium-packages'); ?>
+                            </a>
+                            <?php do_action("wpdmpp_order_action_menu_item", $order); ?>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#refundmodal"><?php _e( "Refund Order", "wpdm-premium-packages" ); ?></button>
+                </div>
+            </div>
 
-                <div class="row">
-                    <div class="col-lg-5">
-                        <b><span id="oslabel"><?php _e( "Order Status:", "wpdm-premium-packages" ); ?></span>
-                            <select id="osv" name="order_status"
-                                    title="<?php _e( "Select Order Status", "wpdm-premium-packages" ); ?>"
-                                    class="form-control wpdm-custom-select ttip" style="width: 150px;display: inline">
-                                <option value="Pending"><?php _e( "Order Status:", "wpdm-premium-packages" ); ?></option>
-                                <option <?php if ( $order->order_status == 'Pending' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Pending">Pending
-                                </option>
-                                <option <?php if ( $order->order_status == 'Processing' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Processing">Processing
-                                </option>
-                                <option <?php if ( $order->order_status == 'Completed' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Completed">Completed
-                                </option>
-                                <option <?php if ( $order->order_status == 'Expired' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Expired">Expired
-                                </option>
-                                <option <?php if ( $order->order_status == 'Cancelled' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Cancelled">Cancelled
-                                </option>
-                                <option value="Renew" class="text-success text-renew">Renew Order</option>
-                            </select>
-                        </b> <input type="button" id="update_os" class="btn btn-default" value="Update">
+            <div class="wod-card wod-summary">
+                <div class="wod-card__head"><?php _e( "Summary", "wpdm-premium-packages" ); ?></div>
+                <div class="wod-summary__grid">
+                    <div>
+                        <div class="wod-field__label"><?php _e( "Transaction ID", "wpdm-premium-packages" ); ?></div>
+                        <div class="wod-field__val">
+                            <span class="wod-mono" id="tnid" style="font-size:14px;"><?php echo $order->trans_id ? apply_filters( "wpdmpp_admin_order_details_trans_id", $order->trans_id, $wod_pm ) : '—'; ?></span>
+                            <button type="button" class="btn btn-xs btn-info" data-toggle="modal" data-target="#changetrannid" title="<?php esc_attr_e( 'Change Transaction ID', 'wpdm-premium-packages' ); ?>"><?php echo Icons::get('pencil', 12); ?></button>
+                        </div>
                     </div>
-                    <div class="col-lg-5">
-                        <b><span id="pslabel"><?php _e( "Payment Status:", "wpdm-premium-packages" ); ?></span>
-                            <select id="psv" title="<?php _e( "Select Payment Status", "wpdm-premium-packages" ); ?>"
-                                    class="wpdm-custom-select form-control ttip" name="payment_status"
-                                    style="width: 150px;display: inline">
-                                <option value="Pending"><?php _e( "Payment Status:", "wpdm-premium-packages" ); ?></option>
-                                <option <?php selected($order->payment_status, 'Pending') ?> value="Pending">Pending</option>
-                                <option  <?php selected($order->payment_status, 'Processing') ?> value="Processing">Processing</option>
-                                <option <?php if ( $order->payment_status == 'Completed' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Completed">Completed
-                                </option>
-                                <option <?php if ( $order->payment_status == 'Bonus' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Bonus">Bonus
-                                </option>
-                                <option <?php if ( $order->payment_status == 'Gifted' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Gifted">Gifted
-                                </option>
-                                <option <?php if ( $order->payment_status == 'Cancelled' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Cancelled">Cancelled
-                                </option>
-                                <option <?php if ( $order->payment_status == 'Disputed' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Disputed">Disputed
-                                </option>
-                                <option <?php if ( $order->payment_status == 'Refunded' ) {
-							        echo 'selected="selected"';
-						        } ?> value="Refunded">Refunded
-                                </option>
-                            </select>
-                        </b>
-                        <input id="update_ps" type="button" class="btn btn-default" value="Update">
+                    <div>
+                        <div class="wod-field__label"><?php _e( "Order Date", "wpdm-premium-packages" ); ?></div>
+                        <div class="wod-field__val"><?php echo wp_date( "M d, Y", $order->date ); ?></div>
                     </div>
-                    <div class="col-lg-2">
-                        <div class="wpdm-order-actions pull-right">
-                            <button class="wpdm-order-actions__trigger" type="button" id="orderActionsBtn" aria-haspopup="true" aria-expanded="false">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="1"></circle>
-                                    <circle cx="12" cy="5" r="1"></circle>
-                                    <circle cx="12" cy="19" r="1"></circle>
-                                </svg>
-                                <span><?php _e('Actions', 'wpdm-premium-packages'); ?></span>
-                                <svg class="wpdm-order-actions__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="6 9 12 15 18 9"></polyline>
-                                </svg>
-                            </button>
-                            <div class="wpdm-order-actions__menu" id="orderActionsMenu">
-                                <a href="#" class="wpdm-order-actions__item" id="dlh">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M3 3v18h18"></path>
-                                        <path d="m19 9-5 5-4-4-3 3"></path>
-                                    </svg>
-                                    <?php _e('Download History', 'wpdm-premium-packages'); ?>
-                                </a>
-                                <a href="#" class="wpdm-order-actions__item" onclick="window.open('?id=<?php echo wpdm_query_var('id'); ?>&wpdminvoice=1','Invoice','height=720, width=750, toolbar=0'); return false;">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                        <polyline points="14 2 14 8 20 8"></polyline>
-                                        <line x1="16" y1="13" x2="8" y2="13"></line>
-                                        <line x1="16" y1="17" x2="8" y2="17"></line>
-                                        <polyline points="10 9 9 9 8 9"></polyline>
-                                    </svg>
-                                    <?php _e('View Invoice', 'wpdm-premium-packages'); ?>
-                                </a>
-                                <a href="#" class="wpdm-order-actions__item" id="oceml">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                        <polyline points="22,6 12,13 2,6"></polyline>
-                                    </svg>
-                                    <?php _e('Resend Confirmation Email', 'wpdm-premium-packages'); ?>
-                                </a>
-                                <?php do_action("wpdmpp_order_action_menu_item", $order); ?>
+                    <div>
+                        <div class="wod-field__label"><?php _e( "Payment Method", "wpdm-premium-packages" ); ?></div>
+                        <div class="wod-field__val">
+                            <span id="pmname"><?php echo esc_html( $wod_pm ); ?></span>
+                            <button type="button" class="btn btn-xs btn-info ttip" id="paymentMethodBtn" data-toggle="modal" data-target="#changepmmodal" title="<?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>"><?php echo Icons::get('credit-card', 12); ?></button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="wod-field__label"><?php _e( "Order Total", "wpdm-premium-packages" ); ?></div>
+                        <div class="wod-field__val"><span class="order_total" style="font-size:18px;font-weight:800;"><?php echo wpdmpp_price_format( $order->total, $currency_sign, true ); ?></span></div>
+                    </div>
+                    <div>
+                        <div class="wod-field__label">
+                            <?php $order->auto_renew == 1 ? _e( "Auto-Renew Date", "wpdm-premium-packages" ) : _e( "Expiry Date", "wpdm-premium-packages" ); ?>
+                        </div>
+                        <div class="wod-field__val">
+                            <span id="xdate" style="font-size:14px;"><?php echo wp_date( "M d, Y", $order->expire_date ); ?></span>
+                            <span class="wod-acts">
+                                <button type="button" class="btn btn-xs btn-secondary" data-toggle="modal" data-target="#changeexpire"><?php echo Icons::get('pencil', 12); ?></button>
+                                <?php if(get_wpdmpp_option('disable_manual_renew', 0, 'int')) { ?>
+                                    <a href="#" class="<?= (int)\WPDMPP\Order\OrderService::instance()->getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>"><?php echo Icons::get('circle-dot', 22); ?></a>
+                                <?php } ?>
+                            <a href="#" class="auto-renew-order ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Activate/Deactivate auto-renewal', WPDMPP_TEXT_DOMAIN)?>"><span class="rns renew-<?php echo $order->auto_renew == 0 ? 'cancelled' : 'active'; ?>"><?php echo Icons::get($order->auto_renew == 1 ? 'check-circle' : 'times-circle', 22); ?></span></a>
+
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" tabindex="-1" role="dialog" id="changetrannid">
+                <div class="modal-dialog" role="document" style="width: 350px">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title"><?php echo __( "Change Transection ID", "wpdm-premium-packages" ); ?></h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="text" placeholder="<?php echo esc_attr__( "New Transection ID", "wpdm-premium-packages" ); ?>" value="<?php echo esc_attr($order->trans_id); ?>" class="form-control input-lg" id="changetid"/>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" id="change_transection_id" class="btn btn-primary"><?php echo __( "Change", "wpdm-premium-packages" ); ?></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Change payment method modal -->
+            <div class="modal fade" tabindex="-1" role="dialog" id="changepmmodal">
+                <div class="modal-dialog" role="document" style="width: 380px">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title"><?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?></h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="wod-pmlist">
+                                <?php
+                                $payment_methods = WPDMPP()->active_payment_gateways();
+                                foreach ( $payment_methods as $payment_method ) {
+                                    $payment_method_class = $payment_method;
+                                    $payment_method_name  = str_replace( "WPDM_", "", $payment_method );
+                                    ?>
+                                    <a href="#" class="wod-pm-option changepm" data-pm="<?php echo esc_attr($payment_method_class); ?>"><?php echo Icons::get('credit-card', 16); ?> <span><?php echo esc_html($payment_method_name); ?></span></a>
+                                <?php } ?>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div id="msg" style="border-radius: 3px;display: none;"
-                 class="alert alert-success"><?php _e( "Message", "wpdm-premium-packages" ); ?></div>
-	        <?php
-	        do_action("wpdmpp_order_details_before_order_info", $order);
-	        ?>
-            <div class="row">
-                <div class="col-lg-3 col-md-6 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading">
-                            <div class="pull-right" style="margin-top: -3px">
-                                <button type="button" class="btn btn-info btn-xs" data-toggle="modal"
-                                        data-target="#changetrannid">
-									<?= esc_attr__( 'Edit', WPDMPP_TEXT_DOMAIN ) ?>
-                                </button>
-                            </div>
-							<?php _e( "Order ID", "wpdm-premium-packages" ); ?>
+
+	        <?php do_action("wpdmpp_order_details_before_order_info", $order); ?>
+
+            <div class="wod-grid">
+
+                <div class="wod-col">
+                    <?php do_action("wpdmpp_order_details_before_order_items", $order); ?>
+
+                    <div class="wod-card">
+                        <div class="wod-card__head">
+                            <span class="wod-card__head-l"><?php echo Icons::get('shopping-bag', 17); ?> <?php _e( "Ordered Items", "wpdm-premium-packages" ); ?></span>
+                            <button type="button" class="btn btn-info btn-xs" data-toggle="modal" data-target="#addproduct"><?php echo Icons::get('plus', 12); ?> <?php _e('Add Item', WPDMPP_TEXT_DOMAIN); ?></button>
                         </div>
-                        <div class="panel-body">
-                            <span class="lead" style="display: block;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;margin: 0;"><strong><?php echo apply_filters( "wpdmpp_admin_order_details_order_id", $order->order_id, $payment_method ); ?></strong> <?php if ( $order->trans_id ) {
-									echo "<span title='" . sprintf( __( "%s transaction ID", "wpdm-premium-packages" ), $payment_method ) . "' style='font-size: 9pt' class='text-muted ttip' id='tnid'>( " . apply_filters( "wpdmpp_admin_order_details_trans_id", $order->trans_id, $payment_method ) . " )</span>";
-								} ?></span>
-                            <div class="modal fade" tabindex="-1" role="dialog" id="changetrannid">
-                                <div class="modal-dialog" role="document" style="width: 350px">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h4 class="modal-title"><?php echo __( "Change Transection ID", "wpdm-premium-packages" ); ?></h4>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <input type="text"
-                                                   placeholder="<?php echo esc_attr__( "New Transection ID", "wpdm-premium-packages" ); ?>"
-                                                   value="<?php echo esc_attr($order->trans_id); ?>" class="form-control input-lg"
-                                                   id="changetid"/>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" id="change_transection_id"
-                                                    class="btn btn-primary"><?php echo __( "Change", "wpdm-premium-packages" ); ?></button>
-                                        </div>
-                                    </div><!-- /.modal-content -->
-                                </div><!-- /.modal-dialog -->
-                            </div><!-- /.modal -->
+                        <div style="overflow-x:auto;">
+							<?php echo $content; ?>
+                        </div>
+                        <div class="wod-card__foot">
+                            <button type="button" class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#refundmodal"><?php _e( "Refund", "wpdm-premium-packages" ); ?></button>
+                        </div>
+                    </div>
+
+					<?php
+					do_action("wpdmpp_order_details_after_order_items", $order);
+					include( dirname( __FILE__ ) . '/renew-invoices.php' );
+					?>
+
+                    <div class="wod-card">
+                        <div class="wod-card__body">
+							<?php
+							echo "<div class='wpdmpp-od__section-title'>" . Icons::get('edit', 16) . " " . __( "Order Notes", "wpdm-premium-packages" ) . "</div>";
+							include( dirname( __FILE__ ) . '/order-notes.php' );
+							?>
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-3 col-md-6 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading"><?php _e( "Order Date", "wpdm-premium-packages" ); ?></div>
-                        <div class="panel-body">
-                            <span class="lead"><?php echo wp_date( "M d, Y h:i a", $order->date ); ?></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading">
-                            <div class="pull-right" style="font-size: 15pt;margin-top: -2px;">
-                                <?php if(get_wpdmpp_option('disable_manual_renew', 0, 'int')) { ?>
-                                <a href="#" class="<?= (int)\WPDMPP\Order\OrderService::instance()->getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>">
-                                    <?php echo Icons::get('circle-dot', 16); ?>
-                                </a>
-                                <?php } ?>
-                                <a href="#" class="auto-renew-order ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Activate/Deactivate auto-renewal', WPDMPP_TEXT_DOMAIN)?>">
-                                    <span class="rns renew-<?php echo $order->auto_renew == 0 ? 'cancelled' : 'active'; ?>">
-                                        <?php echo Icons::get($order->auto_renew == 1 ? 'check-circle' : 'times-circle', 16); ?>
-                                    </span>
-                                </a>
-                            </div>
-							<?php $order->auto_renew == 1 ? _e( "Auto-Renew Date", "wpdm-premium-packages" ) : _e( "Expiry Date", "wpdm-premium-packages" ); ?>
-                        </div>
-                        <div class="panel-body">
-                            <div class="pull-right">
-                                <button type="button" class="btn btn-xs btn-secondary" data-toggle="modal" data-target="#changeexpire"><?= __('Edit', WPDMPP_TEXT_DOMAIN); ?></button>
-                            </div>
-                            <span class="lead" id="xdate"><?php echo wp_date( "M d, Y h:i a", $order->expire_date ); ?></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-sm-12">
-                    <div class="panel panel-default" style="overflow: visible !important;">
-                        <div class="panel-heading" style="display: flex;align-items: center;justify-content: space-between;">
-                            <div><?php _e( "Order Total", "wpdm-premium-packages" ); ?></div>
-                            <div class="wpdm-pm-dropdown">
-                                <button type="button" class="wpdm-pm-dropdown__trigger ttip" id="paymentMethodBtn" title="<?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>">
-                                    <?php echo Icons::get('credit-card', 16); ?>
-                                </button>
-                                <div class="wpdm-pm-dropdown__menu" id="paymentMethodMenu">
-                                    <div class="wpdm-pm-dropdown__header">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                                            <line x1="1" y1="10" x2="23" y2="10"></line>
-                                        </svg>
-                                        <?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>
-                                    </div>
-                                    <div class="wpdm-pm-dropdown__body">
-                                        <?php
-                                        $payment_methods = WPDMPP()->active_payment_gateways();
-                                        foreach ( $payment_methods as $payment_method ) {
-                                            $payment_method_class = $payment_method;
-                                            $payment_method_name  = str_replace( "WPDM_", "", $payment_method );
-                                            ?>
-                                            <a href="#" class="wpdm-pm-dropdown__item changepm" data-pm="<?php echo esc_attr($payment_method_class); ?>">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <circle cx="12" cy="12" r="10"></circle>
-                                                    <path d="M12 6v6l4 2"></path>
-                                                </svg>
-                                                <?php echo esc_html($payment_method_name); ?>
-                                            </a>
-                                        <?php } ?>
-                                    </div>
+
+                <div class="wod-col">
+
+                    <div class="wod-card wod-cust">
+                        <div class="wod-card__head"><span class="wod-card__head-l"><?php echo Icons::get('user-circle', 17); ?> <?php _e( "Customer", "wpdm-premium-packages" ); ?></span></div>
+                        <div class="wod-card__body">
+                            <div class="wod-cust__top">
+                                <div class="wod-avatar"><?php echo esc_html( $wod_initials ); ?></div>
+                                <div>
+                                    <div class="wod-cust__name"><?php echo esc_html( $wod_cname !== '' ? $wod_cname : __( 'Guest', 'wpdm-premium-packages' ) ); ?></div>
+                                    <div class="wod-cust__meta"><?php echo $order->uid > 0 ? esc_html__( 'Registered customer', 'wpdm-premium-packages' ) : esc_html__( 'Guest order', 'wpdm-premium-packages' ); ?></div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="panel-body">
-                            <span class="lead color-green"><strong
-                                        class="order_total"><?php echo wpdmpp_price_format( $order->total, $currency_sign, true ); ?></strong></span>
-                            <span class="text-muted">via <span
-                                        id="pmname"><?php echo esc_html( str_ireplace( "wpdm_", "", $order->payment_method ) ); ?></span></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <?php
-			do_action("wpdmpp_order_details_before_order_items", $order);
-            ?>
-            <div class="row">
-
-                <div class="col-lg-3 col-md-6 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading">
-							<?php _e( "Order Summary", "wpdm-premium-packages" ); ?>
-                        </div>
-                        <table class="table">
-                            <tr>
-                                <td><?php _e( "Total Coupon Discount", "wpdm-premium-packages" );  ?>:</td>
-                                <td><?php echo wpdmpp_price_format( $total_coupon + $order->cart_discount, true, true ); ?></td>
-                            </tr>
-                            <tr>
-                                <td><?php _e( "Role Discount:", "wpdm-premium-packages" ); ?></td>
-                                <td><?php echo wpdmpp_price_format( $role_discount, true, true ); ?></td>
-                            </tr>
-
-
-                        </table>
-                    </div>
-                </div>
-                <div class="col-lg-5 col-md-6 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading"><?php _e( "Customer Info", "wpdm-premium-packages" ); ?></div>
-						<?php if ( $order->uid > 0 ) { ?>
-                            <table class="table" id="cintable">
+							<?php if ( $order->uid > 0 ) { ?>
+                            <table id="cintable">
                                 <tbody>
                                 <tr>
-                                    <td><?php _e( "Customer Name:", "wpdm-premium-packages" ); ?></td>
+                                    <td><?php _e( "Name", "wpdm-premium-packages" ); ?></td>
                                     <td>
                                         <a href='edit.php?post_type=wpdmpro&page=customers&view=profile&id=<?php echo (int) $user->ID; ?>'><?php echo esc_html( $user->display_name ); ?></a>
-                                        <a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo (int) $user->ID; ?>&focus=<?php echo esc_attr( $order->order_id ); ?>"><?php echo Icons::get('search', 14); ?></a><br/>
+                                        <a class="text-filter" title="<?php _e('All orders placed by this customer','wpdm-premium-packages'); ?>" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo (int) $user->ID; ?>&focus=<?php echo esc_attr( $order->order_id ); ?>"><?php echo Icons::get('search', 14); ?></a>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td><?php _e( "Customer Email:", "wpdm-premium-packages" ); ?></td>
+                                    <td><?php _e( "Email", "wpdm-premium-packages" ); ?></td>
                                     <td>
-                                        <button type="button" class="btn btn-xs btn-warning pull-right"
-                                                data-toggle="modal"
-                                                data-target="#changecustomer"><?php _e( 'Change', 'wpdm-premium-packages' ) ?></button>
+                                        <button type="button" class="btn btn-xs btn-warning pull-right" data-toggle="modal" data-target="#changecustomer"><?php _e( 'Change', 'wpdm-premium-packages' ) ?></button>
                                         <a href='mailto:<?php echo esc_attr( $user->user_email ); ?>'><?php echo esc_html( $user->user_email ); ?></a>
                                     </td>
                                 </tr>
@@ -471,123 +475,134 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h4 class="modal-title"><?php echo __( "Change Customer", "wpdm-premium-packages" ); ?></h4>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span></button>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                                         </div>
                                         <div class="modal-body">
-                                            <input type="text"
-                                                   placeholder="<?php echo __( "Username or Email", "wpdm-premium-packages" ); ?>"
-                                                   class="form-control input-lg" id="changec"/>
+                                            <input type="text" placeholder="<?php echo __( "Username or Email", "wpdm-premium-packages" ); ?>" class="form-control input-lg" id="changec"/>
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" id="save_customer_change" class="btn btn-primary"><?php echo __( "Change", "wpdm-premium-packages" ); ?></button>
                                         </div>
-                                    </div><!-- /.modal-content -->
-                                </div><!-- /.modal-dialog -->
-                            </div><!-- /.modal -->
-
-						<?php } else { ?><b></b>
-                            <table class="table">
-
+                                    </div>
+                                </div>
+                            </div>
+							<?php } else { ?>
+                            <table>
                                 <tbody>
-
                                 <tr>
-                                    <td><?php _e( "Customer Name:", "wpdm-premium-packages" ); ?></td>
+                                    <td><?php _e( "Name", "wpdm-premium-packages" ); ?></td>
                                     <td><?php echo esc_html( $billing['first_name'] . ' ' . $billing['last_name'] ); ?></td>
                                 </tr>
                                 <tr>
-                                    <td><?php _e( "Customer Email:", "wpdm-premium-packages" ); ?></td>
-                                    <td>
-                                        <a href="mailto:<?php echo esc_attr( $billing['order_email'] ); ?>"><?php echo esc_html( $billing['order_email'] ); ?></a>
-                                    </td>
+                                    <td><?php _e( "Email", "wpdm-premium-packages" ); ?></td>
+                                    <td><a href="mailto:<?php echo esc_attr( $billing['order_email'] ); ?>"><?php echo esc_html( $billing['order_email'] ); ?></a></td>
                                 </tr>
                                 </tbody>
                             </table>
-                            <table class="table">
-                                <thead>
+                            <table>
+                                <thead><tr><th><?php echo __( "This order is not associated with any registered user", "wpdm-premium-packages" ); ?></th></tr></thead>
                                 <tr>
-                                    <th align="left"><?php echo __( "This order is not associated with any registered user", "wpdm-premium-packages" ); ?></th>
-                                </tr>
-                                </thead>
-                                <tr>
-                                    <td align="left" id="ausre">
-                                        <div class="input-group"><input placeholder="Username or Email" type="text"
-                                                                        class="form-control" id="ausr"><span
-                                                    class="input-group-btn"><input type="button" id="ausra"
-                                                                                   class="btn btn-primary"
-                                                                                   value="<?php echo __( "Assign User", "wpdm-premium-packages" ); ?>"></span>
-                                        </div>
+                                    <td id="ausre">
+                                        <div class="input-group"><input placeholder="Username or Email" type="text" class="form-control" id="ausr"><span class="input-group-btn"><input type="button" id="ausra" class="btn btn-primary" value="<?php echo __( "Assign User", "wpdm-premium-packages" ); ?>"></span></div>
                                     </td>
                                 </tr>
                             </table>
-						<?php } ?>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-sm-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading"><?php _e( "IP Information", "wpdm-premium-packages" ); ?></div>
-                        <table class="table">
-                            <tr>
-                                <td><?php _e( "IP Address:", "wpdm-premium-packages" ); ?></td>
-                                <td><?php echo esc_html( $order->IP ); ?></td>
-                            </tr>
-                            <tr>
-                                <td><?php _e( "Location:", "wpdm-premium-packages" ); ?></td>
-                                <td>
-                                    <div id="iploc">
-                                        <script>
-                                            jQuery(function ($) {
-                                                $.getJSON("https://ipapi.co/<?php echo esc_js( $order->IP ); ?>/json/", function (data) {
-                                                    var table_body = "";
-                                                    console.log(data);
-                                                    if (data.error !== true && data.reserved !== true) {
-                                                        table_body += data.city + ", ";
-                                                        table_body += data.region + ", ";
-                                                        table_body += data.country;
-                                                        $("#iploc").html(table_body);
-                                                    } else {
-                                                        $("#iploc").html('Private');
-                                                    }
-                                                });
-                                            });
-                                        </script>
+							<?php } ?>
+							<?php if ( ! empty( $billing['company'] ) || ! empty( $billing['city'] ) || ! empty( $billing['country'] ) ) { ?>
+                            <div class="wod-tiles">
+                                <div class="wod-tile">
+                                    <span class="wod-tile__ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M3 10h18"></path></svg></span>
+                                    <div>
+                                        <div class="wod-tile__k"><?php _e( "Billing Details", "wpdm-premium-packages" ); ?></div>
+                                        <div class="wod-tile__v"><?php
+                                            $wod_bits = array_filter( [ $billing['company'], trim( $billing['city'] . ' ' . $billing['state'] ), $billing['country'] ] );
+                                            echo esc_html( implode( ' · ', $wod_bits ) );
+                                        ?></div>
                                     </div>
-                                </td>
-                            </tr>
-
-                        </table>
-                    </div>
-                </div>
-                <div style="clear: both"></div>
-                <div class="col-md-12">
-                    <div class="panel panel-default">
-                        <div class="panel-heading">
-                            <div class="pull-right"><button type="button" class="btn btn-info btn-xs" data-toggle="modal" data-target="#addproduct"><?php echo Icons::get('plus', 14); ?> <?php _e('Add Item', WPDMPP_TEXT_DOMAIN); ?></button></div>
-							<?php _e( "Ordered Items", "wpdm-premium-packages" ); ?>
+                                </div>
+                            </div>
+							<?php } ?>
                         </div>
-						<?php echo $content; ?>
-
-                        <div class="panel-footer text-right bg-white">
-                            <button class="btn btn-sm btn-secondary" data-toggle="modal"
-                                    data-target="#refundmodal"><?php _e( "Refund", "wpdm-premium-packages" ); ?></button>
-                        </div>
-
-
                     </div>
 
+                    <div class="wod-card">
+                        <div class="wod-card__head"><span class="wod-card__head-l"><?php echo Icons::get('settings', 17); ?> <?php _e( "Order Management", "wpdm-premium-packages" ); ?></span></div>
+                        <div class="wod-card__body" id="orderbar">
+                            <div class="wod-ctrl">
+                                <label id="oslabel"><?php _e( "Order Status", "wpdm-premium-packages" ); ?></label>
+                                <div class="wod-ctrl__row">
+                                    <select id="osv" name="order_status" title="<?php _e( "Select Order Status", "wpdm-premium-packages" ); ?>" class="form-control wpdm-custom-select ttip">
+                                        <option value="Pending" disabled><?php _e( "Order Status", "wpdm-premium-packages" ); ?></option>
+                                        <option <?php selected( $order->order_status, 'Pending' ); ?> value="Pending">Pending</option>
+                                        <option <?php selected( $order->order_status, 'Processing' ); ?> value="Processing">Processing</option>
+                                        <option <?php selected( $order->order_status, 'Completed' ); ?> value="Completed">Completed</option>
+                                        <option <?php selected( $order->order_status, 'Expired' ); ?> value="Expired">Expired</option>
+                                        <option <?php selected( $order->order_status, 'Cancelled' ); ?> value="Cancelled">Cancelled</option>
+                                        <option value="Renew" class="text-success text-renew">Renew Order</option>
+                                    </select>
+                                    <input type="button" id="update_os" class="btn btn-primary" value="<?php esc_attr_e( 'Update', 'wpdm-premium-packages' ); ?>">
+                                </div>
+                            </div>
+                            <div class="wod-ctrl">
+                                <label id="pslabel"><?php _e( "Payment Status", "wpdm-premium-packages" ); ?></label>
+                                <div class="wod-ctrl__row">
+                                    <select id="psv" title="<?php _e( "Select Payment Status", "wpdm-premium-packages" ); ?>" class="wpdm-custom-select form-control ttip" name="payment_status">
+                                        <option value="Pending" disabled><?php _e( "Payment Status", "wpdm-premium-packages" ); ?></option>
+                                        <option <?php selected( $order->payment_status, 'Pending' ); ?> value="Pending">Pending</option>
+                                        <option <?php selected( $order->payment_status, 'Processing' ); ?> value="Processing">Processing</option>
+                                        <option <?php selected( $order->payment_status, 'Completed' ); ?> value="Completed">Completed</option>
+                                        <option <?php selected( $order->payment_status, 'Bonus' ); ?> value="Bonus">Bonus</option>
+                                        <option <?php selected( $order->payment_status, 'Gifted' ); ?> value="Gifted">Gifted</option>
+                                        <option <?php selected( $order->payment_status, 'Cancelled' ); ?> value="Cancelled">Cancelled</option>
+                                        <option <?php selected( $order->payment_status, 'Disputed' ); ?> value="Disputed">Disputed</option>
+                                        <option <?php selected( $order->payment_status, 'Refunded' ); ?> value="Refunded">Refunded</option>
+                                    </select>
+                                    <input id="update_ps" type="button" class="btn btn-primary" value="<?php esc_attr_e( 'Update', 'wpdm-premium-packages' ); ?>">
+                                </div>
+                            </div>
+                            <div id="msg" style="display:none;" class="alert alert-success"><?php _e( "Message", "wpdm-premium-packages" ); ?></div>
+                        </div>
+                    </div>
+
+                    <div class="wod-card">
+                        <div class="wod-card__head"><span class="wod-card__head-l"><?php echo Icons::get('server', 17); ?> <?php _e( "Order Info", "wpdm-premium-packages" ); ?></span></div>
+                        <div class="wod-card__body">
+                            <div class="wod-drow">
+                                <span class="wod-drow__k"><?php echo Icons::get('server', 14); ?> <?php _e( "IP Address", "wpdm-premium-packages" ); ?></span>
+                                <span class="wod-drow__v wod-mono"><?php echo esc_html( $order->IP ); ?></span>
+                            </div>
+                            <div class="wod-drow">
+                                <span class="wod-drow__k"><?php echo Icons::get('search', 14); ?> <?php _e( "Location", "wpdm-premium-packages" ); ?></span>
+                                <span class="wod-drow__v"><span id="iploc"><script>
+                                    jQuery(function ($) {
+                                        $.getJSON("https://ipapi.co/<?php echo esc_js( $order->IP ); ?>/json/", function (data) {
+                                            var table_body = "";
+                                            if (data.error !== true && data.reserved !== true) {
+                                                table_body += data.city + ", ";
+                                                table_body += data.region + ", ";
+                                                table_body += data.country;
+                                                $("#iploc").html(table_body);
+                                            } else {
+                                                $("#iploc").html('Private');
+                                            }
+                                        });
+                                    });
+                                </script></span></span>
+                            </div>
+                            <div class="wod-drow">
+                                <span class="wod-drow__k"><?php echo Icons::get('tag', 14); ?> <?php _e( "Coupon Discount", "wpdm-premium-packages" ); ?></span>
+                                <span class="wod-drow__v"><?php echo wpdmpp_price_format( $total_coupon + $order->cart_discount, true, true ); ?></span>
+                            </div>
+                            <div class="wod-drow">
+                                <span class="wod-drow__k"><?php echo Icons::get('circle-dot', 14); ?> <?php _e( "Role Discount", "wpdm-premium-packages" ); ?></span>
+                                <span class="wod-drow__v"><?php echo wpdmpp_price_format( $role_discount, true, true ); ?></span>
+                            </div>
+                        </div>
+                    </div>
 
                 </div>
             </div>
-
-
-			<?php
-			do_action("wpdmpp_order_details_after_order_items", $order);
-			include( dirname( __FILE__ ) . '/renew-invoices.php' );
-			echo "<div class='well' style='font-weight: 700;font-size: 12pt'>" . __( "Order Notes", "wpdm-premium-packages" ) . "</div>";
-			include( dirname( __FILE__ ) . '/order-notes.php' );
-			do_action("wpdmpp_order_details_after_order_notes", $order);
-			?>
+            <?php do_action("wpdmpp_order_details_after_order_notes", $order); ?>
         </div>
 
 
@@ -809,6 +824,7 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 pm: $(this).data('pm')
             }, function (res) {
                 $('#pmname').html(res.pmname);
+                $('#changepmmodal').modal('hide');
                 WPDM.notify('<?php echo ( Icons::get('check-double', 14) ); ?> ' + res.msg, 'success', 'top-center', 4000);
                 WPDM.unblockUI('#orderbar');
                 // Remove loading state
@@ -1101,27 +1117,8 @@ $renews = $wpdb->get_results( $wpdb->prepare(
             }
         });
 
-        // Payment Method Dropdown Toggle
-        $('#paymentMethodBtn').on('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var $parent = $(this).closest('.wpdm-pm-dropdown');
-            // Close other dropdowns
-            $('.wpdm-order-actions').removeClass('open');
-            $parent.toggleClass('open');
-        });
-
-        // Close payment method dropdown when clicking outside
-        $(document).on('click', function(e) {
-            if (!$(e.target).closest('.wpdm-pm-dropdown').length) {
-                $('.wpdm-pm-dropdown').removeClass('open');
-            }
-        });
-
-        // Close payment method dropdown after selecting
-        $('.wpdm-pm-dropdown__item').on('click', function() {
-            $(this).closest('.wpdm-pm-dropdown').removeClass('open');
-        });
+        // Payment method change uses a Bootstrap modal (#changepmmodal) — the
+        // .changepm handler above performs the AJAX and hides the modal on success.
 
     });
 </script>
