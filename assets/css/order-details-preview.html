@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Details — Design Preview</title>
+<!-- Real production stylesheet -->
+<link rel="stylesheet" href="wpdmpp-dashboard.css">
+<style>
+    /* WPDM global CSS variables (normally provided by front.css) */
+    :root {
+        --color-primary: #6366f1;
+        --color-primary-rgb: 99, 102, 241;
+        --color-primary-hover: #4f46e5;
+        --color-success: #10b981;
+        --color-success-rgb: 16, 185, 129;
+        --color-warning: #f59e0b;
+        --color-warning-rgb: 245, 158, 11;
+        --color-danger: #ef4444;
+        --color-danger-rgb: 239, 68, 68;
+        --color-info: #3b82f6;
+        --color-info-rgb: 59, 130, 246;
+        --text-primary: #1e293b;
+        --text-secondary: #475569;
+        --text-muted: #94a3b8;
+        --border-color: #e2e8f0;
+        --bg-secondary: #f8fafc;
+        --bg-body: #ffffff;
+        --bg-tertiary: #f1f5f9;
+        --radius-lg: 12px;
+        --radius: 8px;
+        --radius-sm: 4px;
+        --radius-full: 9999px;
+        --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+        --transition: 150ms cubic-bezier(0.4,0,0.2,1);
+        --wpdm-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        /* dark-mode tokens */
+        --dm-text: #f1f5f9;
+        --dm-text-secondary: #cbd5e1;
+        --dm-text-muted: #94a3b8;
+        --dm-border: rgba(255,255,255,0.1);
+        --dm-bg-secondary: #1e293b;
+        --dm-bg-tertiary: #334155;
+    }
+    /* Preview chrome only — not part of the plugin */
+    body { margin: 0; background: #eef1f5; font-family: var(--wpdm-font); }
+    .pv-bar {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; align-items: center; gap: 16px;
+        padding: 10px 24px; background: #0f172a; color: #fff;
+        font-size: 13px;
+    }
+    .pv-bar strong { font-size: 14px; }
+    .pv-bar button {
+        margin-left: auto; padding: 6px 14px; border: 1px solid #334155;
+        background: #1e293b; color: #fff; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .pv-canvas { max-width: 920px; margin: 28px auto; padding: 0 20px; }
+    .pv-label {
+        font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+        color: #64748b; margin: 36px 0 12px;
+    }
+    .pv-stage { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }
+    body.pv-dark .pv-stage { background: #0f172a; border-color: #1e293b; }
+    body.pv-dark { background: #020617; }
+    body.pv-dark .pv-label { color: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="pv-bar">
+    <strong>Order Details — Design Preview</strong>
+    <span>Real stylesheet · sample data · light/dark</span>
+    <button onclick="document.body.classList.toggle('pv-dark');document.querySelectorAll('.wpdmpp-order-detail').forEach(function(e){e.classList.toggle('wpdmpp-dark')})">Toggle dark mode</button>
+</div>
+
+<div class="pv-canvas">
+
+<!-- ════════ STATE 1: Completed order w/ subscription ════════ -->
+<div class="pv-label">State 1 · Completed order with active subscription</div>
+<div class="pv-stage w3eden">
+<div class="wpdmpp-order-detail">
+
+    <div class="wpdmpp-od__alert wpdmpp-od__alert--success">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        Your order note has been added.
+    </div>
+
+    <div class="wpdmpp-od__header">
+        <div class="wpdmpp-od__breadcrumb">
+            <a href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> All Orders</a>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <span class="wpdmpp-od__breadcrumb-current">WPDM6A295B5C75BE3</span>
+            <span class="wpdmpp-status wpdmpp-status--completed">Completed</span>
+        </div>
+        <div class="wpdmpp-od__actions">
+            <button type="button" class="wpdmpp-btn wpdmpp-btn--sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg> Invoice</button>
+            <button class="wpdmpp-btn wpdmpp-btn--danger wpdmpp-btn--sm">Cancel Subscription</button>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__summary">
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon wpdmpp-od__card-icon--completed"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Order Status</div>
+                <div class="wpdmpp-od__card-value">Completed</div>
+            </div>
+        </div>
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Order Date</div>
+                <div class="wpdmpp-od__card-value">June 18, 2026</div>
+            </div>
+        </div>
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Payment Method</div>
+                <div class="wpdmpp-od__card-value">PayPal</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__subscription">
+        <div class="wpdmpp-od__sub-card">
+            <div class="wpdmpp-od__sub-label">Auto Renew</div>
+            <div class="wpdmpp-od__sub-value"><span class="wpdmpp-renew-badge wpdmpp-renew-badge--active">Active</span></div>
+        </div>
+        <div class="wpdmpp-od__sub-card">
+            <div class="wpdmpp-od__sub-label">Next Renew Date</div>
+            <div class="wpdmpp-od__sub-value">June 18, 2027</div>
+        </div>
+        <div class="wpdmpp-od__sub-card">
+            <div class="wpdmpp-od__sub-label">Billing Period</div>
+            <div class="wpdmpp-od__sub-value">Every 1 year</div>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__section">
+        <h3 class="wpdmpp-od__section-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg> Order Items</h3>
+        <div class="wpdmpp-od__items-wrap">
+            <div class="wpdmpp-od__items-head has-download">
+                <div>Product</div><div>Price</div><div>License</div><div>Total</div>
+                <div class="wpdmpp-od__col-right">Download</div>
+            </div>
+
+            <div class="wpdmpp-od__item has-download">
+                <div class="wpdmpp-od__item-product">
+                    <div class="wpdmpp-od__item-thumb"><img src="https://placehold.co/40x40/6366f1/fff?text=P" alt=""></div>
+                    <div class="wpdmpp-od__item-info">
+                        <div class="wpdmpp-od__item-name"><a href="#">WPDM Business Membership</a></div>
+                        <div class="wpdmpp-od__item-meta">Extended License</div>
+                    </div>
+                </div>
+                <div class="wpdmpp-od__item-price">$59.00</div>
+                <div class="wpdmpp-od__item-license"><a class="wpdmpp-od__license-btn" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></a></div>
+                <div class="wpdmpp-od__item-total">$59.00</div>
+                <div class="wpdmpp-od__item-download">
+                    <a href="#" class="wpdmpp-btn wpdmpp-btn--success wpdmpp-btn--xs"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download</a>
+                    <button type="button" class="wpdmpp-btn wpdmpp-btn--toggle wpdmpp-od__open-files" data-target="#pv-files-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"></path></svg> Files (8)</button>
+                </div>
+            </div>
+
+            <!-- File modal (demo: 8 files → search + scroll) -->
+            <div class="wpdmpp-od__modal" id="pv-files-1" aria-hidden="true">
+                <div class="wpdmpp-od__modal-backdrop" data-close></div>
+                <div class="wpdmpp-od__modal-dialog" role="dialog" aria-modal="true" aria-label="Files for UI Pack">
+                    <div class="wpdmpp-od__modal-head">
+                        <div class="wpdmpp-od__modal-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
+                            <span class="wpdmpp-od__modal-name">UI Pack</span>
+                            <span class="wpdmpp-od__modal-count">8 files</span>
+                        </div>
+                        <button type="button" class="wpdmpp-od__modal-close" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                    </div>
+                    <div class="wpdmpp-od__modal-body">
+                        <div class="wpdmpp-od__modal-search">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+                            <input type="search" class="wpdm-od-search-file" data-filelist="#pv-filelist-1" placeholder="Search 8 files...">
+                        </div>
+                        <ul class="wpdmpp-od__files-list" id="pv-filelist-1">
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></span><span class="wpdmpp-od__file-name">Avatar-Spirits.jpg</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></span><span class="wpdmpp-od__file-name">Serial-Mom.jpg</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg></span><span class="wpdmpp-od__file-name">paypal-integration-guide.pdf</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></span><span class="wpdmpp-od__file-name">Superman.jpg</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg></span><span class="wpdmpp-od__file-name">source-files.zip</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M7 3v18"></path><path d="M3 7.5h4"></path><path d="M3 12h18"></path><path d="M3 16.5h4"></path><path d="M17 3v18"></path><path d="M17 7.5h4"></path><path d="M17 16.5h4"></path></svg></span><span class="wpdmpp-od__file-name">walkthrough.mp4</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span><span class="wpdmpp-od__file-name">intro-jingle.mp3</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                            <li class="wpdmpp-od__file-item"><span class="wpdmpp-od__file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><span class="wpdmpp-od__file-name">README.txt</span><a href="#" class="wpdmpp-od__file-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></a></li>
+                        </ul>
+                        <div class="wpdmpp-od__files-empty">No files match your search.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wpdmpp-od__item has-download">
+                <div class="wpdmpp-od__item-product">
+                    <div class="wpdmpp-od__item-thumb"><img src="https://placehold.co/40x40/10b981/fff?text=S" alt=""></div>
+                    <div class="wpdmpp-od__item-info">
+                        <div class="wpdmpp-od__item-name"><a href="#">Amazon S3 Add-on</a></div>
+                        <div class="wpdmpp-od__item-meta">Qty: 2</div>
+                    </div>
+                </div>
+                <div class="wpdmpp-od__item-price">$19.00</div>
+                <div class="wpdmpp-od__item-license">&mdash;</div>
+                <div class="wpdmpp-od__item-total">$38.00</div>
+                <div class="wpdmpp-od__item-download">
+                    <a href="#" class="wpdmpp-btn wpdmpp-btn--success wpdmpp-btn--xs"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download</a>
+                </div>
+            </div>
+
+            <div class="wpdmpp-od__totals">
+                <div class="wpdmpp-od__total-row"><span>Subtotal</span><span>$97.00</span></div>
+                <div class="wpdmpp-od__total-row"><span>Coupon Discount</span><span>&minus; $9.70</span></div>
+                <div class="wpdmpp-od__total-row"><span>Tax</span><span>+ $7.30</span></div>
+                <div class="wpdmpp-od__total-row wpdmpp-od__total-row--grand"><span>Total</span><span>$94.60</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__section wpdmpp-od__notes">
+        <h3 class="wpdmpp-od__section-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Order Notes</h3>
+        <div id="all-notes">
+            <div class="wpdmpp-od__note">
+                <div class="wpdmpp-od__note-body">Thanks for your purchase! Let us know if you need help activating the license.</div>
+                <div class="wpdmpp-od__note-footer">
+                    <div class="wpdmpp-od__note-meta">
+                        <span class="wpdmpp-od__note-meta-item">Seller</span>
+                        <span class="wpdmpp-od__note-meta-item">June 18, 2026 02:14</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<!-- ════════ STATE 2: Expired order w/ renew CTA ════════ -->
+<div class="pv-label">State 2 · Expired order with renewal CTA</div>
+<div class="pv-stage w3eden">
+<div class="wpdmpp-order-detail">
+
+    <div class="wpdmpp-od__header">
+        <div class="wpdmpp-od__breadcrumb">
+            <a href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> All Orders</a>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <span class="wpdmpp-od__breadcrumb-current">WPDM6A297DB32CA77</span>
+            <span class="wpdmpp-status wpdmpp-status--expired">Expired</span>
+        </div>
+        <div class="wpdmpp-od__actions"></div>
+    </div>
+
+    <div class="wpdmpp-od__summary">
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon wpdmpp-od__card-icon--expired"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Order Status</div>
+                <div class="wpdmpp-od__card-value">Expired</div>
+            </div>
+        </div>
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Order Date</div>
+                <div class="wpdmpp-od__card-value">May 21, 2025</div>
+            </div>
+        </div>
+        <div class="wpdmpp-od__card">
+            <div class="wpdmpp-od__card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+            <div class="wpdmpp-od__card-body">
+                <div class="wpdmpp-od__card-label">Payment Method</div>
+                <div class="wpdmpp-od__card-value">Stripe</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__section">
+        <h3 class="wpdmpp-od__section-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg> Order Items</h3>
+        <div class="wpdmpp-od__items-wrap">
+            <div class="wpdmpp-od__items-head">
+                <div>Product</div><div>Price</div><div>License</div><div>Total</div>
+            </div>
+            <div class="wpdmpp-od__item">
+                <div class="wpdmpp-od__item-product">
+                    <div class="wpdmpp-od__item-thumb"><img src="https://placehold.co/40x40/f59e0b/fff?text=D" alt=""></div>
+                    <div class="wpdmpp-od__item-info">
+                        <div class="wpdmpp-od__item-name"><a href="#">Download Manager Pro</a></div>
+                        <div class="wpdmpp-od__item-meta">Personal License</div>
+                    </div>
+                </div>
+                <div class="wpdmpp-od__item-price">$49.00</div>
+                <div class="wpdmpp-od__item-license">&mdash;</div>
+                <div class="wpdmpp-od__item-total">$49.00</div>
+            </div>
+            <div class="wpdmpp-od__totals">
+                <div class="wpdmpp-od__total-row"><span>Subtotal</span><span>$49.00</span></div>
+                <div class="wpdmpp-od__total-row wpdmpp-od__total-row--grand"><span>Total</span><span>$49.00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wpdmpp-od__cta">
+        <div class="wpdmpp-od__cta-text">Get continuous support and update for another 365 days</div>
+        <a class="wpdmpp-btn wpdmpp-btn--success" href="#">Renew Now</a>
+    </div>
+
+</div>
+</div>
+
+</div>
+
+<script>
+// Minimal modal wiring for the preview (the plugin uses the jQuery version in the template)
+document.addEventListener('click', function(e){
+    var opener = e.target.closest('.wpdmpp-od__open-files');
+    if(opener){
+        var m = document.querySelector(opener.getAttribute('data-target'));
+        if(m){ m.classList.add('is-open'); m.setAttribute('aria-hidden','false'); document.body.classList.add('wpdmpp-od-modal-open'); var s = m.querySelector('.wpdm-od-search-file'); if(s) setTimeout(function(){ s.focus(); }, 60); }
+        return;
+    }
+    var closer = e.target.closest('.wpdmpp-od__modal [data-close]');
+    if(closer){
+        var modal = closer.closest('.wpdmpp-od__modal');
+        modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('wpdmpp-od-modal-open');
+    }
+});
+document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ document.querySelectorAll('.wpdmpp-od__modal.is-open').forEach(function(m){ m.classList.remove('is-open'); m.setAttribute('aria-hidden','true'); document.body.classList.remove('wpdmpp-od-modal-open'); }); }
+});
+document.addEventListener('input', function(e){
+    if(!e.target.classList.contains('wpdm-od-search-file')) return;
+    var v = e.target.value.toLowerCase();
+    var list = document.querySelector(e.target.getAttribute('data-filelist'));
+    var visible = 0;
+    list.querySelectorAll('li').forEach(function(li){
+        var match = li.textContent.toLowerCase().indexOf(v) > -1;
+        li.style.display = match ? '' : 'none';
+        if(match) visible++;
+    });
+    var empty = list.parentNode.querySelector('.wpdmpp-od__files-empty');
+    if(empty) empty.style.display = visible === 0 ? 'block' : 'none';
+});
+</script>
+</body>
+</html>

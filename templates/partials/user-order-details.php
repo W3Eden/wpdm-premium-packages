@@ -217,6 +217,19 @@ do_action('wpdmpp_order_details_after_subscription', $order);
         $total = 0;
         $cart_items = $order->getCartData();
 
+        // Map a file extension to a file-type icon for the file modal.
+        $wpdmpp_file_icon = static function ($filename) {
+            $map = [
+                'jpg' => 'image', 'jpeg' => 'image', 'png' => 'image', 'gif' => 'image',
+                'webp' => 'image', 'svg' => 'image', 'bmp' => 'image', 'ico' => 'image',
+                'mp4' => 'film', 'mov' => 'film', 'avi' => 'film', 'mkv' => 'film', 'webm' => 'film',
+                'mp3' => 'music', 'wav' => 'music', 'ogg' => 'music', 'flac' => 'music', 'm4a' => 'music',
+                'zip' => 'archive', 'rar' => 'archive', '7z' => 'archive', 'tar' => 'archive', 'gz' => 'archive',
+            ];
+            $ext = strtolower(pathinfo((string) $filename, PATHINFO_EXTENSION));
+            return $map[$ext] ?? 'file-text';
+        };
+
         foreach ($items as $item) :
             $ditem = null;
             if(wpdm_valueof($item, 'product_type') !== 'dynamic')
@@ -312,35 +325,54 @@ do_action('wpdmpp_order_details_after_subscription', $order);
             <?php if ($is_completed) : ?>
             <div class="wpdmpp-od__item-download">
                 <?php if ($show_download_button): ?>
-                    <a href="<?php echo esc_url($download_link); ?>" class="wpdmpp-btn wpdmpp-btn--success wpdmpp-btn--xs"><?php echo \WPDMPP\UI\Icons::get('download', 12); ?> <?php echo esc_html($download_button_label); ?></a>
+                    <a href="<?php echo esc_url($download_link); ?>" class="wpdmpp-btn wpdmpp-btn--success d-block text-center w-100 wpdmpp-btn--sm"><?php echo \WPDMPP\UI\Icons::get('download', 12); ?> <?php echo esc_html($download_button_label); ?></a>
                 <?php endif; ?>
                 <?php if ($file_count > 1): ?>
-                    <button type="button" class="wpdmpp-btn wpdmpp-btn--toggle wpdmpp-od__toggle-files" data-target="#wpdmpp-files-<?php echo esc_attr($item['pid']); ?>">
-                        <?php printf(__('Files (%d)', 'wpdm-premium-packages'), $file_count); ?>
-                        <?php echo \WPDMPP\UI\Icons::get('chevron-down', 12); ?>
+                    <button type="button" class="wpdmpp-btn d-block w-100 wpdmpp-btn--sm wpdmpp-od__open-files" data-target="#wpdmpp-files-<?php echo esc_attr($item['pid']); ?>">
+                        <?php echo \WPDMPP\UI\Icons::get('list', 12); ?> <?php printf(__('Files (%d)', 'wpdm-premium-packages'), $file_count); ?>
                     </button>
                 <?php endif; ?>
             </div>
             <?php endif; ?>
         </div>
 
-        <?php // Expandable file panel ?>
-        <?php if ($is_completed && $file_count > 1) : ?>
-        <div class="wpdmpp-od__files" id="wpdmpp-files-<?php echo esc_attr($item['pid']); ?>">
-            <?php if ($file_count > 5): ?>
-                <input type="search" class="wpdmpp-od__files-search wpdm-od-search-file" data-filelist="#wpdmpp-filelist-<?php echo esc_attr($item['pid']); ?>" placeholder="<?php echo esc_attr(sprintf(__("Search files... (%d total)", "download-manager"), $file_count)); ?>" />
-            <?php endif; ?>
-            <ul class="wpdmpp-od__files-list" id="wpdmpp-filelist-<?php echo esc_attr($item['pid']); ?>">
-                <?php foreach ($files as $ind => $ff):
-                    $data = $ditem ? get_post_meta($ditem->ID,'__wpdm_fileinfo', true) : [];
-                    $file_title = isset($data[$ind], $data[$ind]['title']) && !empty($data[$ind]['title']) ? $data[$ind]['title'] : basename($ff);
-                ?>
-                <li class="wpdmpp-od__file-item">
-                    <span class="wpdmpp-od__file-name"><?php echo esc_html($file_title); ?></span>
-                    <a href="<?php echo esc_url($download_link . '&ind=' . $ind); ?>" class="wpdmpp-btn wpdmpp-btn--success wpdmpp-btn--xs"><?php _e("Download", "download-manager"); ?></a>
-                </li>
-                <?php endforeach; ?>
-            </ul>
+        <?php // File list modal — keeps the items table compact regardless of file count ?>
+        <?php if ($is_completed && $file_count > 1) :
+            $item_title = get_the_title($item['pid']);
+        ?>
+        <div class="wpdmpp-od__modal" id="wpdmpp-files-<?php echo esc_attr($item['pid']); ?>" aria-hidden="true">
+            <div class="wpdmpp-od__modal-backdrop" data-close></div>
+            <div class="wpdmpp-od__modal-dialog" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr(sprintf(__('Files for %s', 'wpdm-premium-packages'), $item_title)); ?>">
+                <div class="wpdmpp-od__modal-head">
+                    <div class="wpdmpp-od__modal-title">
+                        <?php echo \WPDMPP\UI\Icons::get('layers', 16); ?>
+                        <span class="wpdmpp-od__modal-name"><?php echo esc_html($item_title); ?></span>
+                        <span class="wpdmpp-od__modal-count"><?php printf(_n('%d file', '%d files', $file_count, 'wpdm-premium-packages'), $file_count); ?></span>
+                    </div>
+                    <button type="button" class="wpdmpp-od__modal-close" data-close aria-label="<?php esc_attr_e('Close', 'wpdm-premium-packages'); ?>"><?php echo \WPDMPP\UI\Icons::get('close', 18); ?></button>
+                </div>
+                <div class="wpdmpp-od__modal-body">
+                    <?php if ($file_count > 5): ?>
+                    <div class="wpdmpp-od__modal-search">
+                        <?php echo \WPDMPP\UI\Icons::get('search', 16); ?>
+                        <input type="search" class="wpdm-od-search-file" data-filelist="#wpdmpp-filelist-<?php echo esc_attr($item['pid']); ?>" placeholder="<?php echo esc_attr(sprintf(__("Search %d files...", "wpdm-premium-packages"), $file_count)); ?>" />
+                    </div>
+                    <?php endif; ?>
+                    <ul class="wpdmpp-od__files-list" id="wpdmpp-filelist-<?php echo esc_attr($item['pid']); ?>">
+                        <?php foreach ($files as $ind => $ff):
+                            $data = $ditem ? get_post_meta($ditem->ID,'__wpdm_fileinfo', true) : [];
+                            $file_title = isset($data[$ind], $data[$ind]['title']) && !empty($data[$ind]['title']) ? $data[$ind]['title'] : basename($ff);
+                        ?>
+                        <li class="wpdmpp-od__file-item">
+                            <span class="wpdmpp-od__file-icon"><?php echo \WPDMPP\UI\Icons::get($wpdmpp_file_icon($ff), 16); ?></span>
+                            <span class="wpdmpp-od__file-name" title="<?php echo esc_attr($file_title); ?>"><?php echo esc_html($file_title); ?></span>
+                            <a href="<?php echo esc_url($download_link . '&ind=' . $ind); ?>" class="wpdmpp-od__file-dl" aria-label="<?php echo esc_attr(sprintf(__('Download %s', 'wpdm-premium-packages'), $file_title)); ?>"><?php echo \WPDMPP\UI\Icons::get('download', 16); ?></a>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <div class="wpdmpp-od__files-empty"><?php _e('No files match your search.', 'wpdm-premium-packages'); ?></div>
+                </div>
+            </div>
         </div>
         <?php endif; ?>
 
@@ -557,19 +589,41 @@ do_action('wpdmpp_order_details_after_subscription', $order);
 <script>
 jQuery(function($){
 
-    // File panel toggle
-    $('body').on('click', '.wpdmpp-od__toggle-files', function(){
-        var target = $(this).data('target');
-        $(target).toggleClass('is-open');
+    // ── File modal ──
+    function openFilesModal($modal){
+        if(!$modal.length) return;
+        $modal.addClass('is-open').attr('aria-hidden', 'false');
+        $('body').addClass('wpdmpp-od-modal-open');
+        var $search = $modal.find('.wpdm-od-search-file');
+        if($search.length){ setTimeout(function(){ $search.trigger('focus'); }, 60); }
+    }
+    function closeFilesModal($modal){
+        if(!$modal.length) return;
+        $modal.removeClass('is-open').attr('aria-hidden', 'true');
+        $('body').removeClass('wpdmpp-od-modal-open');
+    }
+
+    $('body').on('click', '.wpdmpp-od__open-files', function(){
+        openFilesModal($($(this).data('target')));
+    });
+    $('body').on('click', '.wpdmpp-od__modal [data-close]', function(){
+        closeFilesModal($(this).closest('.wpdmpp-od__modal'));
+    });
+    $(document).on('keydown', function(e){
+        if(e.key === 'Escape') closeFilesModal($('.wpdmpp-od__modal.is-open'));
     });
 
-    // File search
+    // File search (scoped to the modal's list)
     $('body').on('keyup', '.wpdm-od-search-file', function(){
         var value = $(this).val().toLowerCase();
         var list = $(this).data('filelist');
+        var visible = 0;
         $(list + ' li').each(function(){
-            $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            var match = $(this).text().toLowerCase().indexOf(value) > -1;
+            $(this).toggle(match);
+            if(match) visible++;
         });
+        $(list).siblings('.wpdmpp-od__files-empty').toggle(visible === 0);
     });
 
     <?php if(isset($wpdmpp_settings['auto_renew']) && $wpdmpp_settings['auto_renew'] == 1): ?>
