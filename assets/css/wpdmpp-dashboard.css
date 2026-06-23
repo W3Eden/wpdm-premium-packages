@@ -1346,6 +1346,8 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
 .w3eden .wpdmpp-order-detail .wpdmpp-btn--sm {
     padding: 5px 12px;
     font-size: 12px;
+    min-height: 12px;
+    border-radius: var(--o-radius-sm);
 }
 
 .w3eden .wpdmpp-order-detail .wpdmpp-btn--xs {
