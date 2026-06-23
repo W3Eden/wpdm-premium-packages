@@ -274,6 +274,7 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
 .wpdmpp-od-admin #changepmmodal .wod-pm-option{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid var(--wod-line);border-radius:11px;font-size:14px;font-weight:600;color:var(--wod-sec);cursor:pointer;transition:background .15s,border-color .15s;}
 .wpdmpp-od-admin #changepmmodal .wod-pm-option:hover{background:var(--wod-primary-l);border-color:#dcdffb;color:var(--wod-primary);}
 .wpdmpp-od-admin #changepmmodal .wod-pm-option svg{color:var(--wod-primary);flex:none;}
+.w3eden .btn.btn-xs { line-height: 24px; }
 </style>
 
             <span id="lng" class="color-red" style="margin-left: 20px;display: none"><?php echo Icons::spinner(16); ?> <?php _e( 'Please Wait...', 'wpdm-premium-packages' ); ?></span>
