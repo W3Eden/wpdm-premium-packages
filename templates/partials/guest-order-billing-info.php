@@ -49,14 +49,17 @@ $tax_class         = wpdmpp_tax_active() ? 'calculate-tax' : '';
     .wpdm-dialog .control-label { font-size: 10pt; margin-bottom: 4px !important; display:block; }
     /* overflow-x:hidden contains the Bootstrap .row negative margins (-15px) so
        the dialog body doesn't get a horizontal scrollbar. */
-    .wpdmpp-billing-fields { max-height: 60vh; overflow-y: auto; overflow-x: hidden; }
     .wpdmpp-billing-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+    .wpdmpp-billing-fields {
+        max-height: calc(100vh - 200px) !important;
+        overflow-y: auto;
+    }
 </style>
 
 <script type="text/template" id="wpdmpp-billing-tpl">
     <form id="billing-info-form" method="post">
         <input type="hidden" name="oid" value="<?php echo Crypt::encrypt( Session::get('guest_order')); ?>" />
-        <div class="wpdmpp-billing-fields">
+        <div class="wpdmpp-billing-fields p-3">
             <!-- name -->
             <div class="form-group">
                 <div class="controls row">
