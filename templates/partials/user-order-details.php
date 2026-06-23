@@ -104,8 +104,10 @@ if ($is_membership && $membership_period > 0 && $membership_period_unit !== '') 
 <?php // ── Header ── ?>
 <div class="wpdmpp-od__header">
     <div class="wpdmpp-od__breadcrumb">
+        <?php if ( empty($hide_orders_link) ) : // Guest order view hides the "All Orders" link (no order list to return to). ?>
         <a href="<?php echo esc_url($link); ?>"><?php echo \WPDMPP\UI\Icons::get('arrow-left', 14); ?> <?php _e("All Orders", "wpdm-premium-packages"); ?></a>
         <?php echo \WPDMPP\UI\Icons::get('chevron-right', 14); ?>
+        <?php endif; ?>
         <span class="wpdmpp-od__breadcrumb-current"><?php echo $title; ?></span>
         <span class="wpdmpp-status wpdmpp-status--<?php echo esc_attr($status_key); ?>"><?php echo esc_html($order_status); ?></span>
     </div>

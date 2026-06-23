@@ -81,8 +81,10 @@ if (is_array($items) && count($items) == 0 && is_array($cart_data) && ! empty($c
 
 $title = $order->getTitle() ?: sprintf(__('Order # %s', 'wpdm-premium-packages'), $order_id);
 
-// Breadcrumb "back" exits guest mode and returns to the lookup form.
-$link = home_url('/?exitgo=1');
+// Guests have no "All Orders" list to return to — hide that breadcrumb link
+// in the shared template (the Exit button below handles leaving).
+$hide_orders_link = true;
+$link = '';
 
 $renews = $wpdb->get_results($wpdb->prepare(
     "SELECT * FROM {$wpdb->prefix}ahm_order_renews WHERE order_id = %s",
