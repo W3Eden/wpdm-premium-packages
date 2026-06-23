@@ -254,8 +254,6 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
 .wpdmpp-od-admin .wod-cust table td:first-child{color:var(--wod-mut2);font-weight:500;width:62px;white-space:nowrap;}
 .wpdmpp-od-admin .wod-cust table a{color:var(--wod-primary);font-weight:600;}
 .wpdmpp-od-admin .wod-cust table th{color:var(--wod-mut);font-size:12px;font-weight:600;padding-top:10px;text-align:left;}
-.wpdmpp-od-admin .wod-cust .input-group{display:flex;gap:8px;margin-top:6px;}
-.wpdmpp-od-admin .wod-cust .input-group .form-control{height:38px;border-radius:9px;border:1px solid #e4e6ee;flex:1;padding:0 11px;}
 .wpdmpp-od-admin .wod-tiles{display:flex;flex-direction:column;gap:6px;margin-top:16px;}
 .wpdmpp-od-admin .wod-tile{display:flex;align-items:flex-start;gap:12px;padding:6px 0;}
 .wpdmpp-od-admin .wod-tile__ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--wod-soft);display:flex;align-items:center;justify-content:center;color:var(--wod-mut);}
@@ -503,7 +501,7 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                                 <thead><tr><th><?php echo __( "This order is not associated with any registered user", "wpdm-premium-packages" ); ?></th></tr></thead>
                                 <tr>
                                     <td id="ausre">
-                                        <div class="input-group"><input placeholder="Username or Email" type="text" class="form-control" id="ausr"><span class="input-group-btn"><input type="button" id="ausra" class="btn btn-primary" value="<?php echo __( "Assign User", "wpdm-premium-packages" ); ?>"></span></div>
+                                        <div class="input-group"><input placeholder="Username or Email" type="text" class="form-control" id="ausr"><div class="input-group-btn"><input type="button" id="ausra" class="btn btn-primary" value="<?php echo __( "Assign User", "wpdm-premium-packages" ); ?>"></div></div>
                                     </td>
                                 </tr>
                             </table>

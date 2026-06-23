@@ -225,29 +225,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol__field--wide{flex:1.4 1 210px;}
 .wpdmpp-ol__field--action{flex:0 0 auto;}
 .wpdmpp-ol__label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ol-muted);}
-.wpdmpp-ol .panel-body .wpdmpp-ol__field .form-control,
-.wpdmpp-ol .panel-body .wpdmpp-ol__field select.form-control{
-	height:38px;width:100%;padding:8px 12px;
-	border:1px solid var(--ol-border);border-radius:var(--ol-radius-sm);
-	background:var(--ol-surface);color:var(--ol-text);font-size:13.5px;
-	box-shadow:none;transition:border-color .15s ease,box-shadow .15s ease;
-}
-.wpdmpp-ol .wpdmpp-ol__field .form-control:focus{
-	border-color:var(--ol-primary);
-	box-shadow:0 0 0 3px rgba(var(--ol-primary-rgb),.16);
-	outline:none;
-}
-.wpdmpp-ol .wpdmpp-ol__field .form-control::placeholder{color:var(--ol-faint);}
-.wpdmpp-ol__search-btn.btn{
-	height:38px;display:inline-flex;align-items:center;gap:7px;
-	padding:0 20px;border-radius:var(--ol-radius-sm);
-	background:var(--ol-primary);border:1px solid var(--ol-primary);color:#fff;
-	font-weight:600;font-size:13.5px;box-shadow:var(--ol-shadow-sm);
-	transition:filter .15s ease,box-shadow .15s ease;
-}
-.wpdmpp-ol__search-btn.btn:hover{filter:brightness(1.06);color:#fff;box-shadow:0 4px 14px -4px rgba(var(--ol-primary-rgb),.5);}
-.wpdmpp-ol__search-btn.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(var(--ol-primary-rgb),.35);}
-.wpdmpp-ol__search-btn svg{width:15px;height:15px;}
 
 /* result meta bar (inside #order-search, swapped on AJAX search) */
 .wpdmpp-ol__resultbar{
@@ -288,6 +265,9 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol .check-column{width:42px;text-align:center;}
 .wpdmpp-ol .check-column input[type=checkbox]{margin:0;cursor:pointer;}
 .wpdmpp-ol .ol-col-order{width:230px;}
+.wpdmpp-ol .ol-col-icon{width:46px;text-align:center;}
+.wpdmpp-ol .ol-th-ico{display:inline-flex;align-items:center;justify-content:center;color:var(--ol-faint);}
+.wpdmpp-ol .ol-th-ico svg{width:16px;height:16px;}
 .wpdmpp-ol .ol-order-id{display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-weight:700;font-size:14px;letter-spacing:-.01em;}
 .wpdmpp-ol .ol-sub{display:flex;align-items:center;gap:10px;max-width:230px;font-size:12px;color:var(--ol-faint);margin-top:4px;}
 .wpdmpp-ol .ol-sub svg{width:13px;height:13px;vertical-align:-2px;}
@@ -307,7 +287,10 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol .ol-cust-email{font-size:12.5px;color:var(--ol-muted);}
 .wpdmpp-ol .text-filter{color:var(--ol-faint);display:inline-flex;vertical-align:middle;}
 .wpdmpp-ol .text-filter:hover{color:var(--ol-primary);}
-.wpdmpp-ol .ol-date{font-size:13px;color:var(--ol-text);white-space:nowrap;}
+.wpdmpp-ol .ol-date{font-size:13px;color:var(--ol-text);}
+.wpdmpp-ol .ol-date__stack{display:inline-flex;flex-direction:column;line-height:1.3;}
+.wpdmpp-ol .ol-date__d{white-space:nowrap;}
+.wpdmpp-ol .ol-date__t{font-size:11.5px;color:var(--ol-faint);white-space:nowrap;}
 .wpdmpp-ol .ol-muted{color:var(--ol-muted);}
 
 /* status pills (icon + label) */
@@ -394,7 +377,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 	.wpdmpp-ol__toolbar{gap:10px;}
 	.wpdmpp-ol__field,.wpdmpp-ol__field--wide{flex:1 1 100%;}
 	.wpdmpp-ol__field--action{flex:1 1 100%;}
-	.wpdmpp-ol__search-btn.btn{width:100%;justify-content:center;}
 	/* Drop the desktop min-width so the stacked fallback table isn't forced wide. */
 	.wpdmpp-ol table.table-wpdmpp{min-width:0;}
 	.wpdmpp-orders-responsive.is-vue-ready .wpdmpp-orders-tablewrap{display:none;}
@@ -503,7 +485,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 						<input class="form-control" type="text" placeholder="<?php _e("ID, email or username","wpdm-premium-packages");?>" id="ol-f-customer" name="customer" value="<?php if(isset($_REQUEST['customer'])) echo esc_attr($_REQUEST['customer']); ?>">
 					</div>
 					<div class="wpdmpp-ol__field wpdmpp-ol__field--action">
-						<button type="submit" class="btn wpdmpp-ol__search-btn" id="doaction" name="doaction"><?php echo Icons::get('search', 14); ?> <?php _e('Search','wpdm-premium-packages'); ?></button>
+						<button type="submit" class="btn btn-light" id="doaction" name="doaction"><?php echo Icons::get('search', 14); ?> <?php _e('Search','wpdm-premium-packages'); ?></button>
 					</div>
 				</div>
 			</div>
@@ -546,8 +528,8 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 					<th class="manage-column" scope="col"><?php _e("Customer","wpdm-premium-packages");?></th>
 					<th class="manage-column column-parent" scope="col"><?php _e("Order Date","wpdm-premium-packages");?></th>
 					<th class="manage-column" scope="col"><a href="edit.php?post_type=wpdmpro&page=orders&paged=<?php echo wpdm_query_var('paged') ?>&orderby=expire_date&order=<?php echo wpdm_query_var('order') == 'asc'?'desc':'asc';  ?>"><?php _e("Expire Date","wpdm-premium-packages");?> <?php if(wpdm_query_var('order') == 'desc') echo '&#9660;'; if(wpdm_query_var('order') == 'asc') echo '&#9650;';  ?></a></th>
-					<th class="manage-column" scope="col"><?php _e("Downloaded","wpdm-premium-packages");?></th>
-					<th class="manage-column" scope="col"><?php _e("Auto-Renew","wpdm-premium-packages");?></th>
+					<th class="manage-column ol-col-icon" scope="col" title="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>"><span class="ol-th-ico" role="img" aria-label="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>"><?php echo Icons::get('download', 16); ?></span></th>
+					<th class="manage-column ol-col-icon" scope="col" title="<?php esc_attr_e('Auto-Renew','wpdm-premium-packages'); ?>"><span class="ol-th-ico" role="img" aria-label="<?php esc_attr_e('Auto-Renew','wpdm-premium-packages'); ?>"><?php echo Icons::get('sync', 16); ?></span></th>
 					<?php do_action("wpdmpp_orders_custom_column_th"); ?>
 				</tr>
 				</thead>
@@ -644,12 +626,12 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 								<a class="ol-cust-email" href="mailto:<?php echo $billing['order_email']; ?>"><?php echo $billing['order_email']; ?></a>
 							<?php }?>
 						</td>
-						<td class="ol-date" data-label="<?php esc_attr_e('Order Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->date); ?></td>
-							<td class="ol-date" data-label="<?php esc_attr_e('Expire Date','wpdm-premium-packages'); ?>"><?php echo wp_date(get_option('date_format'). " "  .get_option('time_format'),$order->expire_date); ?></td>
-						<td class="" data-label="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>">
+						<td class="ol-date" data-label="<?php esc_attr_e('Order Date','wpdm-premium-packages'); ?>"><span class="ol-date__stack"><span class="ol-date__d"><?php echo wp_date(get_option('date_format'), $order->date); ?></span><span class="ol-date__t"><?php echo wp_date(get_option('time_format'), $order->date); ?></span></span></td>
+							<td class="ol-date" data-label="<?php esc_attr_e('Expire Date','wpdm-premium-packages'); ?>"><span class="ol-date__stack"><span class="ol-date__d"><?php echo wp_date(get_option('date_format'), $order->expire_date); ?></span><span class="ol-date__t"><?php echo wp_date(get_option('time_format'), $order->expire_date); ?></span></span></td>
+						<td class="ol-col-icon" data-label="<?php esc_attr_e('Downloaded','wpdm-premium-packages'); ?>">
 							<span class="ol-ind <?php echo $order->download==0?'ol-ind--off':'ol-ind--on'; ?>"><?php echo Icons::get($order->download==0?'close':'check', 15); ?></span>
 						</td>
-						<td class="" data-label="<?php esc_attr_e('Auto Renew','wpdm-premium-packages'); ?>">
+						<td class="ol-col-icon" data-label="<?php esc_attr_e('Auto Renew','wpdm-premium-packages'); ?>">
 							<a href="#" class="auto-renew-order" data-order="<?php echo $order->order_id; ?>">
 								<?php echo Icons::statusBadge($order->auto_renew==1?'check':'close', 'renew-'.($order->auto_renew==0?'cancelled':'active'), 14); ?>
 							</a>
