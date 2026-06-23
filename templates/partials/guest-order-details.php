@@ -95,7 +95,7 @@ $renews = $wpdb->get_results($wpdb->prepare(
 //  • Edit Billing opens the modal from guest-order-billing-info.php (included by
 //    the wrapper) so the customer can correct the billing details shown on the invoice.
 //  • Exit clears the guest session and returns to the lookup form.
-$extbtns  = '<button type="button" class="wpdmpp-btn wpdmpp-btn--sm" onclick="jQuery(\'#billing-modal\').modal(\'show\'); return false;">'
+$extbtns  = '<button type="button" class="wpdmpp-btn wpdmpp-btn--sm" onclick="wpdmppOpenBillingDialog(); return false;">'
           . \WPDMPP\UI\Icons::get('pencil', 14) . ' ' . esc_html__('Edit Billing', 'wpdm-premium-packages')
           . '</button>';
 $extbtns .= '<a href="' . esc_url(home_url('/?exitgo=1')) . '" class="wpdmpp-btn wpdmpp-btn--sm wpdmpp-btn--danger">'
