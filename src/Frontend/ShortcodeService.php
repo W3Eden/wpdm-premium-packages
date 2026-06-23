@@ -238,6 +238,8 @@ class ShortcodeService {
             Session::set('guest_order_init', uniqid());
         }
 
+        wp_enqueue_style('wpdmpp-dashboard', WPDMPP_BASE_URL . 'assets/css/wpdmpp-dashboard.css', [], WPDMPP_VERSION);
+
         ob_start();
 
         $template = wpdm_tpl_path('wpdm-pp-guest-orders.php', WPDMPP_TPL_DIR);

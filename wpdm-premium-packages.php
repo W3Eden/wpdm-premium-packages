@@ -507,7 +507,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				check_ajax_referer( NONCE_KEY, '__wpdmpp_go_nonce' );
 
 				// Rate limiting: 5 attempts per 15 minutes per IP
-				$rate_limit = \WPDMPP\Libs\RateLimiter::check( 'guest_order_lookup', 5, 900 );
+				$rate_limit = \WPDMPP\Security\RateLimiter::check( 'guest_order_lookup', 5, 900 );
 				if ( $rate_limit['limited'] ) {
 					wp_die( 'ratelimit:' . (int) $rate_limit['retry_after'] );
 				}
@@ -528,7 +528,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				if ( is_email( $orderemail ) && $orderemail == $billing_email && $order->getUserId() <= 0 ) {
 					// Clear rate limit on successful lookup
-					\WPDMPP\Libs\RateLimiter::clear( 'guest_order_lookup' );
+					\WPDMPP\Security\RateLimiter::clear( 'guest_order_lookup' );
 					Session::set( 'guest_order', $orderid, 18000 );
 					Session::set( 'order_email', $billing_email, 18000 );
 					wp_die( 'success' );
