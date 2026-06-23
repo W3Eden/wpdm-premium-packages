@@ -1550,41 +1550,4 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     max-width: 60ch;
 }
 
-/* ── Fields (layout only; inputs use core .form-control) ── */
-.wpdmpp-go__fields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 22px;
-}
 
-.wpdmpp-go__field label {
-    display: block;
-    margin-bottom: 7px;
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--o-text-secondary);
-}
-
-/* ── Footer: align the core .btn icon + label ── */
-.wpdmpp-go__access-foot {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.wpdmpp-go__access-foot .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.wpdmpp-go__access-foot .btn svg { flex-shrink: 0; }
-
-/* ── Responsive ── */
-@media (max-width: 560px) {
-    .wpdmpp-go__access { padding: 22px 18px; }
-    .wpdmpp-go__fields { grid-template-columns: 1fr; }
-    .wpdmpp-go__access-foot { display: block; }
-    .wpdmpp-go__access-foot .btn { width: 100%; justify-content: center; }
-}
