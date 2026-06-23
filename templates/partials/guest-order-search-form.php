@@ -2,9 +2,12 @@
 /**
  * Find guest order form template
  *
+ * Uses WPDM core controls (.form-control, .btn, .alert) so the lookup form
+ * stays consistent with the billing modal and the wider WPDM design system.
+ *
  * This template can be overridden by copying it to yourtheme/download-manager/partials/guest-order-search-form.php.
  *
- * @version     2.0.0
+ * @version     3.0.0
  */
 
 if (!defined('ABSPATH')) {
@@ -30,26 +33,20 @@ $wpdmpp_go_order = \WPDM\__\Session::get('guest_order');
     <div class="wpdmpp-go__fields">
         <div class="wpdmpp-go__field">
             <label for="goemail"><?php _e('Order Email', 'wpdm-premium-packages'); ?></label>
-            <div class="wpdmpp-go__input">
-                <span class="wpdmpp-go__input-icon"><?php echo \WPDMPP\UI\Icons::get('mail', 16); ?></span>
-                <input type="email" required id="goemail" name="__wpdmpp_go[email]" autocomplete="email"
-                       placeholder="<?php esc_attr_e('you@example.com', 'wpdm-premium-packages'); ?>"
-                       value="<?php echo esc_attr($wpdmpp_go_email); ?>">
-            </div>
+            <input type="email" required id="goemail" name="__wpdmpp_go[email]" class="form-control" autocomplete="email"
+                   placeholder="<?php esc_attr_e('you@example.com', 'wpdm-premium-packages'); ?>"
+                   value="<?php echo esc_attr($wpdmpp_go_email); ?>">
         </div>
         <div class="wpdmpp-go__field">
             <label for="goorder"><?php _e('Order ID', 'wpdm-premium-packages'); ?></label>
-            <div class="wpdmpp-go__input">
-                <span class="wpdmpp-go__input-icon"><?php echo \WPDMPP\UI\Icons::get('ticket', 16); ?></span>
-                <input type="text" required id="goorder" name="__wpdmpp_go[order]"
-                       placeholder="<?php esc_attr_e('e.g. WPDMPP65A4B3C2', 'wpdm-premium-packages'); ?>"
-                       value="<?php echo esc_attr($wpdmpp_go_order); ?>">
-            </div>
+            <input type="text" required id="goorder" name="__wpdmpp_go[order]" class="form-control"
+                   placeholder="<?php esc_attr_e('e.g. WPDMPP65A4B3C2', 'wpdm-premium-packages'); ?>"
+                   value="<?php echo esc_attr($wpdmpp_go_order); ?>">
         </div>
     </div>
 
     <div class="wpdmpp-go__access-foot">
-        <button type="submit" class="wpdmpp-go__btn wpdmpp-go__btn--primary" id="goproceed">
+        <button type="submit" class="btn btn-primary" id="goproceed">
             <?php echo \WPDMPP\UI\Icons::get('search', 16); ?>
             <span><?php _e('Find My Order', 'wpdm-premium-packages'); ?></span>
         </button>
@@ -65,7 +62,7 @@ $wpdmpp_go_order = \WPDM\__\Session::get('guest_order');
         goerrors['ratelimit'] = "<?php echo esc_js(__('Too many attempts. Please try again in {minutes} minute(s).','wpdm-premium-packages')); ?>";
 
         function gonotice(type, icon, msg){
-            $('#gonotice').html('<div class="wpdmpp-go__alert wpdmpp-go__alert--' + type + '">' + icon + '<span>' + msg + '</span></div>');
+            $('#gonotice').html('<div class="alert alert-' + type + '">' + icon + ' <span>' + msg + '</span></div>');
         }
 
         var iconClock = "<?php echo addslashes(\WPDMPP\UI\Icons::get('clock', 16)); ?>";
@@ -74,7 +71,7 @@ $wpdmpp_go_order = \WPDM\__\Session::get('guest_order');
         $('#goform').submit(function(){
             var $btn = $('#goproceed');
             var gop = $btn.html();
-            $btn.prop('disabled', true).html('<?php echo addslashes(\WPDMPP\UI\Icons::spinner(16)); ?><span><?php echo esc_js(__('Searching…','wpdm-premium-packages')); ?></span>');
+            $btn.prop('disabled', true).html('<?php echo addslashes(\WPDMPP\UI\Icons::spinner(16)); ?> <span><?php echo esc_js(__('Searching…','wpdm-premium-packages')); ?></span>');
             $('#gonotice').empty();
             $(this).ajaxSubmit({
                 success: function(res){

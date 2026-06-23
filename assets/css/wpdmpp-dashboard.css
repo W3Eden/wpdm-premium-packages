@@ -1472,9 +1472,10 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
 }
 
 /* ===================================================================
-   Guest Order page (.wpdmpp-go) — lookup form only.
-   The resolved order details reuse the shared .wpdmpp-od__* UI from
-   user-order-details.php, so no order-card styles are needed here.
+   Guest Order page (.wpdmpp-go) — lookup form layout only.
+   Controls (inputs/button/alerts) use WPDM core classes (.form-control,
+   .btn, .alert) for a unified design system; the resolved order details
+   reuse the shared .wpdmpp-od__* UI from user-order-details.php.
    =================================================================== */
 
 /* Full-width container so the resolved order detail matches the logged-in
@@ -1483,16 +1484,17 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     margin: 0 auto;
 }
 
-/* Local radius scale (the theme --o-radius resolves to 4px here). */
 .wpdmpp-go__access {
     --go-r-card: 14px;
     --go-r: 12px;
-    --go-r-sm: 10px;
-    --go-r-btn: 10px;
     /* Keep the lookup form compact and centred even though the page is full-width. */
     max-width: 560px;
-    margin-left: auto;
-    margin-right: auto;
+    margin: 0 auto 24px;
+    background: var(--o-bg-card);
+    border: 1px solid var(--o-border);
+    border-radius: var(--go-r-card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -14px rgba(0, 0, 0, 0.12);
+    padding: 28px;
 }
 
 /* Once an order is resolved, the lookup form is redundant — hide it. */
@@ -1500,47 +1502,19 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     display: none;
 }
 
-/* ── Notices / alerts (injected by the lookup form JS) ── */
-.wpdmpp-go__notice:empty {
-    display: none;
-}
+/* Notice wrapper: lay out the core .alert's icon + text inline; colours come
+   from the core .alert-danger / .alert-warning classes. */
+.wpdmpp-go__notice:empty { display: none; }
 
-.wpdmpp-go__alert {
+.wpdmpp-go__notice .alert {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-    padding: 13px 16px;
-    border-radius: var(--go-r, 12px);
-    border: 1px solid transparent;
-    font-size: 14px;
-    line-height: 1.45;
+    gap: 8px;
 }
 
-.wpdmpp-go__alert svg { flex-shrink: 0; }
+.wpdmpp-go__notice .alert svg { flex-shrink: 0; }
 
-.wpdmpp-go__alert--danger {
-    background: rgba(var(--o-danger-rgb), 0.08);
-    border-color: rgba(var(--o-danger-rgb), 0.25);
-    color: var(--o-danger);
-}
-
-.wpdmpp-go__alert--warning {
-    background: rgba(var(--o-warning-rgb), 0.1);
-    border-color: rgba(var(--o-warning-rgb), 0.28);
-    color: #92590b;
-}
-
-/* ── Access (lookup) card ── */
-.wpdmpp-go__access {
-    background: var(--o-bg-card);
-    border: 1px solid var(--o-border);
-    border-radius: var(--go-r-card);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -14px rgba(0, 0, 0, 0.12);
-    padding: 28px;
-    margin-bottom: 24px;
-}
-
+/* ── Access card head ── */
 .wpdmpp-go__access-head {
     display: flex;
     align-items: flex-start;
@@ -1576,6 +1550,7 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     max-width: 60ch;
 }
 
+/* ── Fields (layout only; inputs use core .form-control) ── */
 .wpdmpp-go__fields {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1592,98 +1567,24 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     color: var(--o-text-secondary);
 }
 
-.wpdmpp-go__input {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.wpdmpp-go__input-icon {
-    position: absolute;
-    left: 13px;
-    display: flex;
-    align-items: center;
-    color: var(--o-text-muted);
-    pointer-events: none;
-}
-
-.wpdmpp-go__input input {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px 0 40px;
-    font-size: 14.5px;
-    color: var(--o-text);
-    background: var(--o-bg-card);
-    border: 1px solid var(--o-border);
-    border-radius: var(--go-r-sm);
-    transition: border-color var(--o-transition), box-shadow var(--o-transition);
-    box-sizing: border-box;
-}
-
-.wpdmpp-go__input input::placeholder { color: var(--o-text-muted); }
-
-.wpdmpp-go__input input:focus {
-    outline: none;
-    border-color: var(--o-primary);
-    box-shadow: 0 0 0 3px rgba(var(--o-primary-rgb), 0.15);
-}
-
+/* ── Footer: align the core .btn icon + label ── */
 .wpdmpp-go__access-foot {
     display: flex;
     justify-content: flex-end;
 }
 
-/* ── Lookup submit button ── */
-.wpdmpp-go__btn {
+.wpdmpp-go__access-foot .btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 8px;
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1;
-    text-decoration: none;
-    border-radius: var(--go-r-btn);
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: background var(--o-transition), box-shadow var(--o-transition),
-        transform var(--o-transition), border-color var(--o-transition), color var(--o-transition);
 }
 
-.wpdmpp-go__btn svg { flex-shrink: 0; }
-
-.wpdmpp-go__btn:focus-visible {
-    outline: 2px solid var(--o-primary);
-    outline-offset: 2px;
-}
-
-.wpdmpp-go__btn:disabled { opacity: 0.7; cursor: default; }
-
-.wpdmpp-go__btn--primary {
-    color: #fff;
-    background: var(--o-primary);
-    border-color: var(--o-primary);
-}
-
-.wpdmpp-go__btn--primary:hover:not(:disabled) {
-    background: var(--o-primary-hover);
-    box-shadow: 0 4px 12px rgba(var(--o-primary-rgb), 0.3);
-    transform: translateY(-1px);
-    color: #fff;
-}
+.wpdmpp-go__access-foot .btn svg { flex-shrink: 0; }
 
 /* ── Responsive ── */
 @media (max-width: 560px) {
     .wpdmpp-go__access { padding: 22px 18px; }
     .wpdmpp-go__fields { grid-template-columns: 1fr; }
-    .wpdmpp-go__access-foot,
-    .wpdmpp-go__btn--primary { width: 100%; }
-}
-
-/* Dark-mode warning text stays legible (token tints invert automatically). */
-.w3eden.dark-mode .wpdmpp-go__alert--warning { color: #fcd34d; }
-
-@media (prefers-color-scheme: dark) {
-    .w3eden:not(.light-mode) .wpdmpp-go__alert--warning { color: #fcd34d; }
+    .wpdmpp-go__access-foot { display: block; }
+    .wpdmpp-go__access-foot .btn { width: 100%; justify-content: center; }
 }
