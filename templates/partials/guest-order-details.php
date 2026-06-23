@@ -89,11 +89,16 @@ $renews = $wpdb->get_results($wpdb->prepare(
     $order_id
 ));
 
-// Guest-only header action: Edit Billing opens the modal from
-// guest-order-billing-info.php (included by the wrapper after this partial).
+// Guest-only header actions:
+//  • Edit Billing opens the modal from guest-order-billing-info.php (included by
+//    the wrapper) so the customer can correct the billing details shown on the invoice.
+//  • Exit clears the guest session and returns to the lookup form.
 $extbtns  = '<button type="button" class="wpdmpp-btn wpdmpp-btn--sm" data-toggle="modal" data-target="#billing-modal">'
           . \WPDMPP\UI\Icons::get('pencil', 14) . ' ' . esc_html__('Edit Billing', 'wpdm-premium-packages')
           . '</button>';
+$extbtns .= '<a href="' . esc_url(home_url('/?exitgo=1')) . '" class="wpdmpp-btn wpdmpp-btn--sm wpdmpp-btn--danger">'
+          . \WPDMPP\UI\Icons::get('arrow-left', 14) . ' ' . esc_html__('Exit', 'wpdm-premium-packages')
+          . '</a>';
 $extbtns  = apply_filters('wpdmpp_order_details_frontend', $extbtns, $order);
 
 // Render the shared front-end order details UI.
