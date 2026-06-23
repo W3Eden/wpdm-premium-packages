@@ -493,6 +493,26 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		/**
 		 * Process Guest Orders
 		 */
+		/**
+		 * Emit a short plain-text status token for the guest-order lookup AJAX call
+		 * and stop execution.
+		 *
+		 * Uses an explicit 200 status because wp_die() defaults to HTTP 500 for
+		 * non-Ajax requests, which makes jQuery treat the (otherwise successful)
+		 * response as an error and skip the success callback. A plain body also
+		 * keeps the client-side anchored regexes (e.g. /^ratelimit:/) working.
+		 *
+		 * @param string $token Status token consumed by the front-end handler.
+		 */
+		private function guest_order_reply( $token ) {
+			if ( ! headers_sent() ) {
+				nocache_headers();
+				status_header( 200 );
+				header( 'Content-Type: text/plain; charset=utf-8' );
+			}
+			die( $token );
+		}
+
 		function wpdmpp_process_guest_order() {
 
 			if ( wpdm_query_var( 'exitgo', 'int' ) ) {
@@ -509,7 +529,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				// Rate limiting: 5 attempts per 15 minutes per IP
 				$rate_limit = \WPDMPP\Security\RateLimiter::check( 'guest_order_lookup', 5, 900 );
 				if ( $rate_limit['limited'] ) {
-					wp_die( 'ratelimit:' . (int) $rate_limit['retry_after'] );
+					$this->guest_order_reply( 'ratelimit:' . (int) $rate_limit['retry_after'] );
 				}
 
 				$orderid    = sanitize_text_field( $_POST['__wpdmpp_go']['order'] );
@@ -519,7 +539,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				// No match for order id
 				if ( ! is_object( $order ) || $order->getOrderId() != $orderid ) {
-					wp_die( 'noordr' );
+					$this->guest_order_reply( 'noordr' );
 				}
 
 				// Found a match for order id
@@ -531,15 +551,15 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 					\WPDMPP\Security\RateLimiter::clear( 'guest_order_lookup' );
 					Session::set( 'guest_order', $orderid, 18000 );
 					Session::set( 'order_email', $billing_email, 18000 );
-					wp_die( 'success' );
+					$this->guest_order_reply( 'success' );
 				}
 
 				// Order assigned to registered user, so no guest access, please login to access order
 				if ( $order->getUserId() > 0 ) {
-					wp_die( 'nogues' );
+					$this->guest_order_reply( 'nogues' );
 				}
 
-				wp_die( 'noordr' );
+				$this->guest_order_reply( 'noordr' );
 			}
 
 		}
