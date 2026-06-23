@@ -1477,8 +1477,9 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
    user-order-details.php, so no order-card styles are needed here.
    =================================================================== */
 
+/* Full-width container so the resolved order detail matches the logged-in
+   front-end order page (which is not width-constrained). */
 .wpdmpp-go {
-    max-width: 920px;
     margin: 0 auto;
 }
 
@@ -1488,6 +1489,10 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     --go-r: 12px;
     --go-r-sm: 10px;
     --go-r-btn: 10px;
+    /* Keep the lookup form compact and centred even though the page is full-width. */
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* Once an order is resolved, the lookup form is redundant — hide it. */
