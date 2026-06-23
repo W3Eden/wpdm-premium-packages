@@ -1923,10 +1923,12 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
 }
 
 /* ── Meta strip ── */
+/* Grid so chips align into tidy columns and wrap cleanly — no dangling
+   sibling dividers when the 4th chip drops to a second row. */
 .wpdmpp-go__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px 24px;
     padding: 16px 24px;
     background: var(--o-bg);
     border-bottom: 1px solid var(--o-border);
@@ -1937,11 +1939,6 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     align-items: center;
     gap: 10px;
     min-width: 0;
-}
-
-.wpdmpp-go__chip + .wpdmpp-go__chip {
-    padding-left: 16px;
-    border-left: 1px solid var(--o-border);
 }
 
 .wpdmpp-go__chip-i {
@@ -1984,16 +1981,22 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     white-space: nowrap;
 }
 
-.wpdmpp-go__chip-sub {
+/* Scoped with extra specificity to beat the theme's ".w3eden a" underline. */
+.wpdmpp-go .wpdmpp-go__chip-sub {
+    display: block;
+    max-width: 100%;
     font-size: 12px;
-    color: var(--o-text-muted) !important;
+    color: var(--o-text-muted);
     text-decoration: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.wpdmpp-go__chip-sub:hover { color: var(--o-primary) !important; }
+.wpdmpp-go .wpdmpp-go__chip-sub:hover {
+    color: var(--o-primary);
+    text-decoration: underline;
+}
 
 /* ── Line items ── */
 .wpdmpp-go__items {
@@ -2264,16 +2267,12 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
     .wpdmpp-go__summary,
     .wpdmpp-go__pay { padding-left: 16px; padding-right: 16px; }
 
-    .wpdmpp-go__meta { flex-direction: column; gap: 0; }
+    .wpdmpp-go__meta { grid-template-columns: 1fr; gap: 0; }
     .wpdmpp-go__chip {
         padding: 12px 0;
         border-bottom: 1px solid var(--o-border);
     }
     .wpdmpp-go__chip:last-child { border-bottom: 0; }
-    .wpdmpp-go__chip + .wpdmpp-go__chip {
-        padding-left: 0;
-        border-left: 0;
-    }
 
     /* Stack each line item vertically, full-width download. */
     .wpdmpp-go__item {
