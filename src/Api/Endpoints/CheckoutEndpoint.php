@@ -172,6 +172,73 @@ class CheckoutEndpoint {
                     return is_email($value) ? true : new \WP_Error('invalid_email', __('Please enter a valid email address.', 'wpdm-premium-packages'));
                 },
             ],
+            // Billing address — collected only when tax calculation is enabled.
+            // Country/state drive the tax rate; the rest are stored for invoices.
+            'company' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'country' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'state' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'address_1' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'address_2' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'city' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'postcode' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'phone' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+        ];
+    }
+
+    /**
+     * Build the billing info array sent to OrderService from the request.
+     *
+     * When tax is enabled the full address is captured; country/state are read
+     * by OrderService::createFromCart() to compute and persist order tax.
+     *
+     * @param \WP_REST_Request $request
+     * @return array
+     */
+    private function buildBillingInfo(\WP_REST_Request $request): array {
+        return [
+            'first_name'  => $request->get_param('first_name'),
+            'last_name'   => $request->get_param('last_name') ?: '',
+            'order_email' => $request->get_param('email'),
+            'company'     => $request->get_param('company') ?: '',
+            'country'     => $request->get_param('country') ?: '',
+            'state'       => $request->get_param('state') ?: '',
+            'address_1'   => $request->get_param('address_1') ?: '',
+            'address_2'   => $request->get_param('address_2') ?: '',
+            'city'        => $request->get_param('city') ?: '',
+            'postcode'    => $request->get_param('postcode') ?: '',
+            'phone'       => $request->get_param('phone') ?: '',
         ];
     }
 
@@ -283,11 +350,7 @@ class CheckoutEndpoint {
         }
 
         // Create order via OrderService
-        $billingInfo = [
-            'first_name' => $request->get_param('first_name'),
-            'last_name' => $request->get_param('last_name') ?: '',
-            'order_email' => $request->get_param('email'),
-        ];
+        $billingInfo = $this->buildBillingInfo($request);
         $payment_method = $request->get_param('payment_method');
         $orderService = OrderService::instance();
         $order = $orderService->createFromCart($cart_items, $billingInfo, $payment_method);
@@ -354,6 +417,26 @@ class CheckoutEndpoint {
             $errors['email'] = __('Please enter a valid email address.', 'wpdm-premium-packages');
         }
 
+        // When tax calculation is enabled, the billing location is required so the
+        // correct rate can be applied. Strict check matches CartService::calculateTax.
+        if (function_exists('get_wpdmpp_option') && (int) get_wpdmpp_option('tax/enable', 0, 'int') === 1) {
+            if (empty($request->get_param('country'))) {
+                $errors['country'] = __('Country is required.', 'wpdm-premium-packages');
+            }
+            if (empty($request->get_param('state'))) {
+                $errors['state'] = __('State / province is required.', 'wpdm-premium-packages');
+            }
+            if (empty($request->get_param('address_1'))) {
+                $errors['address_1'] = __('Address is required.', 'wpdm-premium-packages');
+            }
+            if (empty($request->get_param('city'))) {
+                $errors['city'] = __('City is required.', 'wpdm-premium-packages');
+            }
+            if (empty($request->get_param('postcode'))) {
+                $errors['postcode'] = __('Zip / postal code is required.', 'wpdm-premium-packages');
+            }
+        }
+
         if (!empty($errors)) {
             return new \WP_Error('validation_failed', __('Please fix the errors below.', 'wpdm-premium-packages'), $errors);
         }
@@ -405,11 +488,7 @@ class CheckoutEndpoint {
         }
 
         // Create local order via OrderService
-        $billingInfo = [
-            'first_name' => $request->get_param('first_name'),
-            'last_name' => $request->get_param('last_name') ?: '',
-            'order_email' => $request->get_param('email'),
-        ];
+        $billingInfo = $this->buildBillingInfo($request);
         $orderService = OrderService::instance();
         $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
 
@@ -525,11 +604,7 @@ class CheckoutEndpoint {
         }
 
         // Create local order via OrderService
-        $billingInfo = [
-            'first_name' => $request->get_param('first_name'),
-            'last_name' => $request->get_param('last_name') ?: '',
-            'order_email' => $request->get_param('email'),
-        ];
+        $billingInfo = $this->buildBillingInfo($request);
         $orderService = OrderService::instance();
         $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
 

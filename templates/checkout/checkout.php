@@ -33,8 +33,16 @@ $is_logged_in = is_user_logged_in();
 // Get user billing info
 $billing = [
     'first_name' => '',
-    'last_name' => '',
-    'email' => '',
+    'last_name'  => '',
+    'email'      => '',
+    'company'    => '',
+    'country'    => '',
+    'state'      => '',
+    'address_1'  => '',
+    'address_2'  => '',
+    'city'       => '',
+    'postcode'   => '',
+    'phone'      => '',
 ];
 
 if ($is_logged_in) {
@@ -44,6 +52,13 @@ if ($is_logged_in) {
     $billing['first_name'] = !empty($saved_billing['first_name']) ? $saved_billing['first_name'] : $current_user->first_name;
     $billing['last_name'] = !empty($saved_billing['last_name']) ? $saved_billing['last_name'] : $current_user->last_name;
     $billing['email'] = !empty($saved_billing['order_email']) ? $saved_billing['order_email'] : $current_user->user_email;
+
+    // Address fields (used for tax calculation when tax is enabled)
+    foreach (['company', 'country', 'state', 'address_1', 'address_2', 'city', 'postcode', 'phone'] as $_bk) {
+        if (!empty($saved_billing[$_bk])) {
+            $billing[$_bk] = $saved_billing[$_bk];
+        }
+    }
 
     // Fallback to display name if no first name
     if (empty($billing['first_name'])) {
@@ -111,6 +126,24 @@ $subtotal = wpdmpp_get_cart_subtotal();
 $discount = wpdmpp_get_cart_discount();
 $total = wpdmpp_get_cart_total();
 
+// Tax. When enabled, full billing address is collected so the country/state can
+// drive the rate. Pre-compute the initial tax from any saved billing location so
+// the summary is correct on first render (it then recalculates live via JS).
+// Strict check (matches CartService::calculateTax) — tax must be explicitly enabled.
+$tax_active = function_exists('get_wpdmpp_option') && (int) get_wpdmpp_option('tax/enable', 0, 'int') === 1;
+$tax        = 0;
+if ($tax_active && !empty($billing['country'])) {
+    $tax = \WPDMPP\Cart\CartService::instance()->calculateTax($billing['country'], $billing['state']);
+}
+$total_with_tax = $total + $tax;
+
+// Allowed countries for the billing dropdown (falls back to all countries).
+$allowed_countries = $tax_active ? get_wpdmpp_option('allow_country') : [];
+$all_countries     = function_exists('wpdmpp_countries') ? wpdmpp_countries() : [];
+if (!is_array($allowed_countries) || empty($allowed_countries)) {
+    $allowed_countries = array_keys($all_countries);
+}
+
 // Detect trial membership in cart
 $checkout_trial_days = 0;
 $checkout_full_price = 0;
@@ -124,7 +157,7 @@ foreach ($cart_items as $_cid => $_citem) {
 }
 
 // Enqueue checkout assets (with cache buster for development)
-$asset_version = WPDMPP_VERSION . '.3';
+$asset_version = WPDMPP_VERSION . '.4';
 wp_enqueue_style('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/css/checkout.css', [], $asset_version);
 wp_enqueue_script('wpdmpp-checkout', WPDMPP_BASE_URL . 'assets/js/checkout.js', ['jquery'], $asset_version, true);
 
@@ -138,7 +171,8 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     'continueShoppingUrl' => wpdmpp_continue_shopping_url(),
     'currency' => $currency,
     'currencyCode' => $currency_code,
-    'taxActive' => wpdmpp_tax_active(),
+    'taxActive' => $tax_active,
+    'dataUrl' => WPDMPP_BASE_URL . 'assets/js/data/',
     'hasPayPal' => $has_paypal,
     'paypalClientId' => $paypal_client_id,
     'paypalMode' => $paypal_mode,
@@ -210,6 +244,71 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                         <span class="wpdmpp-checkout__error" data-field="email"></span>
                         <p class="wpdmpp-checkout__hint"><?php _e('Order confirmation will be sent to this email.', 'wpdm-premium-packages'); ?></p>
                     </div>
+
+                    <?php if ($tax_active): ?>
+                    <!-- Billing Address (required for tax calculation) -->
+                    <div class="wpdmpp-checkout__field">
+                        <label for="checkout-country" class="wpdmpp-checkout__label">
+                            <?php _e('Country', 'wpdm-premium-packages'); ?> <span class="required">*</span>
+                        </label>
+                        <select id="checkout-country" name="country" class="wpdmpp-checkout__input wpdmpp-checkout__select" required>
+                            <option value=""><?php _e('— Select Country —', 'wpdm-premium-packages'); ?></option>
+                            <?php foreach ($allowed_countries as $country_code):
+                                if (!isset($all_countries[$country_code])) continue; ?>
+                                <option value="<?php echo esc_attr($country_code); ?>" <?php selected($billing['country'], $country_code); ?>><?php echo esc_html(ucwords(strtolower($all_countries[$country_code]))); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span class="wpdmpp-checkout__error" data-field="country"></span>
+                    </div>
+                    <div class="wpdmpp-checkout__field-row">
+                        <div class="wpdmpp-checkout__field">
+                            <label for="checkout-state" class="wpdmpp-checkout__label">
+                                <?php _e('State / Province', 'wpdm-premium-packages'); ?> <span class="required">*</span>
+                            </label>
+                            <select id="checkout-state" name="state" class="wpdmpp-checkout__input wpdmpp-checkout__select"></select>
+                            <input type="text" id="checkout-state-text" name="state" class="wpdmpp-checkout__input"
+                                   value="<?php echo esc_attr($billing['state']); ?>"
+                                   placeholder="<?php esc_attr_e('State / Province / Region', 'wpdm-premium-packages'); ?>"
+                                   style="display:none;">
+                            <span class="wpdmpp-checkout__error" data-field="state"></span>
+                        </div>
+                        <div class="wpdmpp-checkout__field">
+                            <label for="checkout-city" class="wpdmpp-checkout__label">
+                                <?php _e('City / Town', 'wpdm-premium-packages'); ?> <span class="required">*</span>
+                            </label>
+                            <input type="text" id="checkout-city" name="city" class="wpdmpp-checkout__input"
+                                   value="<?php echo esc_attr($billing['city']); ?>" required autocomplete="address-level2">
+                            <span class="wpdmpp-checkout__error" data-field="city"></span>
+                        </div>
+                    </div>
+                    <div class="wpdmpp-checkout__field">
+                        <label for="checkout-address-1" class="wpdmpp-checkout__label">
+                            <?php _e('Address', 'wpdm-premium-packages'); ?> <span class="required">*</span>
+                        </label>
+                        <input type="text" id="checkout-address-1" name="address_1" class="wpdmpp-checkout__input"
+                               value="<?php echo esc_attr($billing['address_1']); ?>" required autocomplete="address-line1"
+                               placeholder="<?php esc_attr_e('Address line 1', 'wpdm-premium-packages'); ?>">
+                        <span class="wpdmpp-checkout__error" data-field="address_1"></span>
+                    </div>
+                    <div class="wpdmpp-checkout__field-row">
+                        <div class="wpdmpp-checkout__field">
+                            <label for="checkout-address-2" class="wpdmpp-checkout__label">
+                                <?php _e('Address Line 2', 'wpdm-premium-packages'); ?>
+                            </label>
+                            <input type="text" id="checkout-address-2" name="address_2" class="wpdmpp-checkout__input"
+                                   value="<?php echo esc_attr($billing['address_2']); ?>" autocomplete="address-line2"
+                                   placeholder="<?php esc_attr_e('Apartment, suite, etc. (optional)', 'wpdm-premium-packages'); ?>">
+                        </div>
+                        <div class="wpdmpp-checkout__field">
+                            <label for="checkout-postcode" class="wpdmpp-checkout__label">
+                                <?php _e('Zip / Postal Code', 'wpdm-premium-packages'); ?> <span class="required">*</span>
+                            </label>
+                            <input type="text" id="checkout-postcode" name="postcode" class="wpdmpp-checkout__input"
+                                   value="<?php echo esc_attr($billing['postcode']); ?>" required autocomplete="postal-code">
+                            <span class="wpdmpp-checkout__error" data-field="postcode"></span>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
             <?php endif; ?>
@@ -303,7 +402,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                     <span class="wpdmpp-checkout__submit-text">
                         <?php echo esc_html(get_wpdmpp_option('cobtn_label', __('Complete Purchase', 'wpdm-premium-packages'))); ?>
                     </span>
-                    <span class="wpdmpp-checkout__submit-price"><?php echo esc_html($currency . number_format($total, 2)); ?></span>
+                    <span class="wpdmpp-checkout__submit-price"><?php echo esc_html($currency . number_format($total_with_tax, 2)); ?></span>
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="wpdmpp-checkout__submit-icon">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                     </svg>
@@ -496,9 +595,15 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                         <span><?php _e('Discount', 'wpdm-premium-packages'); ?></span>
                         <span id="checkout-discount">-<?php echo esc_html($currency . number_format($discount, 2)); ?></span>
                     </div>
+                    <?php if ($tax_active): ?>
+                    <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--tax" id="checkout-tax-row" <?php if ($tax <= 0) echo 'style="display:none;"'; ?>>
+                        <span><?php echo apply_filters('wpdmpp_checkout_tax_label', __('Tax', 'wpdm-premium-packages')); ?></span>
+                        <span id="checkout-tax"><?php echo esc_html($currency . number_format($tax, 2)); ?></span>
+                    </div>
+                    <?php endif; ?>
                     <div class="wpdmpp-checkout__total-row wpdmpp-checkout__total-row--total">
                         <span><?php _e('Total', 'wpdm-premium-packages'); ?></span>
-                        <span id="checkout-total"><?php echo esc_html($currency . number_format($total, 2)); ?></span>
+                        <span id="checkout-total"><?php echo esc_html($currency . number_format($total_with_tax, 2)); ?></span>
                     </div>
                     <?php endif; ?>
                 </div>

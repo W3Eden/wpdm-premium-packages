@@ -28,6 +28,7 @@
         bindEvents();
         bindCartEvents();
         initPaymentMethodSelection();
+        initTax();
 
         // Load PayPal SDK and toggle buttons if PayPal is selected and available
         if (config.hasPayPal && config.paypalClientId) {
@@ -57,6 +58,12 @@
         $(document).on('input', '.wpdmpp-checkout__input', function() {
             clearFieldError($(this).attr('name'));
         });
+
+        // Tax: recalculate when billing country/state changes
+        $(document).on('change', '#checkout-country', function() {
+            populateStates($(this).val());
+        });
+        $(document).on('change', '#checkout-state, #checkout-state-text', recalculateTax);
     }
 
     /**
@@ -407,12 +414,24 @@
      * Get form data
      */
     function getFormData() {
-        return {
+        const data = {
             first_name: $('#checkout-first-name').val().trim(),
             last_name: $('#checkout-last-name').val().trim(),
             email: $('#checkout-email').val().trim(),
             privacy_agreed: $('#checkout-privacy').is(':checked')
         };
+
+        // Billing address (only collected when tax is enabled)
+        if (config.taxActive) {
+            data.country = $('#checkout-country').val() || '';
+            data.state = getSelectedState();
+            data.city = $('#checkout-city').val().trim();
+            data.address_1 = $('#checkout-address-1').val().trim();
+            data.address_2 = $('#checkout-address-2').val().trim();
+            data.postcode = $('#checkout-postcode').val().trim();
+        }
+
+        return data;
     }
 
     /**
@@ -444,6 +463,30 @@
         } else if (!isValidEmail(email)) {
             showFieldError('email', 'Please enter a valid email address.');
             isValid = false;
+        }
+
+        // Billing address (required for tax calculation)
+        if (config.taxActive) {
+            if (!$('#checkout-country').val()) {
+                showFieldError('country', config.strings.validationError);
+                isValid = false;
+            }
+            if (!getSelectedState()) {
+                showFieldError('state', config.strings.validationError);
+                isValid = false;
+            }
+            if (!$('#checkout-address-1').val().trim()) {
+                showFieldError('address_1', config.strings.validationError);
+                isValid = false;
+            }
+            if (!$('#checkout-city').val().trim()) {
+                showFieldError('city', config.strings.validationError);
+                isValid = false;
+            }
+            if (!$('#checkout-postcode').val().trim()) {
+                showFieldError('postcode', config.strings.validationError);
+                isValid = false;
+            }
         }
 
         // Privacy checkbox
@@ -484,6 +527,135 @@
     function isValidEmail(email) {
         const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return regex.test(email);
+    }
+
+    // -------------------------------------------------------------------------
+    // Tax
+    // -------------------------------------------------------------------------
+
+    /**
+     * Initialize tax: populate states for the saved country and compute tax.
+     */
+    function initTax() {
+        if (!config.taxActive) return;
+        const country = $('#checkout-country').val();
+        if (country) {
+            populateStates(country);
+        }
+    }
+
+    /**
+     * Populate the state dropdown for the given country, then recalculate tax.
+     * Falls back to a free-text input for countries with no state list.
+     */
+    function populateStates(countryCode) {
+        const $stateSelect = $('#checkout-state');
+        const $stateText = $('#checkout-state-text');
+        if ($stateSelect.length === 0) {
+            recalculateTax();
+            return;
+        }
+
+        // Preserve any previously selected/typed state across re-population.
+        const selected = $stateText.val() || $stateSelect.val() || '';
+
+        if (!countryCode) {
+            $stateSelect.hide().prop('disabled', true).empty();
+            $stateText.show().prop('disabled', false);
+            recalculateTax();
+            return;
+        }
+
+        $.getJSON(config.dataUrl + 'countries.json', function(countries) {
+            let filename = '';
+            $.each(countries, function(i, country) {
+                if (country.code === countryCode && country.filename) {
+                    filename = country.filename;
+                }
+            });
+
+            if (filename) {
+                $stateText.hide().prop('disabled', true);
+                $stateSelect.show().prop('disabled', false);
+                $.getJSON(config.dataUrl + 'countries/' + filename + '.json', function(states) {
+                    let options = '';
+                    $.each(states, function(i, state) {
+                        const scode = state.code.replace(countryCode + '-', '');
+                        const sel = scode === selected ? ' selected="selected"' : '';
+                        options += '<option value="' + scode + '"' + sel + '>' + state.name + '</option>';
+                    });
+                    $stateSelect.html(options);
+                    recalculateTax();
+                }).fail(recalculateTax);
+            } else {
+                // No state list for this country — use the free-text field.
+                $stateSelect.hide().prop('disabled', true).empty();
+                $stateText.show().prop('disabled', false);
+                recalculateTax();
+            }
+        }).fail(recalculateTax);
+    }
+
+    /**
+     * Get the currently selected/typed billing state code.
+     */
+    function getSelectedState() {
+        const $stateSelect = $('#checkout-state');
+        if ($stateSelect.is(':visible') && !$stateSelect.prop('disabled')) {
+            return $stateSelect.val() || '';
+        }
+        return $('#checkout-state-text').val() || '';
+    }
+
+    /**
+     * Recalculate tax against the current billing country/state and refresh totals.
+     */
+    function recalculateTax() {
+        if (!config.taxActive) return;
+
+        const country = $('#checkout-country').val();
+        const state = getSelectedState();
+
+        if (!country) {
+            applyTax(0, null);
+            return;
+        }
+
+        fetch(config.cartRestUrl + '/tax', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': config.restNonce
+            },
+            body: JSON.stringify({ country: country, state: state })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(result) {
+            const data = (result && result.data) ? result.data : result;
+            if (!data) return;
+            applyTax(parseFloat(data.tax) || 0, data);
+        })
+        .catch(function(err) {
+            console.error('Tax calculation error:', err);
+        });
+    }
+
+    /**
+     * Update the tax row, total and submit price from a tax calculation result.
+     */
+    function applyTax(tax, data) {
+        const $taxRow = $('#checkout-tax-row');
+        if (tax > 0) {
+            $('#checkout-tax').text((data && data.tax_formatted) ? data.tax_formatted : (config.currency + tax.toFixed(2)));
+            $taxRow.show();
+        } else {
+            $taxRow.hide();
+        }
+
+        if (data && data.total_with_tax_formatted) {
+            $('#checkout-total').text(data.total_with_tax_formatted);
+            $('.wpdmpp-checkout__submit-price').text(data.total_with_tax_formatted);
+        }
     }
 
     /**
@@ -865,6 +1037,12 @@
         var submitPrice = config.taxActive ? cart.total_with_tax_formatted : cart.total_formatted;
         if (submitPrice) {
             $('.wpdmpp-checkout__submit-price').text(submitPrice);
+        }
+
+        // Tax: the taxable base (subtotal/discount/qty) may have changed, so
+        // recompute tax for the current billing location and refresh the row.
+        if (config.taxActive) {
+            recalculateTax();
         }
     }
 
