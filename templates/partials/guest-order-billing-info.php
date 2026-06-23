@@ -47,7 +47,9 @@ $tax_class         = wpdmpp_tax_active() ? 'calculate-tax' : '';
 ?>
 <style>
     .wpdm-dialog .control-label { font-size: 10pt; margin-bottom: 4px !important; display:block; }
-    .wpdmpp-billing-fields { max-height: 60vh; overflow-y: auto; }
+    /* overflow-x:hidden contains the Bootstrap .row negative margins (-15px) so
+       the dialog body doesn't get a horizontal scrollbar. */
+    .wpdmpp-billing-fields { max-height: 60vh; overflow-y: auto; overflow-x: hidden; }
     .wpdmpp-billing-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 </style>
 
