@@ -1470,3 +1470,559 @@ body.wpdmpp-od-modal-open { overflow: hidden; }
 .wpdmpp-order-detail.wpdmpp-dark .wpdmpp-od__modal-backdrop {
     background: rgba(0, 0, 0, 0.65);
 }
+
+/* ===================================================================
+   Guest Order Access page (.wpdmpp-go) — scoped under .wpdmpp-orders
+   =================================================================== */
+
+.wpdmpp-go {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+/* When an order is resolved, the lookup form is redundant — hide it. */
+.wpdmpp-go--resolved .wpdmpp-go__access {
+    display: none;
+}
+
+/* ── Notices / alerts ── */
+.wpdmpp-go__notice:empty {
+    display: none;
+}
+
+.wpdmpp-go__alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 13px 16px;
+    border-radius: var(--o-radius);
+    border: 1px solid transparent;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.wpdmpp-go__alert svg {
+    flex-shrink: 0;
+}
+
+.wpdmpp-go__alert--danger {
+    background: rgba(var(--o-danger-rgb), 0.08);
+    border-color: rgba(var(--o-danger-rgb), 0.25);
+    color: var(--o-danger);
+}
+
+.wpdmpp-go__alert--warning {
+    background: rgba(var(--o-warning-rgb), 0.1);
+    border-color: rgba(var(--o-warning-rgb), 0.28);
+    color: #92590b;
+}
+
+/* ── Access (lookup) card ── */
+.wpdmpp-go__access {
+    background: var(--o-bg-card);
+    border: 1px solid var(--o-border);
+    border-radius: var(--o-radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
+    padding: 28px;
+    margin-bottom: 24px;
+}
+
+.wpdmpp-go__access-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.wpdmpp-go__access-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(var(--o-primary-rgb), 0.1);
+    color: var(--o-primary);
+}
+
+.wpdmpp-go__access-title {
+    margin: 0 0 4px;
+    font-size: 19px !important;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--o-text);
+}
+
+.wpdmpp-go__access-sub {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--o-text-muted);
+    max-width: 60ch;
+}
+
+.wpdmpp-go__fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.wpdmpp-go__field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--o-text-secondary);
+}
+
+.wpdmpp-go__input {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.wpdmpp-go__input-icon {
+    position: absolute;
+    left: 13px;
+    display: flex;
+    align-items: center;
+    color: var(--o-text-muted);
+    pointer-events: none;
+}
+
+.wpdmpp-go__input input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px 0 40px;
+    font-size: 14.5px;
+    color: var(--o-text);
+    background: var(--o-bg-card);
+    border: 1px solid var(--o-border);
+    border-radius: var(--o-radius-sm);
+    transition: border-color var(--o-transition), box-shadow var(--o-transition);
+    box-sizing: border-box;
+}
+
+.wpdmpp-go__input input::placeholder {
+    color: var(--o-text-muted);
+}
+
+.wpdmpp-go__input input:focus {
+    outline: none;
+    border-color: var(--o-primary);
+    box-shadow: 0 0 0 3px rgba(var(--o-primary-rgb), 0.15);
+}
+
+.wpdmpp-go__access-foot {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ── Buttons ── */
+.wpdmpp-go__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    border-radius: var(--o-radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background var(--o-transition), box-shadow var(--o-transition),
+        transform var(--o-transition), border-color var(--o-transition), color var(--o-transition);
+}
+
+.wpdmpp-go__btn svg {
+    flex-shrink: 0;
+}
+
+.wpdmpp-go__btn:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+.wpdmpp-go__btn--primary {
+    color: #fff;
+    background: var(--o-primary);
+    border-color: var(--o-primary);
+}
+
+.wpdmpp-go__btn--primary:hover:not(:disabled) {
+    background: var(--o-primary-hover);
+    box-shadow: 0 4px 12px rgba(var(--o-primary-rgb), 0.3);
+    transform: translateY(-1px);
+}
+
+.wpdmpp-go__btn--success {
+    color: #fff;
+    background: var(--o-success);
+    border-color: var(--o-success);
+}
+
+.wpdmpp-go__btn--success:hover {
+    box-shadow: 0 4px 12px rgba(var(--o-success-rgb), 0.3);
+    transform: translateY(-1px);
+    color: #fff;
+}
+
+.wpdmpp-go__btn--ghost {
+    color: var(--o-text-secondary);
+    background: var(--o-bg-card);
+    border-color: var(--o-border);
+    padding: 8px 14px;
+    font-size: 13px;
+}
+
+.wpdmpp-go__btn--ghost:hover {
+    background: var(--o-bg);
+    border-color: var(--o-text-muted);
+    color: var(--o-text);
+}
+
+.wpdmpp-go__btn--exit:hover {
+    color: var(--o-danger);
+    border-color: rgba(var(--o-danger-rgb), 0.4);
+    background: rgba(var(--o-danger-rgb), 0.06);
+}
+
+/* ── Order card ── */
+.wpdmpp-go__order {
+    background: var(--o-bg-card);
+    border: 1px solid var(--o-border);
+    border-radius: var(--o-radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.wpdmpp-go__order-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--o-border);
+}
+
+.wpdmpp-go__order-id {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.wpdmpp-go__order-title {
+    margin: 0;
+    font-size: 17px !important;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--o-text);
+}
+
+.wpdmpp-go__order-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ── Status badge ── */
+.wpdmpp-go__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: var(--radius-full, 9999px);
+    white-space: nowrap;
+}
+
+.wpdmpp-go__badge svg {
+    flex-shrink: 0;
+}
+
+.wpdmpp-go__badge--success {
+    background: rgba(var(--o-success-rgb), 0.12);
+    color: var(--o-success);
+}
+
+.wpdmpp-go__badge--warning {
+    background: rgba(var(--o-warning-rgb), 0.14);
+    color: #92590b;
+}
+
+.wpdmpp-go__badge--info {
+    background: rgba(var(--o-info-rgb), 0.12);
+    color: var(--o-info);
+}
+
+.wpdmpp-go__badge--danger {
+    background: rgba(var(--o-danger-rgb), 0.1);
+    color: var(--o-danger);
+}
+
+/* ── Items table ── */
+.wpdmpp-go__table-wrap {
+    overflow-x: auto;
+}
+
+.wpdmpp-go__table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 14px;
+}
+
+.wpdmpp-go__table thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--o-text-muted);
+    background: var(--o-bg);
+    border-bottom: 1px solid var(--o-border);
+    white-space: nowrap;
+}
+
+.wpdmpp-go__table tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--o-border);
+    color: var(--o-text-secondary);
+    vertical-align: middle;
+}
+
+.wpdmpp-go__table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.wpdmpp-go__num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wpdmpp-go__strong {
+    font-weight: 600;
+    color: var(--o-text);
+}
+
+.wpdmpp-go__product-name {
+    display: block;
+    font-weight: 600;
+    color: var(--o-text);
+}
+
+.wpdmpp-go__product-meta {
+    display: block;
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: var(--o-text-muted);
+}
+
+.wpdmpp-go__item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.wpdmpp-go__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--o-radius-sm);
+    border: 1px solid var(--o-border);
+    background: var(--o-bg-card);
+    color: var(--o-text-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all var(--o-transition);
+}
+
+.wpdmpp-go__icon-btn:hover {
+    border-color: var(--o-primary);
+    color: var(--o-primary);
+    background: rgba(var(--o-primary-rgb), 0.06);
+}
+
+.wpdmpp-go__icon-btn--dl:hover {
+    border-color: var(--o-success);
+    color: var(--o-success);
+    background: rgba(var(--o-success-rgb), 0.08);
+}
+
+.wpdmpp-go__file-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.wpdmpp-go__file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--o-border);
+    color: var(--o-text-secondary);
+    text-decoration: none;
+    transition: background var(--o-transition);
+}
+
+.wpdmpp-go__file-row:last-child {
+    border-bottom: none;
+}
+
+.wpdmpp-go__file-row:hover {
+    background: var(--o-bg);
+    color: var(--o-primary);
+}
+
+/* ── Summary / totals ── */
+.wpdmpp-go__summary {
+    padding: 16px 24px;
+    background: var(--o-bg);
+    border-top: 1px solid var(--o-border);
+}
+
+.wpdmpp-go__summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 14px;
+    color: var(--o-text-secondary);
+}
+
+.wpdmpp-go__summary-row span:last-child {
+    font-variant-numeric: tabular-nums;
+}
+
+.wpdmpp-go__summary-row--total {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--o-border);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--o-text);
+}
+
+/* ── Pay / renew footer ── */
+.wpdmpp-go__pay {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px 24px;
+    border-top: 1px solid var(--o-border);
+}
+
+.wpdmpp-go__pay-text {
+    font-size: 13.5px;
+    color: var(--o-text-muted);
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+    .wpdmpp-go__access {
+        padding: 22px 18px;
+    }
+
+    .wpdmpp-go__fields {
+        grid-template-columns: 1fr;
+    }
+
+    .wpdmpp-go__access-foot,
+    .wpdmpp-go__btn--primary {
+        width: 100%;
+    }
+
+    .wpdmpp-go__order-head {
+        align-items: flex-start;
+    }
+
+    /* Stack the items table into cards on small screens. */
+    .wpdmpp-go__table thead {
+        display: none;
+    }
+
+    .wpdmpp-go__table,
+    .wpdmpp-go__table tbody,
+    .wpdmpp-go__table tr,
+    .wpdmpp-go__table td {
+        display: block;
+        width: 100%;
+    }
+
+    .wpdmpp-go__table tbody tr {
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--o-border);
+    }
+
+    .wpdmpp-go__table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 6px 0;
+        border-bottom: none;
+        text-align: right;
+    }
+
+    .wpdmpp-go__table tbody td::before {
+        content: attr(data-label);
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--o-text-muted);
+        text-align: left;
+    }
+
+    .wpdmpp-go__product-name,
+    .wpdmpp-go__product-meta {
+        text-align: right;
+    }
+
+    .wpdmpp-go__pay {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .wpdmpp-go__pay-action,
+    .wpdmpp-go__pay .wpdmpp-go__btn {
+        width: 100%;
+    }
+}
+
+/* ── Dark mode ── */
+@media (prefers-color-scheme: dark) {
+    .w3eden.dark-mode .wpdmpp-go__alert--warning,
+    .w3eden:not(.light-mode) .wpdmpp-go__alert--warning {
+        color: #fcd34d;
+    }
+
+    .w3eden.dark-mode .wpdmpp-go__badge--warning,
+    .w3eden:not(.light-mode) .wpdmpp-go__badge--warning {
+        color: #fcd34d;
+    }
+}
+
+.w3eden.dark-mode .wpdmpp-go__alert--warning,
+.w3eden.dark-mode .wpdmpp-go__badge--warning {
+    color: #fcd34d;
+}
