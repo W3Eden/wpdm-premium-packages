@@ -179,7 +179,7 @@ if (!defined('ABSPATH')) {
 
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><?php _e("Close", "wpdm-premium-packages"); ?></button>
+                    <button type="button" class="btn btn-secondary" onclick="jQuery('#billing-modal').modal('hide'); return false;"><?php _e("Close", "wpdm-premium-packages"); ?></button>
                     <button type="submit" class="btn btn-primary"><?php _e("Save Changes", "wpdm-premium-packages"); ?></button>
                 </div>
             </form>
