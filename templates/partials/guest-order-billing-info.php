@@ -48,7 +48,7 @@ if (!defined('ABSPATH')) {
                         'phone' => '',
                         'taxid' => ''
                     );
-                    $sbilling = isset($order, $order->billing_info) ? unserialize($order->billing_info) : array();
+                    $sbilling = is_object($order) && method_exists($order, 'getBillingInfo') ? (array) $order->getBillingInfo() : array();
                     $billing = shortcode_atts($billing, $sbilling);
                     ?>
                     <!-- full-name input-->
