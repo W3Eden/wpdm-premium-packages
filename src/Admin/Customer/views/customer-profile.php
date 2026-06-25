@@ -195,12 +195,6 @@ $base_url   = 'edit.php?post_type=wpdmpro&page=customers';
 								</div>
 							</div>
 
-							<nav class="wpdmpp-cp__nav">
-								<?php foreach ( $tabs as $view => $_tab ) { ?>
-									<a href="<?php echo esc_url( $base_url . '&view=' . $view . '&id=' . $uid ); ?>" class="wpdmpp-cp__nav-item <?php echo $tab === $view ? 'is-active' : ''; ?>"><?php echo Icons::get( 'user-circle', 16 ); ?> <?php echo esc_html( $_tab['name'] ); ?></a>
-								<?php } ?>
-								<a href="#" class="wpdmpp-cp__nav-item" data-target="#wppmsg-to-author" data-user="<?php echo defined( 'PM_BASE_DIR' ) ? esc_attr( \PrivateMessage\__\__Crypt::encrypt( $uid ) ) : ''; ?>" data-toggle="modal"><?php echo Icons::get( 'mail', 16 ); ?> <?php esc_html_e( 'Send Message', 'wpdm-premium-packages' ); ?></a>
-							</nav>
 
 							<?php do_action( 'wpdm_customer_profile_admin_sidebar_top', $customer ); ?>
 
@@ -260,26 +254,5 @@ $base_url   = 'edit.php?post_type=wpdmpro&page=customers';
 		</div>
 	</div>
 
-	<?php if ( defined( 'PM_BASE_DIR' ) ) { ?>
-		<script src="<?php echo esc_url( PM_ASSET_URL . 'js/wppmsg.js' ); ?>"></script>
-		<?php include PM_BASE_DIR . 'src/Message/views/pm-modal-form.php'; ?>
-	<?php } else { ?>
-		<div class="modal" tabindex="-1" role="dialog" id="wppmsg-to-author">
-			<div class="modal-dialog modal-dialog-centered modal-sm" role="document">
-				<div class="modal-content">
-					<div class="modal-header bg-light">
-						<h5 class="modal-title p-0 m-0"><?php esc_html_e( 'Send Message', 'wpdm-premium-packages' ); ?></h5>
-						<button type="button" class="close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Close', 'wpdm-premium-packages' ); ?>"><span aria-hidden="true">&times;</span></button>
-					</div>
-					<div class="modal-body">
-						<p><?php echo esc_html__( 'You need the WordPress Private Message plugin to activate this feature!', 'wpdm-premium-packages' ); ?></p>
-					</div>
-					<div class="modal-footer bg-light d-flex">
-						<button type="button" class="btn btn-default" data-dismiss="modal"><?php esc_html_e( 'Cancel', 'wpdm-premium-packages' ); ?></button>
-						<a target="_blank" rel="noopener" href="https://www.wpdownloadmanager.com/download/wordpress-private-message/" class="btn btn-success flex-grow-1"><?php esc_html_e( 'Get Private Message Plugin', 'wpdm-premium-packages' ); ?></a>
-					</div>
-				</div>
-			</div>
-		</div>
-	<?php } ?>
+
 </div>
