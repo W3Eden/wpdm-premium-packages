@@ -127,20 +127,18 @@ $base_url   = 'edit.php?post_type=wpdmpro&page=customers';
 
 			/* shared content surfaces (used by tab content, e.g. customer-purchases.php) */
 			.wpdmpp-cp__section{background:var(--cp-surface);border:1px solid var(--cp-border);border-radius:var(--cp-radius);box-shadow:var(--cp-shadow-sm);margin-bottom:18px;overflow:hidden;}
-			.wpdmpp-cp__section-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--cp-border-soft);}
-			.wpdmpp-cp__section-head svg{width:17px;height:17px;color:var(--cp-faint);}
-			.wpdmpp-cp__section-title{font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--cp-text);margin:0;}
-			.wpdmpp-cp__section-count{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--cp-muted);background:var(--cp-surface-2);border:1px solid var(--cp-border-soft);padding:2px 9px;border-radius:999px;font-variant-numeric:tabular-nums;}
-			/* tabbed content (Invoices / Purchased Items) */
-			.wpdmpp-cp__tabs{display:flex;align-items:stretch;gap:2px;padding:0 10px;border-bottom:1px solid var(--cp-border-soft);background:var(--cp-surface);overflow-x:auto;}
-			.wpdmpp-cp__tab{display:inline-flex;align-items:center;gap:8px;padding:15px 12px 13px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;line-height:1;color:var(--cp-muted);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .12s ease,border-color .12s ease;}
+			/* tabbed content (Invoices / Purchased Items). Divider drawn as an inset
+			   shadow (not a border) so the active 2px underline never overflows the
+			   horizontally-scrolling tab strip and clips into a double-line seam. */
+			.wpdmpp-cp__tabs{display:flex;align-items:stretch;gap:2px;padding:0 10px;box-shadow:inset 0 -1px 0 var(--cp-border-soft);background:var(--cp-surface);overflow-x:auto;overflow-y:hidden;}
+			.wpdmpp-cp__tab{display:inline-flex;align-items:center;gap:8px;padding:15px 12px 13px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;line-height:1;color:var(--cp-muted);white-space:nowrap;border-bottom:2px solid transparent;transition:color .12s ease,border-color .12s ease;}
 			.wpdmpp-cp__tab svg{width:16px;height:16px;color:var(--cp-faint);transition:color .12s ease;}
 			.wpdmpp-cp__tab:hover{color:var(--cp-text);}
 			.wpdmpp-cp__tab:hover svg{color:var(--cp-muted);}
 			.wpdmpp-cp__tab.is-active{color:var(--cp-primary);border-bottom-color:var(--cp-primary);}
 			.wpdmpp-cp__tab.is-active svg{color:var(--cp-primary);}
 			.wpdmpp-cp__tab:focus-visible{outline:2px solid var(--cp-primary);outline-offset:-3px;border-radius:6px;}
-			.wpdmpp-cp__tab-count{font-size:11px;font-weight:700;color:var(--cp-muted);background:var(--cp-surface-2);border:1px solid var(--cp-border-soft);padding:1px 8px;border-radius:999px;font-variant-numeric:tabular-nums;}
+			.wpdmpp-cp__tab-count{font-size:11px;font-weight:700;color:#475569;background:var(--cp-surface-2);border:1px solid var(--cp-border-soft);padding:1px 8px;border-radius:999px;font-variant-numeric:tabular-nums;}
 			.wpdmpp-cp__tab.is-active .wpdmpp-cp__tab-count{color:var(--cp-primary);background:rgba(var(--cp-primary-rgb),.08);border-color:rgba(var(--cp-primary-rgb),.18);}
 			.wpdmpp-cp__tabpanel{outline:none;}
 			.wpdmpp-cp__tabpanel[hidden]{display:none;}

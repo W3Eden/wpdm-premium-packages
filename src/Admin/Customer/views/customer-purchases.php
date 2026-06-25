@@ -39,23 +39,23 @@ if ( ! empty( $order_ids ) ) {
 }
 
 ?>
-<div class="tab-pane active">
+<div class="wpdmpp-cp__tabcontent">
 
 	<div class="wpdmpp-cp__section">
 		<div class="wpdmpp-cp__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Customer activity', 'wpdm-premium-packages' ); ?>">
-			<button type="button" class="wpdmpp-cp__tab is-active" id="cp-tab-invoices" role="tab" aria-controls="cp-panel-invoices" aria-selected="true">
+			<button type="button" class="wpdmpp-cp__tab is-active" id="cp-tab-invoices" role="tab" aria-controls="cp-panel-invoices" aria-selected="true" tabindex="0">
 				<?php echo Icons::get( 'file-text', 16 ); ?>
 				<?php esc_html_e( 'Invoices', 'wpdm-premium-packages' ); ?>
 				<span class="wpdmpp-cp__tab-count"><?php echo esc_html( number_format_i18n( count( $orders ) ) ); ?></span>
 			</button>
-			<button type="button" class="wpdmpp-cp__tab" id="cp-tab-items" role="tab" aria-controls="cp-panel-items" aria-selected="false" tabindex="-1">
+			<button type="button" class="wpdmpp-cp__tab" id="cp-tab-items" role="tab" aria-controls="cp-panel-items" aria-selected="false">
 				<?php echo Icons::get( 'shopping-bag', 16 ); ?>
 				<?php esc_html_e( 'Purchased Items', 'wpdm-premium-packages' ); ?>
 				<span class="wpdmpp-cp__tab-count"><?php echo esc_html( number_format_i18n( count( $purchased ) ) ); ?></span>
 			</button>
 		</div>
 
-		<div class="wpdmpp-cp__tabpanel" id="cp-panel-invoices" role="tabpanel" aria-labelledby="cp-tab-invoices" tabindex="0">
+		<div class="wpdmpp-cp__tabpanel" id="cp-panel-invoices" role="tabpanel" aria-labelledby="cp-tab-invoices">
 			<div class="wpdmpp-cp__tablewrap">
 				<table class="cp-table">
 					<thead>
@@ -107,7 +107,7 @@ if ( ! empty( $order_ids ) ) {
 			</div>
 		</div>
 
-		<div class="wpdmpp-cp__tabpanel" id="cp-panel-items" role="tabpanel" aria-labelledby="cp-tab-items" tabindex="0">
+		<div class="wpdmpp-cp__tabpanel" id="cp-panel-items" role="tabpanel" aria-labelledby="cp-tab-items">
 			<div class="wpdmpp-cp__tablewrap">
 				<table class="cp-table">
 					<thead>
@@ -164,11 +164,14 @@ if ( ! empty( $order_ids ) ) {
 		var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
 		if (tabs.length < 2) return;
 
-		// Progressive enhancement: panels render visible (so content is reachable
-		// even if this script fails); JS hides the inactive one(s) on init.
+		// Progressive enhancement: panels render visible and the inactive tab stays
+		// natively focusable server-side, so all content is reachable even if this
+		// script fails. JS applies the roving tabindex and hides inactive panels.
 		tabs.forEach(function (t) {
+			var selected = t.getAttribute('aria-selected') === 'true';
+			t.setAttribute('tabindex', selected ? '0' : '-1');
 			var panel = document.getElementById(t.getAttribute('aria-controls'));
-			if (panel) { panel.hidden = (t.getAttribute('aria-selected') !== 'true'); }
+			if (panel) { panel.hidden = !selected; }
 		});
 
 		function activate(tab, setFocus) {
@@ -192,8 +195,9 @@ if ( ! empty( $order_ids ) ) {
 			var i = tabs.indexOf(document.activeElement);
 			if (i < 0) { return; }
 			var n = null;
-			if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { n = (i + 1) % tabs.length; }
-			else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { n = (i - 1 + tabs.length) % tabs.length; }
+			// Horizontal tablist: APG specifies Left/Right (+ Home/End) only.
+			if (e.key === 'ArrowRight') { n = (i + 1) % tabs.length; }
+			else if (e.key === 'ArrowLeft') { n = (i - 1 + tabs.length) % tabs.length; }
 			else if (e.key === 'Home') { n = 0; }
 			else if (e.key === 'End') { n = tabs.length - 1; }
 			if (n !== null) { e.preventDefault(); activate(tabs[n], true); }
