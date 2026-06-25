@@ -341,7 +341,7 @@ $oid = uniqid();
                 var ID = newDate.getTime();
 
                 /*file = file.replace('<?php echo home_url('/'); ?>','<?php echo str_replace("\\", "/", ABSPATH); ?>');*/
-                $('#free-files').append("<div class='list-group-item'  id='"+ID+"'><div class='input-group'><input class='form-control' readonly=readonly name='file[free_downloads][]' value='"+file+"' /><span class='input-group-addon delete-freedl' data-id='#"+ID+"'><span class='color-red'><?php echo \WPDMPP\UI\Icons::get('trash', 16); ?></span></span></div></div>");
+                $('#free-files').append("<div class='list-group-item'  id='"+ID+"'><div class='input-group'><input class='form-control' readonly=readonly name='file[free_downloads][]' value='"+file+"' /><span class='input-group-addon delete-freedl' data-id='#"+ID+"'><span class='color-red'>"+'<?php echo \WPDMPP\UI\Icons::get('trash', 16); ?>'+"</span></span></div></div>");
 
 
             });
