@@ -29,9 +29,9 @@ $comission = get_option("wpdmpp_user_comission");
     WPDM()->admin->pageHeader(esc_attr__( "Payouts", "wpdm-premium-packages" ), 'credit-card fas color-purple', $menus);
     ?>
 
-    <div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+    <div class="wpdm-admin-page-content">
 
-        <div class="tab-content panel-body">
+        <div class="tab-content panel-body-np">
             <div class="tab-pane active" id="all_payouts">
                 <?php include_once("payout-all.php"); ?>
             </div>

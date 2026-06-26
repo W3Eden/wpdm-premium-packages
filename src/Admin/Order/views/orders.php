@@ -62,9 +62,9 @@ use WPDMPP\UI\Icons;
 	WPDM()->admin->pageHeader( esc_attr__( "Orders", "wpdm-premium-packages" ), 'cart-arrow-down color-purple', $menus, $actions );
 	?>
 
-    <div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+    <div class="wpdm-admin-page-content">
 
-        <div class="panel-body">
+        <div class="panel-body-np">
 
 			<?php
 			if ( isset( $msg ) && !empty( $msg )):

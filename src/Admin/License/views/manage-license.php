@@ -17,9 +17,9 @@ global $wpdb;
     WPDM()->admin->pageHeader(esc_attr__( "Licenses", "wpdm-premium-packages" ), 'id-card color-purple', $menus, $actions);
     ?>
 
-    <div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+    <div class="wpdm-admin-page-content">
 
-    <div class="panel-body">
+    <div class="panel-body-np">
 
     <form method="get" id="search-license-form" action="<?php echo admin_url('edit.php') ?>">
         <input type="hidden" name="post_type" value="wpdmpro">

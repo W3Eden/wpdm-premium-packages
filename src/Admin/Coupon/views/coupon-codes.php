@@ -62,7 +62,7 @@ if (!empty($where_values)) {
     WPDM()->admin->pageHeader(esc_attr__( "Coupon Codes", "wpdm-premium-packages" ), 'ticket-alt fas color-purple', $menus, $actions);
     ?>
 
-    <div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+    <div class="wpdm-admin-page-content">
     <!--<div class="panel panel-default" id="wpdm-wrapper-panel">
         <div class="panel-heading">
             <b><i class="fas fa-ticket-alt color-purple"></i> &nbsp; <?php /*_e("Coupon Codes","wpdm-premium-packages");*/?></b>
@@ -72,7 +72,7 @@ if (!empty($where_values)) {
                 <a href="#" class="btn btn-sm btn-default" id="delsel"><i class="fas fa-trash"></i> <?php /*_e("Delete Selected","wpdm-premium-packages");*/?></a>
             </div>
         </div>-->
-        <div class="panel-body">
+        <div class="panel-body-np">
 
             <form method="get" action="edit.php">
                 <input type="hidden" name="post_type" value="wpdmpro">

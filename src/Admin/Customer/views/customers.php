@@ -205,7 +205,7 @@ $recalc_nonce = wp_create_nonce( WPDM_PRI_NONCE );
 	WPDM()->admin->pageHeader( esc_attr__( 'Customers', 'wpdm-premium-packages' ), 'user-graduate fas color-purple', $menus, $actions );
 	?>
 
-	<div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+	<div class="wpdm-admin-page-content">
 		<div class="wpdmpp-cl">
 			<style>
 			/* ==========================================================================
@@ -295,15 +295,6 @@ $recalc_nonce = wp_create_nonce( WPDM_PRI_NONCE );
 			.wpdmpp-cl__search{position:relative;display:flex;align-items:center;}
 			.wpdmpp-cl__search svg{position:absolute;left:12px;color:var(--cl-faint);pointer-events:none;}
 			.wpdmpp-cl__search input.form-control{padding-left:36px;}
-			.wpdmpp-cl__btn{
-				display:inline-flex;align-items:center;gap:7px;
-				height:38px;padding:0 16px;border-radius:var(--cl-radius-sm);
-				font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
-				border:1px solid var(--cl-primary);background:var(--cl-primary);color:#fff;
-				transition:filter .12s ease;
-			}
-			.wpdmpp-cl__btn:hover{filter:brightness(1.06);color:#fff;text-decoration:none;}
-			.wpdmpp-cl__btn svg{width:15px;height:15px;}
 			.wpdmpp-cl__btn--ghost{background:var(--cl-surface);color:var(--cl-muted);border-color:var(--cl-border);}
 			.wpdmpp-cl__btn--ghost:hover{background:var(--cl-surface-2);color:var(--cl-text);filter:none;}
 
@@ -557,7 +548,7 @@ $recalc_nonce = wp_create_nonce( WPDM_PRI_NONCE );
 							</div>
 							<div class="wpdmpp-cl__field wpdmpp-cl__field--action">
 								<label class="wpdmpp-cl__label">&nbsp;</label>
-								<button type="submit" class="wpdmpp-cl__btn"><?php echo Icons::get( 'search', 15 ); ?> <?php esc_html_e( 'Search', 'wpdm-premium-packages' ); ?></button>
+								<button type="submit" class="btn btn-secondary"><?php echo Icons::get( 'search', 15 ); ?> <?php esc_html_e( 'Search', 'wpdm-premium-packages' ); ?></button>
 							</div>
 							<?php if ( $search !== '' ) { ?>
 								<div class="wpdmpp-cl__field wpdmpp-cl__field--action">

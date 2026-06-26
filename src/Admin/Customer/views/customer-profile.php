@@ -56,7 +56,7 @@ $base_url   = 'edit.php?post_type=wpdmpro&page=customers';
 	WPDM()->admin->pageHeader( esc_attr__( 'Customers', 'wpdm-premium-packages' ), 'user-graduate fas color-purple', $menus );
 	?>
 
-	<div class="wpdm-admin-page-content" id="wpdm-wrapper-panel">
+	<div class="wpdm-admin-page-content">
 		<div class="wpdmpp-cp">
 			<style>
 			/* ==========================================================================
