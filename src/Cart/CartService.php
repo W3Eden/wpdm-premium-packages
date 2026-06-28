@@ -292,6 +292,33 @@ class CartService {
     }
 
     /**
+     * Update an existing item's data (full data merge)
+     *
+     * Unlike updateItemQuantity(), this merges arbitrary item data
+     * (price, license, coupon, extra gigs, info) into the existing item,
+     * mirroring the legacy Cart::updateItem() array_merge semantics. No-op
+     * if the product is not in the cart.
+     *
+     * @param int   $productId Product ID
+     * @param array $data      Partial item data to merge over the existing item
+     * @return Cart
+     */
+    public function updateItem(int $productId, array $data = []): Cart {
+        $cart = $this->getCart();
+        $existing = $cart->getItem($productId);
+
+        if ($existing) {
+            $merged = array_merge($existing->toArray(), $data);
+            // addItem() replaces the item with the same product ID.
+            $cart->addItem(new CartItem($productId, $merged));
+            // saveCart() fires the wpdmpp_cart_updated hook.
+            $this->saveCart($cart);
+        }
+
+        return $cart;
+    }
+
+    /**
      * Clear the cart
      *
      * @return bool

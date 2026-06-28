@@ -310,7 +310,7 @@ class Cart
         $service = self::service();
         if ($service) {
             $cart = $service->getCart();
-            return $cart ? $cart->getId() : $this->getCartId();
+            return $cart ? $cart->getCartId() : $this->getCartId();
         }
 
         return $this->getCartId();
