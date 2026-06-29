@@ -385,6 +385,42 @@ class CheckoutEndpoint {
                 'order_id' => $order_id,
                 'billing'  => $request->get_param('billing') ?: [],
             ]);
+
+            // The gateway can fail to initiate payment (misconfigured success/
+            // cancel URL, API/auth error, declined setup, etc.). Never report
+            // success in that case — otherwise the REST response says "success"
+            // with no redirect_url, checkout.js falls back to the order page,
+            // and the buyer sees a "completed" order that was never paid.
+            if (empty($result['success'])) {
+                // Roll back the just-created order so an unpaid attempt is not
+                // left indistinguishable from a real "Processing" order.
+                $orderService->cancelOrder(
+                    $order_id,
+                    'Payment initiation failed: ' . ($result['message'] ?? 'Unknown gateway error')
+                );
+
+                if (class_exists('WPDMPP\Libs\Logger')) {
+                    Logger::error('Checkout failed: gateway did not initiate payment', [
+                        'order_id'       => $order_id,
+                        'payment_method' => $payment_method,
+                        'message'        => $result['message'] ?? '',
+                    ]);
+                }
+
+                $error_data = [];
+                if (!empty($result['errors'])) {
+                    $error_data['errors'] = $result['errors'];
+                }
+
+                return RestApi::error(
+                    !empty($result['message'])
+                        ? $result['message']
+                        : __('Payment could not be processed. Please try again.', 'wpdm-premium-packages'),
+                    400,
+                    $error_data
+                );
+            }
+
             if (!empty($result['redirect_url'])) {
                 $response_data['payment_type'] = 'redirect';
             }

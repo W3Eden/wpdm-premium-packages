@@ -777,7 +777,19 @@ function wpdmpp_orders_page( $part = '' ) {
     global $wpdmpp_settings;
     $settings = $wpdmpp_settings;
 
-    $url = get_permalink( $settings['orders_page_id'] );
+    $orders_page_id = isset( $settings['orders_page_id'] ) ? (int) $settings['orders_page_id'] : 0;
+    $url            = $orders_page_id ? get_permalink( $orders_page_id ) : false;
+
+    // The orders page may be unset, unpublished, or deleted, in which case
+    // get_permalink() returns false. Bail with an empty string rather than
+    // appending "?{$part}" to a falsy value and producing a bare, scheme-less
+    // query string like "?id=ABC" — that is not a valid URL and silently breaks
+    // payment gateway success/cancel URLs. An empty return lets callers (and the
+    // gateways) treat the unconfigured orders page as the misconfiguration it is.
+    if ( ! $url ) {
+        return '';
+    }
+
     if ( $part != '' ) {
         if ( strpos( $url, '?' ) ) {
             $url .= "&" . $part;
@@ -787,7 +799,7 @@ function wpdmpp_orders_page( $part = '' ) {
     }
 
     $udbpage = get_option( '__wpdm_user_dashboard', 0 );
-    if ( (int) $udbpage > 0 && (int) $settings['orders_page_id'] === (int) $udbpage ) {
+    if ( (int) $udbpage > 0 && $orders_page_id === (int) $udbpage ) {
 
         $udbpage = get_permalink( $udbpage );
         $sap     = strstr( $udbpage, '?' ) ? "&udb_page=" : "?udb_page=";
