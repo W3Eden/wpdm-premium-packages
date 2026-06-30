@@ -64,8 +64,6 @@ $renews = $wpdb->get_results( $wpdb->prepare(
         <th align="left"><?php _e( "Unit Price", "wpdm-premium-packages" ); ?></th>
         <th align="left"><?php _e( "Quantity", "wpdm-premium-packages" ); ?></th>
         <th align="left"><?php _e( "Role Discount", "wpdm-premium-packages" ); ?></th>
-        <th align="left"><?php _e( "Coupon Code", "wpdm-premium-packages" ); ?></th>
-        <th align="left"><?php _e( "Coupon Discount", "wpdm-premium-packages" ); ?></th>
         <th align="right" class="text-right" style="width: 100px"><?php _e( "Total", "wpdm-premium-packages" ); ?></th>
     </tr>
     </thead>
@@ -140,8 +138,6 @@ $renews = $wpdb->get_results( $wpdb->prepare(
                 <td><?php echo wpdmpp_price_format( $item['price'], $currency_sign, true ); ?></td>
                 <td><?php echo (int) $item['quantity']; ?></td>
                 <td><?php echo wpdmpp_price_format( $item['role_discount'], $currency_sign, true ); ?></td>
-                <td><?php echo isset( $item['coupon'] ) ? esc_html( $item['coupon'] ) : ''; ?></td>
-                <td><?php echo wpdmpp_price_format( $item['coupon_discount'], $currency_sign, true ); ?></td>
                 <td class="text-right"><?php echo wpdmpp_price_format( $item_cost, $currency_sign, true ); ?></td>
             </tr>
 		<?php
@@ -150,25 +146,25 @@ $renews = $wpdb->get_results( $wpdb->prepare(
 	endif;
 	?>
     <tr class="wpdmpp-od__sumrow">
-        <td colspan="6" class="text-right"><?php _e( 'Cart Total', 'wpdm-premium-packages' ); ?></td>
+        <td colspan="4" class="text-right"><?php _e( 'Cart Total', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right"><?php echo wpdmpp_price_format( $order_total, $currency_sign, true ); ?></td>
     </tr>
     <tr class="wpdmpp-od__sumrow">
-        <td colspan="6" class="text-right"><?php _e( 'Cart Coupon Discount', 'wpdm-premium-packages' );  ?> <div class="badge badge-success"><?php echo esc_html($order->coupon_code); ?></div></td>
+        <td colspan="4" class="text-right"><?php _e( 'Cart Coupon Discount', 'wpdm-premium-packages' );  ?> <div class="badge badge-success"><?php echo esc_html($order->coupon_code); ?></div></td>
         <td class="text-right">-<?php echo wpdmpp_price_format( $order->coupon_discount, $currency_sign, true ); ?></td>
     </tr>
     <tr class="wpdmpp-od__sumrow">
-        <td colspan="6" class="text-right"><?php _e( 'Tax', 'wpdm-premium-packages' ); ?></td>
+        <td colspan="4" class="text-right"><?php _e( 'Tax', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right">+<?php echo wpdmpp_price_format( $order->tax, $currency_sign, true ); ?></td>
     </tr>
     <tr id="refundrow" class="wpdmpp-od__sumrow" <?php if ( (int) $order->refund == 0 ) {
 		echo "style='display:none;'";
 	} ?>>
-        <td colspan="6" class="text-right"><?php _e( 'Refund', 'wpdm-premium-packages' ); ?></td>
+        <td colspan="4" class="text-right"><?php _e( 'Refund', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right" id="refundamount">-<?php echo wpdmpp_price_format( $order->refund, $currency_sign, true ); ?></td>
     </tr>
     <tr class="wpdmpp-od__grand">
-        <td colspan="6" class="text-right"><?php _e( 'Total', 'wpdm-premium-packages' ); ?></td>
+        <td colspan="4" class="text-right"><?php _e( 'Total', 'wpdm-premium-packages' ); ?></td>
         <td class="text-right"><strong id="totalamount"
                                        class="order_total"><?php echo wpdmpp_price_format( $order->total, $currency_sign, true ); ?></strong>
         </td>
