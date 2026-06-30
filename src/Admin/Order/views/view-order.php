@@ -223,11 +223,15 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
 .wpdmpp-od-admin .wod-pill__dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
 .wpdmpp-od-admin .wod-pill__k{font-weight:600;opacity:.7;}
 .wpdmpp-od-admin .wod-summary{margin-bottom:22px;}
-.wpdmpp-od-admin .wod-summary__grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:22px;}
-@media(max-width:980px){.wpdmpp-od-admin .wod-summary__grid{grid-template-columns:repeat(2,1fr);gap:20px;}}
+.wpdmpp-od-admin .wod-summary__grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:22px;}
+@media(max-width:980px){.wpdmpp-od-admin .wod-summary__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}}
 .wpdmpp-od-admin .wod-field__label{font-size:12px;color:var(--wod-mut2);font-weight:600;margin-bottom:8px;}
 .wpdmpp-od-admin .wod-field__val{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.3;}
 .wpdmpp-od-admin .wod-mono{font-family:var(--wod-mono);}
+.wpdmpp-od-admin .wod-tnid{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wpdmpp-od-admin .wod-iconbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:1px solid var(--wod-line);border-radius:8px;background:#fff;color:var(--wod-mut2);cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+.wpdmpp-od-admin .wod-iconbtn:hover,.wpdmpp-od-admin .wod-iconbtn:focus{border-color:var(--wod-primary);color:var(--wod-primary);background:var(--wod-primary-l);outline:none;}
+.wpdmpp-od-admin .wod-iconbtn svg{display:block;width:13px;height:13px;}
 .wpdmpp-od-admin .wod-muted{color:var(--wod-mut2);font-weight:600;}
 .wpdmpp-od-admin .wod-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;}
 @media(max-width:1080px){.wpdmpp-od-admin .wod-grid{grid-template-columns:minmax(0,1fr);}}
@@ -266,9 +270,7 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
 .wpdmpp-od-admin .wod-drow__k svg{color:var(--wod-mut2);}
 .wpdmpp-od-admin .wod-drow__v{font-size:13.5px;font-weight:600;text-align:right;display:flex;align-items:center;gap:8px;}
 .wpdmpp-od-admin .wod-acts{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
-.wpdmpp-od-admin .wod-acts .rns{line-height:0;}
-.wpdmpp-od-admin .rns.renew-active{color:var(--wod-green);}
-.wpdmpp-od-admin .rns.renew-cancelled{color:var(--wod-mut2);}
+.wpdmpp-od-admin .auto-renew-order.wod-iconbtn .wpdmpp-status-badge{width:auto;height:auto;border:0;border-radius:0;line-height:0;}
 .wpdmpp-od-admin .wpdmpp-od__section-title{font-size:15px;font-weight:700;color:var(--wod-ink);margin:0 0 14px;display:flex;align-items:center;gap:8px;}
 .wpdmpp-od-admin #changepmmodal .wod-pmlist{display:flex;flex-direction:column;gap:8px;}
 .wpdmpp-od-admin #changepmmodal .wod-pm-option{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid var(--wod-line);border-radius:11px;font-size:14px;font-weight:600;color:var(--wod-sec);cursor:pointer;transition:background .15s,border-color .15s;}
@@ -323,8 +325,8 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                     <div>
                         <div class="wod-field__label"><?php _e( "Transaction ID", "wpdm-premium-packages" ); ?></div>
                         <div class="wod-field__val">
-                            <span class="wod-mono" id="tnid" style="font-size:14px;"><?php echo $order->trans_id ? apply_filters( "wpdmpp_admin_order_details_trans_id", $order->trans_id, $wod_pm ) : '—'; ?></span>
-                            <button type="button" class="btn btn-xs btn-info" data-toggle="modal" data-target="#changetrannid" title="<?php esc_attr_e( 'Change Transaction ID', 'wpdm-premium-packages' ); ?>"><?php echo Icons::get('pencil', 12); ?></button>
+                            <span class="wod-mono wod-tnid" id="tnid" style="font-size:14px;"<?php echo $order->trans_id ? ' title="' . esc_attr( $order->trans_id ) . '"' : ''; ?>><?php echo $order->trans_id ? apply_filters( "wpdmpp_admin_order_details_trans_id", $order->trans_id, $wod_pm ) : '—'; ?></span>
+                            <button type="button" class="wod-iconbtn ttip" data-toggle="modal" data-target="#changetrannid" title="<?php esc_attr_e( 'Change Transaction ID', 'wpdm-premium-packages' ); ?>"><?php echo Icons::get('pencil', 12); ?></button>
                         </div>
                     </div>
                     <div>
@@ -335,7 +337,7 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                         <div class="wod-field__label"><?php _e( "Payment Method", "wpdm-premium-packages" ); ?></div>
                         <div class="wod-field__val">
                             <span id="pmname"><?php echo esc_html( $wod_pm ); ?></span>
-                            <button type="button" class="btn btn-xs btn-info ttip" id="paymentMethodBtn" data-toggle="modal" data-target="#changepmmodal" title="<?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>"><?php echo Icons::get('credit-card', 12); ?></button>
+                            <button type="button" class="wod-iconbtn ttip" id="paymentMethodBtn" data-toggle="modal" data-target="#changepmmodal" title="<?php _e( "Change Payment Method", "wpdm-premium-packages" ); ?>"><?php echo Icons::get('credit-card', 12); ?></button>
                         </div>
                     </div>
                     <div>
@@ -349,11 +351,11 @@ list( $wod_pc, $wod_pb ) = $wod_stcolor( $order->payment_status );
                         <div class="wod-field__val">
                             <span id="xdate" style="font-size:14px;"><?php echo wp_date( "M d, Y", $order->expire_date ); ?></span>
                             <span class="wod-acts">
-                                <button type="button" class="btn btn-xs btn-secondary" data-toggle="modal" data-target="#changeexpire"><?php echo Icons::get('pencil', 12); ?></button>
+                                <button type="button" class="wod-iconbtn ttip" data-toggle="modal" data-target="#changeexpire" title="<?php esc_attr_e( 'Change Expiry Date', 'wpdm-premium-packages' ); ?>"><?php echo Icons::get('pencil', 12); ?></button>
                                 <?php if(get_wpdmpp_option('disable_manual_renew', 0, 'int')) { ?>
                                     <a href="#" class="<?= (int)\WPDMPP\Order\OrderService::instance()->getMeta($order_id, 'manual_renew') ? 'color-green' : 'text-muted' ?> manual-renewal ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Manual order renewal status', WPDMPP_TEXT_DOMAIN)?>"><?php echo Icons::get('circle-dot', 22); ?></a>
                                 <?php } ?>
-                            <a href="#" class="auto-renew-order ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Activate/Deactivate auto-renewal', WPDMPP_TEXT_DOMAIN)?>"><span class="rns renew-<?php echo $order->auto_renew == 0 ? 'cancelled' : 'active'; ?>"><?php echo Icons::get($order->auto_renew == 1 ? 'check-circle' : 'times-circle', 22); ?></span></a>
+                            <a href="#" class="auto-renew-order wod-iconbtn ttip" data-order="<?php echo $order->order_id; ?>" title="<?= __('Activate/Deactivate auto-renewal', WPDMPP_TEXT_DOMAIN)?>"><?php echo Icons::statusBadge($order->auto_renew == 1 ? 'check' : 'close', 'renew-' . ($order->auto_renew == 0 ? 'cancelled' : 'active'), 14); ?></a>
 
                             </span>
                         </div>
