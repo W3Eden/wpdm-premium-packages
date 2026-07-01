@@ -100,6 +100,36 @@ class PayPalGateway extends AbstractGateway {
     }
 
     /**
+     * Whether a URL is safe to send to PayPal as home_url/image_url.
+     *
+     * PayPal rejects the whole product-create request with
+     * INVALID_PARAMETER_SYNTAX when these point at non-public hosts
+     * (localhost, bare IPs, dev-only TLDs like .local / .test). They are
+     * optional metadata, so only genuine public HTTPS hosts qualify.
+     */
+    private function isPublicHttpsUrl(string $url): bool {
+        if (stripos($url, 'https://') !== 0) {
+            return false;
+        }
+
+        $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+        if ($host === '' || $host === 'localhost' || strpos($host, '.') === false) {
+            return false;
+        }
+
+        // Bare IP address (IPv4/IPv6) — PayPal expects a domain name.
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+
+        // Reserved / dev-only TLDs that are not publicly resolvable.
+        $reservedTlds = ['local', 'localhost', 'test', 'example', 'invalid', 'internal', 'localdomain'];
+        $tld = substr($host, strrpos($host, '.') + 1);
+
+        return !in_array($tld, $reservedTlds, true);
+    }
+
+    /**
      * Constructor
      */
     public function __construct() {
@@ -819,18 +849,20 @@ class PayPalGateway extends AbstractGateway {
         ];
 
         // PayPal validates home_url/image_url and rejects the whole request with
-        // INVALID_PARAMETER_SYNTAX when they don't match its patterns. Both are
-        // optional, so only include them when they qualify.
+        // INVALID_PARAMETER_SYNTAX when they point at non-public hosts (localhost,
+        // IPs, dev TLDs like .local/.test) or don't match its format. Both are
+        // optional metadata, so only include them when they qualify.
         $homeUrl = home_url('/');
-        if (stripos($homeUrl, 'https://') === 0) {
+        if ($this->isPublicHttpsUrl($homeUrl)) {
             $payload['home_url'] = $homeUrl;
         }
-        // image_url must be https AND end in an image extension with a restricted
-        // character set — no query strings, ports, or other special characters.
-        // A site-icon URL like ".../icon.png?w=512" passes the https check but
-        // fails PayPal's regex, so validate against it before including.
+        // image_url additionally must end in an image extension with a restricted
+        // character set — no query strings, ports, etc. A site-icon URL like
+        // ".../icon.png?w=512" passes the host check but fails PayPal's regex.
         $imageUrl = get_site_icon_url();
-        if ($imageUrl && preg_match('~^https:[/.|\w\s-]*\.(?:jpg|gif|png|jpeg|JPG|GIF|PNG|JPEG)$~', $imageUrl)) {
+        if ($imageUrl
+            && $this->isPublicHttpsUrl($imageUrl)
+            && preg_match('~^https:[/.|\w\s-]*\.(?:jpg|gif|png|jpeg|JPG|GIF|PNG|JPEG)$~', $imageUrl)) {
             $payload['image_url'] = $imageUrl;
         }
 
