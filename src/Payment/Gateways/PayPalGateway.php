@@ -85,6 +85,9 @@ class PayPalGateway extends AbstractGateway {
             if (!empty($body['details'][0]) && is_array($body['details'][0])) {
                 $d = $body['details'][0];
                 $detail = trim(($d['issue'] ?? '') . ' ' . ($d['description'] ?? ''));
+                if (!empty($d['field'])) {
+                    $detail = trim($detail . ' [field: ' . $d['field'] . ']');
+                }
                 if ($detail !== '') {
                     $msg = trim($msg . ' (' . $detail . ')');
                 }
@@ -797,9 +800,20 @@ class PayPalGateway extends AbstractGateway {
         $apiDomain = $this->getApiDomain();
         $url = "https://{$apiDomain}/v1/catalogs/products";
 
+        // PayPal's Catalog Products API requires a non-empty name/description
+        // (1–127 and 1–256 chars) and rejects the request with
+        // INVALID_PARAMETER_SYNTAX otherwise. The order title can be empty
+        // (when the "Order Title" setting is blank) or carry HTML/entities/
+        // multibyte characters, so normalise it and fall back to the site name.
+        $name = trim(preg_replace('/\s+/', ' ', wp_strip_all_tags((string) $name)));
+        if ($name === '') {
+            $blogName = trim(wp_strip_all_tags((string) get_bloginfo('name')));
+            $name = $blogName !== '' ? $blogName . ' Subscription' : 'Subscription';
+        }
+
         $payload = [
-            'name' => substr($name, 0, 127),
-            'description' => substr($name, 0, 256),
+            'name' => mb_substr($name, 0, 127),
+            'description' => mb_substr($name, 0, 256),
             'type' => 'SERVICE',
             'category' => 'SOFTWARE',
         ];
