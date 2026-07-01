@@ -177,7 +177,7 @@ $show_stats = ! wpdm_query_var( 'customer' ) && ! wpdm_query_var( 'oid' );
 .wpdmpp-ol table.table-wpdmpp thead th{position:sticky;top:0;z-index:2;background:var(--ol-surface-2);padding:11px 14px;text-align:left;vertical-align:middle;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ol-muted);white-space:nowrap;border-bottom:1px solid var(--ol-border);}
 .wpdmpp-ol table.table-wpdmpp thead th a{color:var(--ol-muted);font-weight:600;display:inline-flex;align-items:center;gap:4px;}
 .wpdmpp-ol table.table-wpdmpp thead th a:hover{color:var(--ol-text);text-decoration:none;}
-.wpdmpp-ol table.table-wpdmpp tbody td{padding:13px 14px;vertical-align:middle;border-bottom:1px solid var(--ol-border-soft);color:var(--ol-text);font-size:13.5px;background:transparent;}
+.wpdmpp-ol table.table-wpdmpp tbody td{padding:13px 14px;vertical-align:middle;color:var(--ol-text);font-size:13.5px;background:transparent;}
 .wpdmpp-ol table.table-wpdmpp.table-striped tbody tr:nth-of-type(odd) td{background:transparent;}
 .wpdmpp-ol table.table-wpdmpp tbody tr{transition:background .12s ease;}
 .wpdmpp-ol table.table-wpdmpp tbody tr:hover td{background:rgba(var(--ol-primary-rgb),.035);}

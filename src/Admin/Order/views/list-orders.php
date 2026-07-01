@@ -254,7 +254,6 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 .wpdmpp-ol table.table-wpdmpp thead th a:hover{color:var(--ol-text);text-decoration:none;}
 .wpdmpp-ol table.table-wpdmpp tbody td{
 	padding:13px 14px;vertical-align:middle;
-	border-bottom:1px solid var(--ol-border-soft);
 	color:var(--ol-text);font-size:13.5px;background:transparent;
 }
 .wpdmpp-ol table.table-wpdmpp.table-striped tbody tr:nth-of-type(odd) td{background:transparent;}
