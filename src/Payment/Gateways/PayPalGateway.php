@@ -818,15 +818,19 @@ class PayPalGateway extends AbstractGateway {
             'category' => 'SOFTWARE',
         ];
 
-        // PayPal validates home_url/image_url and rejects the request when they
-        // are not public HTTPS URLs (e.g. on localhost / http dev sites). Both
-        // are optional, so only include them when they qualify.
+        // PayPal validates home_url/image_url and rejects the whole request with
+        // INVALID_PARAMETER_SYNTAX when they don't match its patterns. Both are
+        // optional, so only include them when they qualify.
         $homeUrl = home_url('/');
         if (stripos($homeUrl, 'https://') === 0) {
             $payload['home_url'] = $homeUrl;
         }
+        // image_url must be https AND end in an image extension with a restricted
+        // character set — no query strings, ports, or other special characters.
+        // A site-icon URL like ".../icon.png?w=512" passes the https check but
+        // fails PayPal's regex, so validate against it before including.
         $imageUrl = get_site_icon_url();
-        if ($imageUrl && stripos($imageUrl, 'https://') === 0) {
+        if ($imageUrl && preg_match('~^https:[/.|\w\s-]*\.(?:jpg|gif|png|jpeg|JPG|GIF|PNG|JPEG)$~', $imageUrl)) {
             $payload['image_url'] = $imageUrl;
         }
 
