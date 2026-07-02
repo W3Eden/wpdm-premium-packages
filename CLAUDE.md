@@ -100,8 +100,11 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   │   │   └── LogAdminService.php       # 3 AJAX handlers (clear, view, download logs)
 │   │   ├── Metabox/
 │   │   │   └── MetaboxService.php        # Package edit metaboxes
-│   │   └── Settings/
-│   │       └── SettingsService.php       # Settings tabs and pages
+│   │   ├── Settings/
+│   │   │   └── SettingsService.php       # Settings tabs and pages
+│   │   └── Setup/                        # Setup wizard (migrated Jul 2026)
+│   │       ├── SetupWizardService.php    # 4-step onboarding wizard (basics/pages/payment/ready)
+│   │       └── views/                    # Wizard step templates (assets in assets/wizard/)
 │   └── Payment/
 │       ├── PaymentGatewayInterface.php  # Gateway contract
 │       ├── AbstractGateway.php          # Base gateway class

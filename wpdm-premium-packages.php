@@ -206,8 +206,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			//add_action( 'activated_plugin', array( $this, 'pp_save_error' ) );
 
-			add_action( 'init', array( $this, 'connect_wizard' ) );
-
 		}
 
 		function dbTables() {
@@ -241,17 +239,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 		}
 
-
-		function connect_wizard() {
-			// Setup Wizard
-			if ( ! empty( $_GET['page'] ) ) {
-				switch ( $_GET['page'] ) {
-					case 'wpdmpp-setup' :
-						include_once( dirname( __FILE__ ) . '/includes/settings/wizard/class.SetupWizard.php' );
-						break;
-				}
-			}
-		}
 
 		function wpdmpp_run_setup_wizard_notice() {
 

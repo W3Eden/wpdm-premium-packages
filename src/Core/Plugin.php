@@ -315,6 +315,9 @@ class Plugin {
         $noteTemplates = $this->container->get(OrderNoteTemplateService::class);
         $noteTemplates->register();
 
+        // Register the setup wizard (hidden dashboard page + step rendering)
+        \WPDMPP\Admin\Setup\SetupWizardService::getInstance()->register();
+
         // Handle cache clearing via URL parameter
         add_action('admin_init', [$this, 'handleCacheClear']);
     }
