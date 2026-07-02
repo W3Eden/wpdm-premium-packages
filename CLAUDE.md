@@ -130,19 +130,6 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   └── menus/
 │       └── templates/                # Admin UI templates
 │
-├── trash/                            # Archived replaced files (Feb 2026)
-│   ├── CheckoutAPI.php               # Replaced by Plugin::init() (no fallback needed)
-│   ├── MiniCartAPI.php               # Routes migrated to MiniCartService
-│   ├── SellerDashboard.php           # Replaced by ShortcodeService
-│   ├── CustomActions.php             # Replaced by domain admin services (Feb 2026)
-│   ├── payout-methods/               # Replaced by PayoutService
-│   │   ├── PayPal.php
-│   │   └── Payoneer.php
-│   ├── payment-methods-Cash/         # Replaced by CashGateway
-│   ├── payment-methods-Cheque/       # Replaced by ChequeGateway
-│   ├── payment-methods-TestPay/      # Replaced by TestPayGateway
-│   └── payment-methods-Paypal/       # Replaced by PayPalGateway
-│
 ├── assets/
 │   ├── css/
 │   │   └── wpdmpp-dashboard.css     # Frontend dashboard styles (orders list + order details)
@@ -705,7 +692,7 @@ if (class_exists('\WPDMPP\Core\Plugin')) {
 
 ### Legacy Cleanup Status (February 2026)
 
-**Files moved to `trash/` folder (safe to remove):**
+**Legacy files removed (the former `trash/` folder was deleted July 2026; recoverable via git history):**
 | File | Reason | Replacement |
 |------|--------|-------------|
 | `CheckoutAPI.php` | `init()` was empty, fallback never reached | `Plugin::init()` |
@@ -737,7 +724,7 @@ All checkout callsites have been migrated to use `PaymentService` via bridge met
 - `needsBillingForm()` → uses global billing/tax settings
 - `getGatewayCheckoutForm()` → routes to `getCheckoutFields()`
 
-Legacy payment method files moved to `trash/payment-methods-{Cash,Cheque,TestPay,Paypal}/`.
+Legacy payment method files were archived and then removed (July 2026); recoverable via git history.
 
 **CustomActions.php migration completed (February 2026):**
 
