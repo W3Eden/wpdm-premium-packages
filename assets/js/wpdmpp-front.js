@@ -353,21 +353,6 @@ jQuery(function ($) {
         });
     });
 
-    /* Select payment method on checkout page */
-    /* Execute on page load */
-    var pbtn_label = wpdmpp_txt.checkout_button_label; /* Default Payment Button Label */
-
-    if ($('#payment_form input[name="payment_method"]:checked').val() != undefined) {
-        set_payment_method(selected_payment_method())
-        $('#__PM_'+selected_payment_method()).addClass('active');
-    }
-
-    /* Execute on change */
-    $body.on('change', '#payment_form input[name="payment_method"]', function () {
-        set_payment_method($(this).val())
-    });
-
-
     /* Premium Package Cart Widget */
     $('#wpdm-cart-panel-trigger').on('click', function () {
         $('#mini_cart_details').slideToggle();
@@ -384,31 +369,6 @@ jQuery(function ($) {
 });
 
 /* Body OnLoad Ends */
-
-function set_payment_method(method) {
-    var $ = jQuery;
-    pbtn_label = $('#pay_btn').html();
-    $('#payment_form').addClass('blockui');
-    $.post(wpdm_url.ajax, {action: 'set_payment_method_for_order', method: method, wpdm_client: wpdm_js.client_id}, function (res) {
-        if(typeof res !== 'object') {
-            WPDM.bootAlert("Order Error!", res, 400);
-            $('#payment_form').removeClass('blockui');
-            return false;
-        }
-        if (res.button === 'custom') {
-            $('#checkout-terms-agree').prop('checked', true).prop('disabled', true);
-            $('#pay_btn').hide();
-            $('#wpdmpp-custom-payment-button').html(res.html).show();
-        } else {
-            $('#checkout-terms-agree').prop('checked', true).removeAttr('disabled');
-            $('#wpdmpp-custom-payment-button').html(res.html).hide();
-            $('#pay_btn').show();
-        }
-        $('#billing_form').html(res.billing_form);
-        $('#payment_form').removeClass('blockui');
-        populateStates($('#country').val());
-    });
-}
 
 function selected_payment_method()
 {

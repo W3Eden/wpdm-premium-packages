@@ -46,20 +46,6 @@ function wpdmpp_load_saved_cart(){
 }
 
 /**
- * @usage Shows Paymnet Options on checkout step. Hooked to 'init'
- */
-function wpdmpp_load_payment_methods(){
-    if( !wpdm_is_ajax() || !isset($_REQUEST['wpdmpp_load_pms'] ) ) return;
-    $settings = get_option('_wpdmpp_settings');
-    $guest_checkout = (isset($settings['guest_checkout']) && $settings['guest_checkout'] == 1) ? 1 : 0;
-    if(!is_user_logged_in() && !$guest_checkout) wp_die( esc_html__( 'You are not logged in!', 'wpdm-premium-packages' ) );
-    $payment_html = "";
-    include_once(WPDMPP_TPL_DIR . "checkout-cart/checkout.php");
-    echo $payment_html;
-    wp_die();
-}
-
-/**
  * Checking product coupon whether valid or not
  *
  * @param $pid

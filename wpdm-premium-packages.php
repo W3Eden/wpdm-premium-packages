@@ -167,18 +167,12 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			add_action( 'wp_ajax_resolveorder', array( $this, 'wpdmpp_resolveorder' ) );
 
-			add_action( 'wp_ajax_set_payment_method_for_order', array( $this, 'set_payment_method' ) );
-			add_action( 'wp_ajax_nopriv_set_payment_method_for_order', array( $this, 'set_payment_method' ) );
-
 			add_action( 'wp_ajax_nopriv_gettax', array( $this, 'calculate_tax' ) );
 			add_action( 'wp_ajax_gettax', array( $this, 'calculate_tax' ) );
 
 			add_action( 'wp_ajax_wpdmpp_cancel_subscription', array( $this, 'cancel_subscription' ) );
 
 			// Sales overview AJAX is now handled by MetaboxService
-
-			add_action( 'wp_ajax_nopriv_payment_options', array( $this, 'payment_options' ) );
-			add_action( 'wp_ajax_payment_options', array( $this, 'payment_options' ) );
 
 			add_action( 'wp_ajax_wpdmpp_update_withdraw_status', array( $this, 'wpdmpp_update_withdraw_status' ) );
 
@@ -406,12 +400,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		//
 		// @since 7.0.0
 		// =========================================================================
-
-		function payment_options() {
-			global $post;
-			include \WPDM\__\Template::locate( 'checkout-cart/checkout.php', dirname( __FILE__ ) . '/templates' );
-			die();
-		}
 
 		// =========================================================================
 		// SETTINGS FUNCTIONS MOVED TO NEW ARCHITECTURE
@@ -811,45 +799,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		/**
 		 *  Set payment method for order
 		 */
-		function set_payment_method() {
-			$current_user = wp_get_current_user();
-            if(wpdm_query_var('wpdm_client') !== '')
-                Session::deviceID(wpdm_query_var('wpdm_client'));
-
-			$method = wpdm_query_var( 'method', 'txt' );
-			if ( $method != '' ) {
-				Session::set( 'payment_method', $method );
-				$paymentService = PaymentService::instance();
-
-				ob_start();
-				$billing_required = $paymentService->needsBillingForm( $method );
-				$billing          = array();
-				if ( is_user_logged_in() ) {
-					$billing = \WPDMPP\Customer\BillingInfoService::getInstance()->getBillingInfo( get_current_user_id() );
-				}
-				$customForm = $paymentService->getGatewayCheckoutForm( $method );
-				if ( $customForm !== '' ) {
-					echo $customForm;
-				} else {
-					if ( $billing_required ) {
-						// Ask Billing Address When Checkout
-						include \WPDM\__\Template::locate( 'checkout-cart/checkout-billing-info.php', dirname( __FILE__ ) . '/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK );
-					} else {
-						// Ask only Name and Email When Checkout
-						include \WPDM\__\Template::locate( 'checkout-cart/checkout-name-email.php', dirname( __FILE__ ) . '/templates' . WPDM()->bsversion . "/", WPDMPP_TPL_FALLBACK );
-					}
-				}
-				$billing_form = ob_get_clean();
-
-				$cb = $paymentService->getCheckoutButton( $method );
-				if ( $cb !== '' ) {
-					wp_send_json( array( 'button' => 'custom', 'html' => $cb, 'billing_form' => $billing_form ) );
-				}
-				wp_send_json( array( 'button' => 'default', 'html' => '', 'billing_form' => $billing_form ) );
-			}
-		}
-
-
 		/**
 		 * Saving payment method info from checkout process
 		 */

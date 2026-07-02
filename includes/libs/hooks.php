@@ -1,7 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-add_action('init', 'wpdmpp_load_payment_methods');
 add_action('init', 'wpdmpp_remove_cart_item');
 add_action('init', 'wpdmpp_get_purchased_items');
 
