@@ -131,35 +131,40 @@ class SetupWizardService
         $this->steps = apply_filters('wpdmpp_setup_wizard_steps', $default_steps);
         $this->step  = isset($_GET['step']) ? sanitize_key($_GET['step']) : current(array_keys($this->steps));
 
-        wp_enqueue_style('wpdm-bootstrap', WPDM_BASE_URL . 'assets/bootstrap/css/bootstrap.css');
-        wp_enqueue_style('chosen-css', WPDM_BASE_URL . 'assets/css/chosen.css');
-        wp_enqueue_style('wpdmpp-wizard', WPDMPP_BASE_URL . 'assets/wizard/wizard.css');
-
-        wp_register_script('chosen', WPDM_BASE_URL . 'assets/js/chosen.jquery.min.js', ['jquery']);
-        wp_register_script('wpdmpp-wizard', WPDMPP_BASE_URL . 'assets/wizard/wizard.js', ['chosen']);
+        wp_enqueue_style('wpdmpp-wizard', WPDMPP_BASE_URL . 'assets/wizard/wizard.css', [], WPDMPP_VERSION);
+        wp_register_script('wpdmpp-wizard', WPDMPP_BASE_URL . 'assets/wizard/wizard.js', [], WPDMPP_VERSION, false);
 
         if (!empty($_POST['save_step']) && !empty($this->steps[$this->step]['handler'])) {
             call_user_func($this->steps[$this->step]['handler'], $this);
         }
 
+        $keys    = array_keys($this->steps);
+        $idx     = (int) array_search($this->step, $keys, true);
+        $total   = count($keys);
+        $prevUrl = $idx > 0 ? esc_url(add_query_arg('step', $keys[$idx - 1], remove_query_arg('activate_error'))) : '';
+        $isLast  = ($idx === $total - 1);
+
         ob_start();
-        $this->renderView('header');
-        $this->renderView('steps', ['steps' => $this->steps, 'current' => $this->step]);
+        $this->renderView('header', ['steps' => $this->steps, 'current' => $this->step]);
         $this->renderContent();
-        $this->renderView('footer', ['step' => $this->step]);
+        $this->renderView('footer', [
+            'step'    => $this->step,
+            'prevUrl' => $prevUrl,
+            'isLast'  => $isLast,
+            'current' => $idx,
+            'total'   => $total,
+        ]);
         exit;
     }
 
     /**
-     * Render the current step's content wrapper and view.
+     * Render the current step's view.
      */
     private function renderContent(): void
     {
-        echo '<div class="wpdmpp-setup-content w3eden">';
         if (isset($this->steps[$this->step]['view'])) {
             call_user_func($this->steps[$this->step]['view'], $this);
         }
-        echo '</div>';
     }
 
     /**
@@ -291,14 +296,24 @@ class SetupWizardService
 
         $settings = $this->getSettings();
 
-        // PayPal
-        $settings['PayPal']['enabled']          = isset($_POST['_wpdmpp_settings']['PayPal']['enabled']) ? 1 : 0;
-        $settings['PayPal']['title']            = isset($_POST['_wpdmpp_settings']['PayPal']['title']) && $_POST['_wpdmpp_settings']['PayPal']['title'] != '' ? sanitize_text_field($_POST['_wpdmpp_settings']['PayPal']['title']) : 'PayPal';
-        $settings['PayPal']['cancel_url']       = isset($_POST['_wpdmpp_settings']['PayPal']['cancel_url']) ? esc_url($_POST['_wpdmpp_settings']['PayPal']['cancel_url']) : '';
-        $settings['PayPal']['return_url']       = isset($_POST['_wpdmpp_settings']['PayPal']['return_url']) ? esc_url($_POST['_wpdmpp_settings']['PayPal']['return_url']) : '';
-        $settings['PayPal']['Paypal_mode']      = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_mode']) ? sanitize_text_field($_POST['_wpdmpp_settings']['PayPal']['Paypal_mode']) : 'sandbox';
-        $settings['PayPal']['Paypal_email']     = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_email']) ? sanitize_email($_POST['_wpdmpp_settings']['PayPal']['Paypal_email']) : '';
-        $settings['PayPal']['Paypal_image_url'] = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_image_url']) ? esc_url($_POST['_wpdmpp_settings']['PayPal']['Paypal_image_url']) : '';
+        // PayPal (Smart Buttons — REST API credentials)
+        $settings['PayPal']['enabled'] = isset($_POST['_wpdmpp_settings']['PayPal']['enabled']) ? 1 : 0;
+        $settings['PayPal']['title']   = isset($_POST['_wpdmpp_settings']['PayPal']['title']) && $_POST['_wpdmpp_settings']['PayPal']['title'] != '' ? sanitize_text_field($_POST['_wpdmpp_settings']['PayPal']['title']) : 'PayPal';
+
+        $mode = isset($_POST['_wpdmpp_settings']['PayPal']['Paypal_mode']) && $_POST['_wpdmpp_settings']['PayPal']['Paypal_mode'] === 'sandbox' ? 'sandbox' : 'production';
+        $settings['PayPal']['Paypal_mode'] = $mode;
+
+        // Store the Client ID / Secret in the keys the gateway reads for the chosen environment.
+        $clientId     = isset($_POST['_wpdmpp_settings']['PayPal']['client_id']) ? sanitize_text_field($_POST['_wpdmpp_settings']['PayPal']['client_id']) : '';
+        $clientSecret = isset($_POST['_wpdmpp_settings']['PayPal']['client_secret']) ? sanitize_text_field($_POST['_wpdmpp_settings']['PayPal']['client_secret']) : '';
+
+        if ($mode === 'sandbox') {
+            $settings['PayPal']['client_id_sandbox']     = $clientId;
+            $settings['PayPal']['client_secret_sandbox'] = $clientSecret;
+        } else {
+            $settings['PayPal']['client_id']     = $clientId;
+            $settings['PayPal']['client_secret'] = $clientSecret;
+        }
 
         // TestPay
         $settings['TestPay']['enabled']    = isset($_POST['_wpdmpp_settings']['TestPay']['enabled']) ? 1 : 0;

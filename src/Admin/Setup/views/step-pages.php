@@ -24,55 +24,55 @@ if (!$guest_orders_page_id = $wpdb->get_var("select id from {$wpdb->prefix}posts
     $guest_orders_page_id = wp_insert_post(array('post_title' => 'Guest Orders', 'post_content' => '[wpdmpp_guest_orders]', 'post_type' => 'page', 'post_status' => 'publish'));
 }
 ?>
-<form method="post" class="pages-step">
-    <?php wp_nonce_field('wpdmpp-setup'); ?>
+<div class="wz-panel">
+    <p class="wz-eyebrow"><?php esc_html_e('Step 2 of 4 · Pages', 'wpdm-premium-packages'); ?></p>
+    <h1 class="wz-title"><?php esc_html_e('Your store pages', 'wpdm-premium-packages'); ?></h1>
+    <p class="wz-sub"><?php esc_html_e('These pages hold your cart, purchases and guest downloads. We created them for you — reassign them if you already have your own.', 'wpdm-premium-packages'); ?></p>
 
-    <label><?php esc_html_e("Cart Page", "wpdm-premium-packages"); ?></label><br>
-    <?php
-    $args = array(
-        'show_option_none' => __('None Selected', 'wpdm-premium-packages'),
-        'name'             => '_wpdmpp_settings[page_id]',
-        'selected'         => isset($settings['page_id']) && $settings['page_id'] != "" ? $settings['page_id'] : $cart_page_id
-    );
-    wp_dropdown_pages($args);
-    ?>
-    <p class="option-note-no-pad">This page will show cart items with prices, tax info, payment options and billing info. Customers checkout from this page. The <code>[wpdmpp_cart]</code> shortcode must be on this page.</p>
-    <hr/>
+    <div class="wz-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <span><?php esc_html_e('Cart, Purchases and Guest Orders pages were created automatically.', 'wpdm-premium-packages'); ?></span>
+    </div>
 
-    <label><?php esc_html_e("Orders / Purchases Page", "wpdm-premium-packages"); ?></label><br>
-    <?php
-    $args = array(
-        'name'             => '_wpdmpp_settings[orders_page_id]',
-        'show_option_none' => __('None Selected', 'wpdm-premium-packages'),
-        'selected'         => isset($settings['orders_page_id']) && $settings['orders_page_id'] != "" ? $settings['orders_page_id'] : $orders_page_id
-    );
-    wp_dropdown_pages($args);
-    ?>
-    <p class="option-note-no-pad">Orders page is optional if you have User Dashboard ( <code>[wpdm_user_dashboard flaturl=0]</code> ) Page, becasue User Dashboard page has a tab that lists all orders. This page lists all purchases by current ( logged in ) customer. The <code>[wpdmpp_purchases]</code> shortcode must be on this page.</p>
-    <hr/>
+    <form id="wzform" method="post">
+        <?php wp_nonce_field('wpdmpp-setup'); ?>
 
-    <?php if (isset($settings['guest_download'])): ?>
-        <div class="guest-orders-page">
-            <label><?php esc_html_e("Guest Order Page", "wpdm-premium-packages"); ?></label><br>
-            <?php
-            $args = array(
-                'name'             => '_wpdmpp_settings[guest_order_page_id]',
+        <div class="wz-field">
+            <label class="wz-label"><?php esc_html_e('Cart page', 'wpdm-premium-packages'); ?></label>
+            <?php wp_dropdown_pages(array(
                 'show_option_none' => __('None Selected', 'wpdm-premium-packages'),
-                'selected'         => isset($settings['guest_order_page_id']) && $settings['guest_order_page_id'] != "" ? $settings['guest_order_page_id'] : $guest_orders_page_id
-            );
-            wp_dropdown_pages($args);
-            ?>
+                'name'             => '_wpdmpp_settings[page_id]',
+                'selected'         => isset($settings['page_id']) && $settings['page_id'] != "" ? $settings['page_id'] : $cart_page_id,
+            )); ?>
+            <p class="wz-hint"><?php esc_html_e('Shows cart items, tax, payment options and billing. Must contain the', 'wpdm-premium-packages'); ?> <code>[wpdmpp_cart]</code> <?php esc_html_e('shortcode.', 'wpdm-premium-packages'); ?></p>
         </div>
-        <p class="option-note-no-pad">When guest checkout and download option is enabled, the guest customer ( didn't sign up ) can download product and invoice from here. The <code>[wpdm-pp-guest-orders]</code> shortcode should be on this page.</p>
-        <hr />
-    <?php endif; ?>
 
-    <label><?php esc_html_e("Continue Shopping URL", "wpdm-premium-packages"); ?></label><br/>
-    <input type="text" class="form-control" name="_wpdmpp_settings[continue_shopping_url]" size="50" id="continue_shopping_url" value="<?php echo isset($settings['continue_shopping_url']) && $settings['continue_shopping_url'] != '' ? $settings['continue_shopping_url'] : home_url(); ?>"/>
-    <p class="option-note-no-pad">Cart page and cart widget have a "Continue Shopping" button. That button will link to this URL.</p>
-    <hr />
+        <div class="wz-field">
+            <label class="wz-label"><?php esc_html_e('Orders / purchases page', 'wpdm-premium-packages'); ?></label>
+            <?php wp_dropdown_pages(array(
+                'name'             => '_wpdmpp_settings[orders_page_id]',
+                'show_option_none' => __('None Selected', 'wpdm-premium-packages'),
+                'selected'         => isset($settings['orders_page_id']) && $settings['orders_page_id'] != "" ? $settings['orders_page_id'] : $orders_page_id,
+            )); ?>
+            <p class="wz-hint"><?php esc_html_e("Lists a logged-in customer's purchases. Must contain", 'wpdm-premium-packages'); ?> <code>[wpdmpp_purchases]</code>.</p>
+        </div>
 
-    <p class="wpdmpp-setup-actions">
-        <input type="submit" class="button button-primary" value="<?php esc_attr_e("Continue", 'wpdm-premium-packages'); ?>" name="save_step" />
-    </p>
-</form>
+        <?php if (isset($settings['guest_download'])) : ?>
+            <div class="wz-field">
+                <label class="wz-label"><?php esc_html_e('Guest order page', 'wpdm-premium-packages'); ?></label>
+                <?php wp_dropdown_pages(array(
+                    'name'             => '_wpdmpp_settings[guest_order_page_id]',
+                    'show_option_none' => __('None Selected', 'wpdm-premium-packages'),
+                    'selected'         => isset($settings['guest_order_page_id']) && $settings['guest_order_page_id'] != "" ? $settings['guest_order_page_id'] : $guest_orders_page_id,
+                )); ?>
+                <p class="wz-hint"><?php esc_html_e('Where guests download products and invoices. Must contain', 'wpdm-premium-packages'); ?> <code>[wpdmpp_guest_orders]</code>.</p>
+            </div>
+        <?php endif; ?>
+
+        <div class="wz-field">
+            <label class="wz-label"><?php esc_html_e('Continue shopping URL', 'wpdm-premium-packages'); ?></label>
+            <input class="wz-input" type="text" name="_wpdmpp_settings[continue_shopping_url]" value="<?php echo isset($settings['continue_shopping_url']) && $settings['continue_shopping_url'] != '' ? esc_attr($settings['continue_shopping_url']) : esc_attr(home_url()); ?>">
+            <p class="wz-hint"><?php esc_html_e('The "Continue shopping" button on the cart links here.', 'wpdm-premium-packages'); ?></p>
+        </div>
+    </form>
+</div>

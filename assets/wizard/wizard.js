@@ -1,37 +1,35 @@
-jQuery(function ($) {
-
-    $('select').chosen( { width: '100%' } );
-
-    $('#cashpay').on('change', function (event) {
-        if( $("#cashpay").prop('checked') == true){
-            $('.gateway-settings-cashpay').removeClass('hidden');
-        }else {
-            $('.gateway-settings-cashpay').addClass('hidden');
+/**
+ * Premium Package - Setup Wizard interactions (v7.0.0 redesign).
+ * Vanilla JS, no dependencies. Printed in <head>, so wait for the DOM.
+ */
+(function () {
+    function ready(fn) {
+        if (document.readyState !== 'loading') {
+            fn();
+        } else {
+            document.addEventListener('DOMContentLoaded', fn);
         }
-    });
+    }
 
-    $('#paypal').on('change', function (event) {
-        if( $("#paypal").prop('checked') == true){
-            $('.gateway-settings-paypal').removeClass('hidden');
-        }else {
-            $('.gateway-settings-paypal').addClass('hidden');
-        }
-    });
+    ready(function () {
+        // Highlight active toggle rows.
+        document.querySelectorAll('.wz-opt input[type="checkbox"]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                var row = cb.closest('.wz-opt');
+                if (row) {
+                    row.classList.toggle('is-on', cb.checked);
+                }
+            });
+        });
 
-    $('#testpay').on('change', function (event) {
-        if( $("#testpay").prop('checked') == true){
-            $('.gateway-settings-testpay').removeClass('hidden');
-        }else {
-            $('.gateway-settings-testpay').addClass('hidden');
-        }
+        // Expand / collapse a gateway card's settings when it's toggled on.
+        document.querySelectorAll('[data-gw-toggle]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                var card = cb.closest('[data-gw]');
+                if (card) {
+                    card.classList.toggle('is-on', cb.checked);
+                }
+            });
+        });
     });
-
-    $('#chequepay').on('change', function (event) {
-        if( $("#chequepay").prop('checked') == true){
-            $('.gateway-settings-chequepay').removeClass('hidden');
-        }else {
-            $('.gateway-settings-chequepay').addClass('hidden');
-        }
-    });
-
-});
+})();

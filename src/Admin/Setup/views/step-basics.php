@@ -8,36 +8,48 @@
  */
 
 defined('ABSPATH') || exit;
+
+/**
+ * Render one toggle-switch option row.
+ *
+ * @param array  $settings
+ * @param string $name  Field name inside _wpdmpp_settings[...]
+ * @param bool   $on    Whether the stored value is enabled.
+ * @param string $title
+ * @param string $desc
+ */
+$row = function ($on, $name, $title, $desc) {
+    $checked = $on ? ' checked' : '';
+    $active  = $on ? ' is-on' : '';
+    ?>
+    <label class="wz-opt<?php echo $active; ?>">
+        <span class="wz-opt__body">
+            <span class="wz-opt__t"><?php echo esc_html($title); ?></span>
+            <span class="wz-opt__d"><?php echo esc_html($desc); ?></span>
+        </span>
+        <span class="wz-switch">
+            <input type="checkbox" name="<?php echo esc_attr($name); ?>" value="1"<?php echo $checked; ?>>
+            <span class="wz-switch__track"></span>
+        </span>
+    </label>
+    <?php
+};
 ?>
-<form method="post" class="basics-step">
-    <?php wp_nonce_field('wpdmpp-setup'); ?>
+<div class="wz-panel">
+    <p class="wz-eyebrow"><?php esc_html_e('Step 1 of 4 · Welcome', 'wpdm-premium-packages'); ?></p>
+    <h1 class="wz-title"><?php esc_html_e("Let's set up your store", 'wpdm-premium-packages'); ?></h1>
+    <p class="wz-sub"><?php esc_html_e('A few quick choices shape how customers buy and download. You can change any of these later in settings.', 'wpdm-premium-packages'); ?></p>
 
-    <input class="sw" id="billing_address" type="checkbox" name="_wpdmpp_settings[billing_address]" <?php if (isset($settings['billing_address']) && $settings['billing_address'] == 1) echo 'checked=checked'; ?> value="1">
-    <label for="billing_address"><span><?php esc_html_e("Ask Billing Address When Checkout", "wpdm-premium-packages"); ?></span></label><br/>
-    <p class="option-note">A customer must provide billing info ( Name, Address, Email, Phone etc. ) before checkout.</p>
-    <hr />
-
-    <input class="sw" id="guest_checkout" type="checkbox" name="_wpdmpp_settings[guest_checkout]" <?php if (isset($settings['guest_checkout']) && $settings['guest_checkout'] == 1) echo 'checked=checked'; ?> value="1">
-    <label for="guest_checkout"><span><?php esc_html_e("Enable Guest Checkout", "wpdm-premium-packages"); ?></span></label><br/>
-    <p class="option-note">Customers can purchase the product without signing up. Just collect Email and Name during checkout.</p>
-    <hr />
-
-    <input class="sw" id="guest_download" type="checkbox" name="_wpdmpp_settings[guest_download]" <?php if (isset($settings['guest_download']) && $settings['guest_download'] == 1) echo 'checked=checked'; ?> value="1">
-    <label for="guest_download"><span><?php esc_html_e("Enable Guest Download", "wpdm-premium-packages"); ?></span></label><br/>
-    <p class="option-note">Let customers download the purchased product without signing up. To access the download user must provide order id and order email ( the email used for checkout )</p>
-    <hr />
-
-    <input class="sw" id="wpdmpp_after_addtocart_redirect" type="checkbox" name="_wpdmpp_settings[wpdmpp_after_addtocart_redirect]" <?php if (isset($settings['wpdmpp_after_addtocart_redirect']) && $settings['wpdmpp_after_addtocart_redirect'] == 1) echo "checked='checked'"; ?> value="1">
-    <label for="wpdmpp_after_addtocart_redirect"><span><?php esc_html_e("Redirect to shopping cart after a product is added to the cart", "wpdm-premium-packages"); ?></span></label><br/>
-    <p class="option-note">Redirects the user to the cart page after clicking Add To Cart button. If the option is disabled user stays on the product page and can continue shopping from there.</p>
-    <hr />
-
-    <input class="sw" id="tax_calculation" type="checkbox" name="_wpdmpp_settings[tax][enable]" <?php if (isset($settings['tax']['enable']) && $settings['tax']['enable'] == 1) echo "checked='checked'"; ?> value="1">
-    <label for="tax_calculation"><span><?php esc_html_e("Enable tax calculation", "wpdm-premium-packages"); ?></span></label><br/>
-    <p class="option-note">Enables taxes on purchases. After this quick setup you can add tax rates for specific countries and/or states/provinces from Premium Package tax settings page.</p>
-    <hr />
-
-    <p class="wpdmpp-setup-actions">
-        <input type="submit" class="button button-primary" value="<?php esc_attr_e("Let's go!", 'wpdm-premium-packages'); ?>" name="save_step" />
-    </p>
-</form>
+    <form id="wzform" method="post">
+        <?php wp_nonce_field('wpdmpp-setup'); ?>
+        <div class="wz-opts">
+            <?php
+            $row(isset($settings['billing_address']) && $settings['billing_address'] == 1, '_wpdmpp_settings[billing_address]', __('Ask for billing address at checkout', 'wpdm-premium-packages'), __('Collect name, address, email and phone before purchase.', 'wpdm-premium-packages'));
+            $row(isset($settings['guest_checkout']) && $settings['guest_checkout'] == 1, '_wpdmpp_settings[guest_checkout]', __('Enable guest checkout', 'wpdm-premium-packages'), __('Let people buy without an account — just name and email.', 'wpdm-premium-packages'));
+            $row(isset($settings['guest_download']) && $settings['guest_download'] == 1, '_wpdmpp_settings[guest_download]', __('Enable guest download', 'wpdm-premium-packages'), __('Guests can re-download using their order ID and email.', 'wpdm-premium-packages'));
+            $row(isset($settings['wpdmpp_after_addtocart_redirect']) && $settings['wpdmpp_after_addtocart_redirect'] == 1, '_wpdmpp_settings[wpdmpp_after_addtocart_redirect]', __('Redirect to cart after adding a product', 'wpdm-premium-packages'), __('Send shoppers to the cart, or keep them browsing.', 'wpdm-premium-packages'));
+            $row(isset($settings['tax']['enable']) && $settings['tax']['enable'] == 1, '_wpdmpp_settings[tax][enable]', __('Enable tax calculation', 'wpdm-premium-packages'), __('Turn on taxes now; add country / state rates later.', 'wpdm-premium-packages'));
+            ?>
+        </div>
+    </form>
+</div>
