@@ -30,9 +30,14 @@ $check_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
     <meta name="viewport" content="width=device-width" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title><?php esc_html_e('Premium Package &rsaquo; Setup Wizard', 'wpdm-premium-packages'); ?></title>
-    <?php wp_print_scripts('wpdmpp-wizard'); ?>
-    <?php do_action('admin_print_styles'); ?>
-    <?php do_action('admin_head'); ?>
+    <?php
+    // Print only the wizard's own assets. Firing the broad admin_print_styles /
+    // admin_head actions pulls in WP's legacy print_emoji_styles / wp_admin_bar_header
+    // callbacks, which are deprecated since WP 6.4 — and the self-contained wizard
+    // does not need them. Passing a handle prints just that item without the action.
+    wp_print_styles('wpdmpp-wizard');
+    wp_print_scripts('wpdmpp-wizard');
+    ?>
 </head>
 <body class="wpdmpp-setup">
 <div class="wz-shell">
