@@ -884,17 +884,6 @@ $countries = $wpdb->get_results("select * from {$wpdb->prefix}ahm_country order 
 
             <div class="wpdmpp-toggle-option">
                 <div class="wpdmpp-toggle-option__info">
-                    <h4 class="wpdmpp-toggle-option__label"><?php _e('Modern Checkout', 'wpdm-premium-packages'); ?></h4>
-                    <p class="wpdmpp-toggle-option__desc"><?php _e('Enable the new single-page AJAX checkout with PayPal Smart Buttons', 'wpdm-premium-packages'); ?></p>
-                </div>
-                <label class="wpdmpp-switch">
-                    <input type="checkbox" name="_wpdmpp_settings[modern_checkout]" value="1" <?php checked(isset($settings['modern_checkout']) && $settings['modern_checkout'] == 1); ?>>
-                    <span class="wpdmpp-switch__slider"></span>
-                </label>
-            </div>
-
-            <div class="wpdmpp-toggle-option">
-                <div class="wpdmpp-toggle-option__info">
                     <h4 class="wpdmpp-toggle-option__label"><?php _e('Guest Download', 'wpdm-premium-packages'); ?></h4>
                     <p class="wpdmpp-toggle-option__desc"><?php _e('Allow guests to download purchased items without login', 'wpdm-premium-packages'); ?></p>
                 </div>
