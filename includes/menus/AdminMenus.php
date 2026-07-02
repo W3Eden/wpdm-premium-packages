@@ -19,10 +19,6 @@ if ( ! class_exists( 'WPDMPPAdminMenus' ) ):
 		 * Menu for the Premium Package
 		 */
 		function wpdmpp_menu() {
-			/*add_submenu_page( 'edit.php?post_type=wpdmpro', __( 'Sales Overview', "wpdm-premium-packages" ), __( 'Sales Overview', "wpdm-premium-packages" ), WPDM_MENU_ACCESS_CAP, 'sales', array(
-				$this,
-				'wpdmpp_sales'
-			) );*/
 			add_submenu_page( 'edit.php?post_type=wpdmpro', __( 'Orders', "wpdm-premium-packages" ), __( 'Orders', "wpdm-premium-packages" ), WPDM_MENU_ACCESS_CAP, 'orders', array(
 				$this,
 				'wpdmpp_orders'
@@ -43,10 +39,6 @@ if ( ! class_exists( 'WPDMPPAdminMenus' ) ):
 				$this,
 				'wpdmpp_all_payouts'
 			) );
-		}
-
-		function wpdmpp_sales() {
-			include( 'templates/orders/sales-overview.php' );
 		}
 
 		/**

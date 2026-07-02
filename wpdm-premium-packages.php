@@ -354,9 +354,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 			include_once( dirname( __FILE__ ) . "/includes/menus/AdminMenus.php" );
 
-			// Cart Widget
-			include_once( dirname( __FILE__ ) . "/includes/widgets/widget-cart.php" );
-
 			// Legacy payment method files removed - now handled by PaymentService gateways
 			// See: src/Payment/Gateways/{PayPalGateway,CashGateway,ChequeGateway,TestPayGateway}.php
 
@@ -440,7 +437,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 					'wpdm-front-bootstrap',
 					'wpdm-front'
 				) );
-				//include \WPDM\__\Template::locate("wpdm-pp-invoice.php", WPDMPP_TPL_DIR);
 				include \WPDM\__\Template::locate( "invoices/default/invoice.php", WPDMPP_TPL_DIR );
 				$data = ob_get_clean();
 

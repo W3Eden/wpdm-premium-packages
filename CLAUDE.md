@@ -141,7 +141,7 @@ WordPress Download Manager Premium Packages is the e-commerce add-on for WPDM th
 │   │   ├── user-orders-list.php     # Orders list page (redesigned Feb 2026)
 │   │   ├── user-order-details.php   # Order details page (redesigned Feb 2026)
 │   │   └── order-notes.php          # Order notes partial
-│   └── checkout-modern/
+│   └── checkout/
 │       └── checkout.php             # Single-page AJAX checkout ✅
 │
 └── wpdm-premium-packages.php         # Main plugin file
