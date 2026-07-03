@@ -217,7 +217,7 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 
 == Changelog ==
 
-= 7.0.0 - 2026.07.02 =
+= 7.0.0 - 2026.07.03 =
 * A ground-up codebase overhaul for better performance, stability, security, and extensibility
 * **NEW: REST API** - Full REST API covering cart, checkout, orders, coupons, licenses, products, customers, and invoices
 * Redesigned customer dashboard - Refreshed orders list and order details pages with a modern, mobile-friendly interface and dark mode support
