@@ -110,6 +110,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 		private function init_hooks() {
 
+			// Must run before WPDMPP_INSTALLER::init — the installer seeds
+			// _wpdmpp_settings, which the fresh-install check relies on being empty.
+			register_activation_hook( __FILE__, array( $this, 'wpdmpp_setup_wizard_activation_flag' ) );
 			register_activation_hook( __FILE__, [ \WPDMPP_INSTALLER::class, 'init' ] );
 			add_action( 'upgrader_process_complete', [$this, 'update'], 10, 2);
 
@@ -124,6 +127,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			add_action( 'wpdm_template_editor_menu', [ $this, 'template_editor_menu' ] );
 
 			add_action( 'admin_notices', array( $this, 'notice' ) );
+			add_action( 'admin_notices', array( $this, 'wpdmpp_run_setup_wizard_notice' ) );
 
 			// Register billing-info profile hooks early (priority 1). Its save handler
 			// listens on 'wpdm_update_profile', which core's EditProfile fires on init
@@ -240,9 +244,28 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 		}
 
 
+		/**
+		 * Activation hook: arm the setup wizard for fresh installs only.
+		 *
+		 * Runs before WPDMPP_INSTALLER::init seeds defaults, so an empty
+		 * _wpdmpp_settings option here means a genuinely fresh install.
+		 * Arms the "Run the Setup Wizard" admin notice and sets a short-lived
+		 * transient that SetupWizardService consumes to redirect to the wizard
+		 * on the next admin page load.
+		 */
+		function wpdmpp_setup_wizard_activation_flag() {
+			if ( get_option( '_wpdmpp_settings' ) || get_option( 'wpdmpp_setp_wizard_notice' ) === 'hide' ) {
+				return;
+			}
+			update_option( 'wpdmpp_setp_wizard_notice', 'show', false );
+			set_transient( '_wpdmpp_setup_wizard_redirect', 1, 30 );
+		}
+
 		function wpdmpp_run_setup_wizard_notice() {
 
-			if ( get_option( 'wpdmpp_setp_wizard_notice' ) == 'hide' ) {
+			// Only shown while armed by a fresh-install activation; finishing
+			// or skipping the wizard flips the option to 'hide'.
+			if ( get_option( 'wpdmpp_setp_wizard_notice' ) !== 'show' || ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
 			?>

@@ -85,7 +85,33 @@ class SetupWizardService
         }
 
         add_action('admin_menu', [$this, 'registerPage']);
+        add_action('admin_init', [$this, 'maybeRedirectToWizard'], 5);
         add_action('admin_init', [$this, 'maybeRenderWizard']);
+    }
+
+    /**
+     * One-time redirect to the wizard right after a fresh-install activation.
+     *
+     * The activation hook in the main plugin file sets the transient for
+     * fresh installs only; consume it here and send the admin to the wizard.
+     */
+    public function maybeRedirectToWizard(): void
+    {
+        if (!get_transient('_wpdmpp_setup_wizard_redirect')) {
+            return;
+        }
+        delete_transient('_wpdmpp_setup_wizard_redirect');
+
+        // Never hijack bulk activations, AJAX requests, or the wizard itself.
+        if (wp_doing_ajax() || is_network_admin() || isset($_GET['activate-multi'])) {
+            return;
+        }
+        if (!empty($_GET['page']) && 'wpdmpp-setup' === $_GET['page']) {
+            return;
+        }
+
+        wp_safe_redirect(admin_url('index.php?page=wpdmpp-setup'));
+        exit;
     }
 
     /**
