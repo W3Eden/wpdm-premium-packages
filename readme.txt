@@ -32,6 +32,7 @@ Version 7.0.0 is a major **codebase modernization** that rebuilds Premium Packag
 * **REST API** - A full REST API powering the checkout and every core module (cart, orders, coupons, licenses, products, customers, invoices)
 * **Redesigned Customer Dashboard** - Refreshed, mobile-friendly orders list and order details pages with dark mode support
 * **Modernized Admin Dashboard** - Rebuilt sales widgets with faster lazy loading
+* **Redesigned Setup Wizard** - A brand-new onboarding wizard that launches right after activation and walks you through store basics, pages, currency, and PayPal setup in four quick steps
 * **More Reliable Checkout** - Improved single-page checkout, PayPal Smart Buttons, and auto-renewing subscription handling
 
 = Mini Cart Widget =
@@ -217,12 +218,14 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 == Changelog ==
 
 = 7.0.0 - 2026.07.02 =
-* **Rebuilt on a modern PSR-4 architecture** - A ground-up codebase overhaul for better performance, stability, security, and extensibility
+* A ground-up codebase overhaul for better performance, stability, security, and extensibility
 * **NEW: REST API** - Full REST API covering cart, checkout, orders, coupons, licenses, products, customers, and invoices
 * Redesigned customer dashboard - Refreshed orders list and order details pages with a modern, mobile-friendly interface and dark mode support
 * Modernized admin dashboard widgets (sales overview, latest orders, recent sales, top sellers) with faster lazy loading
+* Redesigned setup wizard - modern step-by-step onboarding that launches automatically on fresh installs, with PayPal API credentials setup
 * Improved payment gateway settings with a cleaner, more consistent configuration UI
 * Improved single-page checkout, PayPal Smart Buttons, and auto-renewing subscription reliability
+* Removed legacy dead code and unused files for a lighter, cleaner plugin package
 * Numerous bug fixes, security hardening, and compatibility improvements
 
 = 6.2.0 - 2026.01.02 =
