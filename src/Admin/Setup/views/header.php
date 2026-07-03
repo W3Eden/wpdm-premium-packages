@@ -12,8 +12,6 @@ defined('ABSPATH') || exit;
 
 $step_keys     = array_keys($steps);
 $current_index = (int) array_search($current, $step_keys, true);
-$total         = count($step_keys);
-$fill_ratio    = $total > 1 ? $current_index / ($total - 1) : 0;
 
 $subtitles = array(
     'basics'  => __('Store settings', 'wpdm-premium-packages'),
@@ -50,17 +48,22 @@ $check_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
         </div>
 
         <ul class="wz-steps">
-            <span class="wz-steps__fill" style="height:calc((100% - 48px) * <?php echo esc_attr($fill_ratio); ?>)"></span>
             <?php foreach ($step_keys as $i => $key) :
-                $state = ($key === $current) ? 'is-current' : ($i < $current_index ? 'is-done' : '');
-                $sub   = isset($subtitles[$key]) ? $subtitles[$key] : '';
+                $is_done = $i < $current_index;
+                $state   = ($key === $current) ? 'is-current' : ($is_done ? 'is-done' : '');
+                $sub     = isset($subtitles[$key]) ? $subtitles[$key] : '';
+                // Completed steps are links so users can jump back and revise.
+                $tag  = $is_done ? 'a' : 'span';
+                $href = $is_done ? ' href="' . esc_url(add_query_arg('step', $key, remove_query_arg('activate_error'))) . '"' : '';
                 ?>
                 <li class="wz-step <?php echo esc_attr($state); ?>">
-                    <span class="wz-step__dot"><?php echo ($i < $current_index) ? $check_svg : esc_html($i + 1); ?></span>
-                    <span class="wz-step__label">
-                        <span class="wz-step__t"><?php echo esc_html($steps[$key]['name']); ?></span>
-                        <?php if ($sub !== '') : ?><span class="wz-step__s"><?php echo esc_html($sub); ?></span><?php endif; ?>
-                    </span>
+                    <<?php echo $tag . $href; // phpcs:ignore -- tag name is a literal, href is escaped above ?> class="wz-step__in">
+                        <span class="wz-step__dot"><?php echo $is_done ? $check_svg : esc_html($i + 1); ?></span>
+                        <span class="wz-step__label">
+                            <span class="wz-step__t"><?php echo esc_html($steps[$key]['name']); ?></span>
+                            <?php if ($sub !== '') : ?><span class="wz-step__s"><?php echo esc_html($sub); ?></span><?php endif; ?>
+                        </span>
+                    </<?php echo $tag; ?>>
                 </li>
             <?php endforeach; ?>
         </ul>

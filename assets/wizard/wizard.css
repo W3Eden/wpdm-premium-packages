@@ -57,25 +57,40 @@ body.wpdmpp-setup{
 .wpdmpp-setup .wz-brand__name{font-weight:650;font-size:15px;letter-spacing:.2px;line-height:1.2}
 .wpdmpp-setup .wz-brand__name span{display:block;font-weight:450;font-size:11.5px;color:rgba(255,255,255,.55);letter-spacing:.3px}
 
-.wpdmpp-setup .wz-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;position:relative}
-.wpdmpp-setup .wz-steps::before{content:"";position:absolute;left:19px;top:24px;bottom:24px;width:2px;background:rgba(255,255,255,.12);border-radius:2px}
-.wpdmpp-setup .wz-steps__fill{position:absolute;left:19px;top:24px;width:2px;border-radius:2px;background:linear-gradient(var(--wz-side-done),var(--wz-side-accent));transition:height .45s cubic-bezier(.4,0,.2,1)}
-.wpdmpp-setup .wz-step{position:relative;z-index:1;display:flex;align-items:flex-start;gap:14px;padding:9px 8px;margin:1px 0;list-style:none}
+.wpdmpp-setup .wz-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wpdmpp-setup .wz-step{position:relative;margin:2px 0;list-style:none}
+/* connector segment: from below this dot to just above the next, never through them */
+.wpdmpp-setup .wz-step:not(:last-child)::after{
+  content:"";position:absolute;left:26px;top:51px;bottom:-9px;width:2px;border-radius:2px;
+  background:rgba(255,255,255,.13);transition:background .3s ease;
+}
+.wpdmpp-setup .wz-step.is-done:not(:last-child)::after{background:var(--wz-side-done);opacity:.8}
+.wpdmpp-setup .wz-step__in{
+  display:flex;align-items:center;gap:14px;padding:9px 8px;border-radius:12px;
+  color:inherit;text-decoration:none;transition:background .18s ease;
+}
+.wpdmpp-setup .wz-step.is-current .wz-step__in{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.wpdmpp-setup a.wz-step__in:hover{background:rgba(255,255,255,.05)}
+.wpdmpp-setup a.wz-step__in:focus-visible{outline:2px solid var(--wz-side-accent);outline-offset:2px}
 .wpdmpp-setup .wz-step__dot{
   flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
-  background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.16);
-  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.7);
+  background:#232647;border:2px solid rgba(255,255,255,.14);
+  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55);
   transition:all .25s ease;
 }
 .wpdmpp-setup .wz-step__dot svg{width:18px;height:18px}
-.wpdmpp-setup .wz-step__label{padding-top:2px}
-.wpdmpp-setup .wz-step__t{display:block;font-size:14.5px;font-weight:600;letter-spacing:.1px;color:rgba(255,255,255,.72)}
+.wpdmpp-setup .wz-step__t{display:block;font-size:14.5px;font-weight:600;letter-spacing:.1px;color:rgba(255,255,255,.72);transition:color .18s ease}
 .wpdmpp-setup .wz-step__s{display:block;font-size:12px;color:rgba(255,255,255,.42)}
-.wpdmpp-setup .wz-step.is-current .wz-step__dot{background:var(--wz-side-accent);border-color:var(--wz-side-accent);color:#fff;box-shadow:0 0 0 5px rgba(129,140,248,.22)}
+.wpdmpp-setup .wz-step.is-current .wz-step__dot{
+  background:linear-gradient(150deg,#818cf8,#6366f1);border-color:transparent;color:#fff;
+  box-shadow:0 0 0 4px rgba(129,140,248,.22),0 6px 14px -6px rgba(99,102,241,.8);
+}
 .wpdmpp-setup .wz-step.is-current .wz-step__t{color:#fff}
 .wpdmpp-setup .wz-step.is-current .wz-step__s{color:rgba(255,255,255,.6)}
-.wpdmpp-setup .wz-step.is-done .wz-step__dot{background:var(--wz-side-done);border-color:var(--wz-side-done);color:#08301f}
+.wpdmpp-setup .wz-step.is-done .wz-step__dot{background:var(--wz-side-done);border-color:var(--wz-side-done);color:#093822}
 .wpdmpp-setup .wz-step.is-done .wz-step__t{color:rgba(255,255,255,.9)}
+.wpdmpp-setup a.wz-step__in:hover .wz-step__dot{box-shadow:0 0 0 4px rgba(52,211,153,.16)}
+.wpdmpp-setup a.wz-step__in:hover .wz-step__t{color:#fff}
 
 .wpdmpp-setup .wz-side__foot{margin-top:auto;font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.6}
 .wpdmpp-setup .wz-side__foot a{color:rgba(255,255,255,.82);text-decoration:none;font-weight:500}
@@ -184,7 +199,8 @@ body.wpdmpp-setup{
   .wpdmpp-setup .wz-side{position:static;height:auto;flex-direction:row;align-items:center;gap:20px;padding:16px 20px;overflow-x:auto}
   .wpdmpp-setup .wz-side__foot,.wpdmpp-setup .wz-brand__name span{display:none}
   .wpdmpp-setup .wz-steps{flex-direction:row;gap:6px}
-  .wpdmpp-setup .wz-steps::before,.wpdmpp-setup .wz-steps__fill{display:none}
+  .wpdmpp-setup .wz-step::after{display:none}
+  .wpdmpp-setup .wz-step__in{padding:4px}
   .wpdmpp-setup .wz-step__label{display:none}
   .wpdmpp-setup .wz-scroll{padding:34px 22px}
   .wpdmpp-setup .wz-grid2,.wpdmpp-setup .wz-cta{grid-template-columns:1fr}
