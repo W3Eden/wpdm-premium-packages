@@ -241,6 +241,7 @@ class LicenseService {
         return [
             'status' => License::VALID,
             'error' => null,
+            'license' => $license,
             'expire_date' => $license->getExpireDate(),
             'activation_date' => $license->getActivationDate(),
             'order_status' => $order ? (($order instanceof \WPDMPP\Order\Order) ? $order->getOrderStatus() : ($order->order_status ?? '')) : '',
