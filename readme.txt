@@ -217,6 +217,9 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 
 == Changelog ==
 
+= 7.0.4 - 2026.07.12 =
+* Fixed clearing all domains from a license - the license is now reactivated at the same time, so a deactivated license becomes usable again without a separate status change
+
 = 7.0.3 - 2026.07.08 =
 * Improved license creation - the domain limit is now set automatically from the purchased license type across the admin New License form, the REST API, and customer license key generation
 * Fixed generated license keys always getting a 1-domain limit regardless of the purchased license tier
