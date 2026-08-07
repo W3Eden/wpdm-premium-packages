@@ -3,7 +3,7 @@
  * Plugin Name:  Premium Packages - Sell Digital Products Securely
  * Plugin URI: https://www.wpdownloadmanager.com/download/premium-package-complete-digital-store-solution/
  * Description: Complete solution for selling digital products securely and easily
- * Version: 7.0.4
+ * Version: 7.0.6
  * Author: WordPress Download Manager
  * Text Domain: wpdm-premium-packages
  * Author URI: https://www.wpdownloadmanager.com/
@@ -36,7 +36,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 	 * @class WPDMPremiumPackage
 	 */
 
-	define( 'WPDMPP_VERSION', '7.0.4' );
+	define( 'WPDMPP_VERSION', '7.0.6' );
 	define( 'WPDMPP_BASE_DIR', dirname( __FILE__ ) . '/' );
 	define( 'WPDMPP_BASE_URL', plugins_url( 'wpdm-premium-packages/' ) );
 	define( 'WPDMPP_TEXT_DOMAIN', 'wpdm-premium-packages' );
@@ -592,7 +592,6 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				$PID    = (int) $wpdmdd['ID']; // Product ID
 				$OID    = sanitize_text_field( $wpdmdd['oid'] ); // Order ID
-				$domain = isset( $wpdmdd['domain'] ) ? sanitize_text_field( $wpdmdd['domain'] ) : '';
 
 				$_REQUEST['oid'] = $OID;
 
@@ -629,23 +628,8 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 
 				$odata = OrderService::instance()->getOrder( $OID );
 				$items = array_keys( $odata->getCartData() );
-				if ( $domain !== '' && $domain === wpdm_query_var( 'domain' ) ) {
 
-					if ( ! user_can( $odata->getUserId(), 'manage_options' ) ) {
-						$current_user = get_user_by( 'id', $odata->getUserId() );
-						wp_set_current_user( $odata->getUserId() );
-						wp_set_auth_cookie( $odata->getUserId() );
-					}
-					if ( ! is_user_logged_in() ) {
-						// Note: Cannot modify entity property directly; treat uid as 0 for logic below
-						$odata_uid_override = 0;
-					}
-					$settings['guest_download'] = 1;
-					Session::set( 'guest_order', $OID, 18000 );
-
-				}
-
-				$odata_uid = isset( $odata_uid_override ) ? $odata_uid_override : $odata->getUserId();
+				$odata_uid = $odata->getUserId();
 
 				$expire_date = $odata->getExpireDate() > 0 ? $odata->getExpireDate() : ( $odata->getDate() + ( get_wpdmpp_option( 'order_validity_period', 365 ) * 86400 ) );
 
