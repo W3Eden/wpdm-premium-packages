@@ -223,6 +223,7 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 * Seller balances are now calculated in a single place ( PayoutService ), so the amount shown on the earnings dashboard always matches the amount the server will authorise
 * The admin Payouts > Dues list now shows each seller's total earnings alongside the requested amount, and flags any request that exceeds them
 * Removed the unused completeWithdrawal() and rejectWithdrawal() service methods, which wrote to database columns that do not exist and could never succeed; payouts are marked paid from the admin Payouts screen as before. The Withdraw entity now matches the actual schema, so a payout status reads as Pending or Paid instead of a raw number
+* Added a Premium/Free filter to the package list in admin, so the list can be narrowed to packages that have a price. A package counts as premium when its base price or an active sale price is above zero, matching what the front end treats as paid
 
 = 7.0.6 - 2026.08.07 =
 * Security: Fixed an unauthenticated stored XSS via the guest billing order_email field, where a payload submitted through the guest billing update endpoint was rendered unescaped in the admin orders list and executed in the administrator's browser; all customer name and email values in the orders list are now escaped on output, and the guest billing handler now validates email fields with is_email() before storing them ( Reported by Wordfence )
