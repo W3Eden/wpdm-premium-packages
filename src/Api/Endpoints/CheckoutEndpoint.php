@@ -118,6 +118,23 @@ class CheckoutEndpoint {
             ],
         ]);
 
+        // Buy Now - raise an order for one product and hand it to a gateway.
+        // Gateway-agnostic on purpose: add-ons that render their own Buy Now
+        // button (via the wpdmpp_buynow_options filter) post here instead of
+        // reimplementing order creation.
+        register_rest_route($namespace, '/checkout/buy-now', [
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => [$this, 'buyNow'],
+            'permission_callback' => '__return_true',
+            'args' => array_merge($this->getBillingArgs(), [
+                'payment_method' => [
+                    'required' => true,
+                    'type' => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ]),
+        ]);
+
         // PayPal - Create subscription
         register_rest_route($namespace, '/checkout/paypal/create-subscription', [
             'methods' => \WP_REST_Server::CREATABLE,
@@ -742,6 +759,76 @@ class CheckoutEndpoint {
         } catch (\Exception $e) {
             return RestApi::error($e->getMessage(), 500);
         }
+    }
+
+    /**
+     * Buy Now: raise an order for a single product and hand it to a gateway.
+     *
+     * Gateways that redirect (Stripe Checkout, and offline methods) can drive
+     * Buy Now through this one call. PayPal does not use it, because its Smart
+     * Buttons need the order id back before the popup opens.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function buyNow(\WP_REST_Request $request): \WP_REST_Response {
+        $method = (string) $request->get_param('payment_method');
+
+        $paymentService = PaymentService::instance();
+        $gateway = $paymentService->getGateway(strtolower($method));
+        if (!$gateway || !$gateway->isEnabled()) {
+            return RestApi::error(__('Payment gateway is not available.', 'wpdm-premium-packages'), 400);
+        }
+
+        // Validate billing (falls back to the signed-in buyer's saved profile)
+        $validation = $this->validateBillingData($request);
+        if (is_wp_error($validation)) {
+            return RestApi::error(
+                $validation->get_error_message(),
+                400,
+                ['errors' => $validation->get_error_data()]
+            );
+        }
+
+        // This route always bills a named product. resolveOrderItems() falls
+        // back to the cart when the id is missing or not a package, which is
+        // right for the checkout routes but would silently charge for the
+        // wrong thing here.
+        $resolved = $this->resolveOrderItems($request);
+        if (!$resolved['direct'] || empty($resolved['items'])) {
+            return RestApi::error(__('Product not found.', 'wpdm-premium-packages'), 400);
+        }
+
+        $billingInfo = $this->buildBillingInfo($request);
+        $order = OrderService::instance()->createFromCart(
+            $resolved['items'],
+            $billingInfo,
+            $method,
+            ['use_cart_coupon' => !$resolved['direct']]
+        );
+
+        if (!$order) {
+            return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
+        }
+
+        $orderId = $order->getOrderId();
+        $result = $paymentService->processPayment(strtolower($method), [
+            'order_id' => $orderId,
+            'billing'  => $billingInfo,
+        ]);
+
+        if (empty($result['success'])) {
+            return RestApi::error(
+                $result['message'] ?? __('Payment could not be started.', 'wpdm-premium-packages'),
+                400,
+                ['order_id' => $orderId]
+            );
+        }
+
+        return RestApi::success([
+            'order_id'     => $orderId,
+            'redirect_url' => $result['redirect_url'] ?? ($result['redirect'] ?? ''),
+        ], $result['message'] ?? '');
     }
 
     /**
