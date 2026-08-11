@@ -31,6 +31,13 @@ defined('ABSPATH') || exit;
 class CheckoutEndpoint {
 
     /**
+     * Signed-in buyer's saved billing profile, memoised per request.
+     *
+     * @var array|null
+     */
+    private ?array $savedBilling = null;
+
+    /**
      * Register checkout routes
      */
     public function register(): void {
@@ -154,9 +161,15 @@ class CheckoutEndpoint {
      */
     private function getBillingArgs(): array {
         return [
+            // first_name and email are not marked required at the route level.
+            // The Buy Now button on a product page has no billing form to post,
+            // and for a logged-in buyer both values are already known from the
+            // account. Marking them required here rejected the request before
+            // the callback could fall back. validateBillingData() still refuses
+            // a request that has no usable name or address after that fallback.
             'first_name' => [
-                'required' => true,
                 'type' => 'string',
+                'default' => '',
                 'sanitize_callback' => 'sanitize_text_field',
             ],
             'last_name' => [
@@ -165,10 +178,14 @@ class CheckoutEndpoint {
                 'sanitize_callback' => 'sanitize_text_field',
             ],
             'email' => [
-                'required' => true,
                 'type' => 'string',
+                'default' => '',
                 'sanitize_callback' => 'sanitize_email',
                 'validate_callback' => function($value) {
+                    // Empty is allowed here so the account fallback can supply it.
+                    if ($value === '' || $value === null) {
+                        return true;
+                    }
                     return is_email($value) ? true : new \WP_Error('invalid_email', __('Please enter a valid email address.', 'wpdm-premium-packages'));
                 },
             ],
@@ -228,18 +245,82 @@ class CheckoutEndpoint {
      */
     private function buildBillingInfo(\WP_REST_Request $request): array {
         return [
-            'first_name'  => $request->get_param('first_name'),
-            'last_name'   => $request->get_param('last_name') ?: '',
-            'order_email' => $request->get_param('email'),
-            'company'     => $request->get_param('company') ?: '',
-            'country'     => $request->get_param('country') ?: '',
-            'state'       => $request->get_param('state') ?: '',
-            'address_1'   => $request->get_param('address_1') ?: '',
-            'address_2'   => $request->get_param('address_2') ?: '',
-            'city'        => $request->get_param('city') ?: '',
-            'postcode'    => $request->get_param('postcode') ?: '',
-            'phone'       => $request->get_param('phone') ?: '',
+            'first_name'  => $this->billingParam($request, 'first_name'),
+            'last_name'   => $this->billingParam($request, 'last_name'),
+            'order_email' => $this->billingParam($request, 'email'),
+            'company'     => $this->billingParam($request, 'company'),
+            'country'     => $this->billingParam($request, 'country'),
+            'state'       => $this->billingParam($request, 'state'),
+            'address_1'   => $this->billingParam($request, 'address_1'),
+            'address_2'   => $this->billingParam($request, 'address_2'),
+            'city'        => $this->billingParam($request, 'city'),
+            'postcode'    => $this->billingParam($request, 'postcode'),
+            'phone'       => $this->billingParam($request, 'phone'),
         ];
+    }
+
+    /**
+     * Read a billing value from the request, falling back sensibly.
+     *
+     * Checkout posts flat fields (first_name, email). The older checkout
+     * templates post them nested as billing[first_name] / billing[order_email].
+     * The Buy Now button on a product page posts neither, because there is no
+     * billing form there — for a signed-in buyer the account already holds the
+     * name and email, so use those rather than rejecting the purchase.
+     *
+     * @param \WP_REST_Request $request
+     * @param string           $key Flat field name
+     * @return string
+     */
+    private function billingParam(\WP_REST_Request $request, string $key): string {
+        $value = $request->get_param($key);
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+
+        // Nested billing[...] shape used by the legacy checkout templates.
+        $billing = $request->get_param('billing');
+        if (is_array($billing)) {
+            // billing[] calls the email field order_email.
+            $nestedKey = $key === 'email' ? 'order_email' : $key;
+            if (!empty($billing[$nestedKey]) && is_string($billing[$nestedKey])) {
+                return $key === 'email'
+                    ? sanitize_email($billing[$nestedKey])
+                    : sanitize_text_field($billing[$nestedKey]);
+            }
+        }
+
+        // Fall back to the buyer's saved billing profile. This is the same
+        // record the checkout page prefills from, and it already merges the
+        // account's name and email over anything the profile is missing.
+        $saved = $this->savedBilling();
+        if (!empty($saved[$key]) && is_string($saved[$key])) {
+            return $key === 'email'
+                ? sanitize_email($saved[$key])
+                : sanitize_text_field($saved[$key]);
+        }
+
+        return '';
+    }
+
+    /**
+     * Saved billing profile of the signed-in buyer, resolved once per request.
+     *
+     * @return array
+     */
+    private function savedBilling(): array {
+        if ($this->savedBilling !== null) {
+            return $this->savedBilling;
+        }
+
+        $userId = get_current_user_id();
+        if ($userId > 0 && class_exists('\WPDMPP\Customer\BillingInfoService')) {
+            $this->savedBilling = \WPDMPP\Customer\BillingInfoService::getInstance()->getBillingInfo($userId);
+        } else {
+            $this->savedBilling = [];
+        }
+
+        return $this->savedBilling;
     }
 
     /**
@@ -441,12 +522,14 @@ class CheckoutEndpoint {
     private function validateBillingData(\WP_REST_Request $request) {
         $errors = [];
 
-        $first_name = $request->get_param('first_name');
+        // Resolve through the same fallbacks buildBillingInfo() uses, so a
+        // signed-in buyer is not asked for details the account already has.
+        $first_name = $this->billingParam($request, 'first_name');
         if (empty($first_name)) {
             $errors['first_name'] = __('First name is required.', 'wpdm-premium-packages');
         }
 
-        $email = $request->get_param('email');
+        $email = $this->billingParam($request, 'email');
         if (empty($email)) {
             $errors['email'] = __('Email is required.', 'wpdm-premium-packages');
         } elseif (!is_email($email)) {
@@ -456,19 +539,19 @@ class CheckoutEndpoint {
         // When tax calculation is enabled, the billing location is required so the
         // correct rate can be applied. Strict check matches CartService::calculateTax.
         if (function_exists('get_wpdmpp_option') && (int) get_wpdmpp_option('tax/enable', 0, 'int') === 1) {
-            if (empty($request->get_param('country'))) {
+            if (empty($this->billingParam($request, 'country'))) {
                 $errors['country'] = __('Country is required.', 'wpdm-premium-packages');
             }
-            if (empty($request->get_param('state'))) {
+            if (empty($this->billingParam($request, 'state'))) {
                 $errors['state'] = __('State / province is required.', 'wpdm-premium-packages');
             }
-            if (empty($request->get_param('address_1'))) {
+            if (empty($this->billingParam($request, 'address_1'))) {
                 $errors['address_1'] = __('Address is required.', 'wpdm-premium-packages');
             }
-            if (empty($request->get_param('city'))) {
+            if (empty($this->billingParam($request, 'city'))) {
                 $errors['city'] = __('City is required.', 'wpdm-premium-packages');
             }
-            if (empty($request->get_param('postcode'))) {
+            if (empty($this->billingParam($request, 'postcode'))) {
                 $errors['postcode'] = __('Zip / postal code is required.', 'wpdm-premium-packages');
             }
         }
