@@ -1081,9 +1081,11 @@ class PayPalGateway extends AbstractGateway {
      * @param string $orderId Local order ID (empty string to auto-create)
      * @param float $amount Retained for signature compatibility; the amount is
      *                      taken from the cart or order server-side at click time
+     * @param int $productId Buy Now only: bill this product instead of the cart
+     * @param string $license Buy Now only: licence tier selected for that product
      * @return string HTML+JS for PayPal Smart Buttons, empty if not configured
      */
-    public function renderCheckoutButton(string $orderId = '', float $amount = 0): string {
+    public function renderCheckoutButton(string $orderId = '', float $amount = 0, int $productId = 0, string $license = ''): string {
         $clientId = $this->getClientId();
         if (empty($clientId)) {
             return '';
@@ -1134,6 +1136,14 @@ class PayPalGateway extends AbstractGateway {
             // until the button is clicked.
             var subscriptionOrderId = <?php echo wp_json_encode($orderId); ?>;
 
+            // Buy Now bills one product rather than the cart. Empty on the
+            // checkout page, where the cart is what is being paid for.
+            var buyNowItem = <?php echo wp_json_encode(
+                $productId > 0
+                    ? ['product_id' => $productId, 'license' => $license]
+                    : new \stdClass()
+            ); ?>;
+
             function pmf_is_email(email) {
                 return /^([a-zA-Z0-9_.+-])+@(([a-zA-Z0-9-])+\.)+([a-zA-Z0-9]{2,4})+$/.test(email);
             }
@@ -1170,7 +1180,7 @@ class PayPalGateway extends AbstractGateway {
                         return fetch(<?php echo wp_json_encode($createUrl); ?> + '?' + formData, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
-                            body: JSON.stringify({ order_id: <?php echo wp_json_encode($orderId); ?> })
+                            body: JSON.stringify(Object.assign({ order_id: <?php echo wp_json_encode($orderId); ?> }, buyNowItem))
                         }).then(function(r) { return r.json(); }).then(function(result) {
                             if (!result.success) throw new Error(result.message || 'Error');
                             var d = result.data || result;
@@ -1204,7 +1214,7 @@ class PayPalGateway extends AbstractGateway {
                         return fetch(<?php echo wp_json_encode($createSubscriptionUrl); ?> + (formData ? '?' + formData : ''), {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode($nonce); ?> },
-                            body: JSON.stringify({ order_id: <?php echo wp_json_encode($orderId); ?> })
+                            body: JSON.stringify(Object.assign({ order_id: <?php echo wp_json_encode($orderId); ?> }, buyNowItem))
                         }).then(function(r) { return r.json(); }).then(function(result) {
                             if (!result.success) throw new Error(result.message || 'Error');
                             var d = result.data || result;

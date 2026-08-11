@@ -38,6 +38,31 @@ class CheckoutEndpoint {
     private ?array $savedBilling = null;
 
     /**
+     * Items a PayPal create call should bill for.
+     *
+     * Buy Now names the product it sits on, so the order is built from that
+     * product and licence alone, leaving the shopper's cart untouched.
+     * Everything else bills the cart as before.
+     *
+     * @param \WP_REST_Request $request
+     * @return array{items: array, direct: bool}
+     */
+    private function resolveOrderItems(\WP_REST_Request $request): array {
+        $productId = (int) $request->get_param('product_id');
+
+        if ($productId > 0 && get_post_type($productId) === 'wpdmpro') {
+            $items = CartService::instance()->buildStandaloneItem($productId, [
+                'license'  => (string) ($request->get_param('license') ?: ''),
+                'quantity' => max(1, (int) ($request->get_param('quantity') ?: 1)),
+            ]);
+
+            return ['items' => $items, 'direct' => true];
+        }
+
+        return ['items' => \wpdmpp_get_cart_data(), 'direct' => false];
+    }
+
+    /**
      * Register checkout routes
      */
     public function register(): void {
@@ -161,6 +186,23 @@ class CheckoutEndpoint {
      */
     private function getBillingArgs(): array {
         return [
+            // Present only for Buy Now, which bills one product straight from
+            // its page instead of the shopper's cart.
+            'product_id' => [
+                'type' => 'integer',
+                'default' => 0,
+                'sanitize_callback' => 'absint',
+            ],
+            'license' => [
+                'type' => 'string',
+                'default' => '',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'quantity' => [
+                'type' => 'integer',
+                'default' => 1,
+                'sanitize_callback' => 'absint',
+            ],
             // first_name and email are not marked required at the route level.
             // The Buy Now button on a product page has no billing form to post,
             // and for a logged-in buyer both values are already known from the
@@ -600,8 +642,9 @@ class CheckoutEndpoint {
             );
         }
 
-        // Check cart
-        $cart_items = \wpdmpp_get_cart_data();
+        // Buy Now bills the product it sits on; checkout bills the cart.
+        $resolved   = $this->resolveOrderItems($request);
+        $cart_items = $resolved['items'];
         if (empty($cart_items)) {
             return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
         }
@@ -609,7 +652,9 @@ class CheckoutEndpoint {
         // Create local order via OrderService
         $billingInfo = $this->buildBillingInfo($request);
         $orderService = OrderService::instance();
-        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
+        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal', [
+            'use_cart_coupon' => !$resolved['direct'],
+        ]);
 
         if (!$order) {
             return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
@@ -716,8 +761,9 @@ class CheckoutEndpoint {
             );
         }
 
-        // Check cart
-        $cart_items = \wpdmpp_get_cart_data();
+        // Buy Now bills the product it sits on; checkout bills the cart.
+        $resolved   = $this->resolveOrderItems($request);
+        $cart_items = $resolved['items'];
         if (empty($cart_items)) {
             return RestApi::error(__('Your cart is empty.', 'wpdm-premium-packages'), 400);
         }
@@ -725,7 +771,9 @@ class CheckoutEndpoint {
         // Create local order via OrderService
         $billingInfo = $this->buildBillingInfo($request);
         $orderService = OrderService::instance();
-        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal');
+        $order = $orderService->createFromCart($cart_items, $billingInfo, 'PayPal', [
+            'use_cart_coupon' => !$resolved['direct'],
+        ]);
 
         if (!$order) {
             return RestApi::error(__('Failed to create order.', 'wpdm-premium-packages'), 500);
@@ -737,15 +785,19 @@ class CheckoutEndpoint {
         try {
             $paypal = new PayPalGateway();
 
-            // Inspect the cart for membership metadata (trial, full price, billing period).
+            // Inspect the items being billed for membership metadata (trial,
+            // full price, billing period). For Buy Now these are the single
+            // resolved product, not the cart, so an unrelated membership
+            // sitting in the cart cannot impose its trial on this purchase.
             $trialDays = 0;
             $fullPrice = 0;
             $membershipPeriod = 0;
             $membershipUnit = '';
-            $cart = CartService::instance()->getCart();
-            foreach ($cart as $item) {
-                $info = $item->getInfo();
-                if (empty($info)) {
+            foreach ($cart_items as $item) {
+                $info = is_array($item)
+                    ? ($item['info'] ?? [])
+                    : (is_object($item) && method_exists($item, 'getInfo') ? $item->getInfo() : []);
+                if (empty($info) || !is_array($info)) {
                     continue;
                 }
                 if (!empty($info['trial_days'])) {

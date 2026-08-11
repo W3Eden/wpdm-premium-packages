@@ -18,7 +18,11 @@ if((int)get_wpdmpp_option('show_buynow') === 1 && $wpdmpp_buynow_supported){
     if(!isset($params)) $params = array();
 	$_buynow_html = '';
 	$pp = new \WPDMPP\Payment\Gateways\PayPalGateway();
-	$buynow['PayPal'] = $pp->isEnabled() ? $pp->renderCheckoutButton('', $price) : '';
+	// Pass the product and licence so the order is built from what this page
+	// is selling, not from whatever happens to be in the shopper's cart.
+	$buynow['PayPal'] = $pp->isEnabled()
+		? $pp->renderCheckoutButton('', $price, (int) $product_id, (string) $license)
+		: '';
 	$buynow = apply_filters("wpdmpp_buynow_options", $buynow, $product_id, $license);
 	foreach ($buynow as $pm => $buynow_html){
 		if($buynow_html) {
