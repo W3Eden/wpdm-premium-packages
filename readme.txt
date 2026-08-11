@@ -218,7 +218,6 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 == Changelog ==
 
 = 7.0.8 - 2026.08.11 =
-* Removed the unused completeWithdrawal() and rejectWithdrawal() service methods, which wrote to database columns that do not exist and could never succeed; payouts are marked paid from the admin Payouts screen as before. The Withdraw entity now matches the actual schema, so a payout status reads as Pending or Paid instead of a raw number
 * Added a Premium/Free filter to the package list in admin, so the list can be narrowed to packages that have a price. A package counts as premium when its base price or an active sale price is above zero, matching what the front end treats as paid
 * Fixed the PayPal Buy Now button failing with "Request is not well-formed" when auto renew is enabled. The button was built with an empty subscription plan id on the product page, where no order exists yet; it now requests the plan when it is clicked, the same way the checkout page already did. This also removes two blocking PayPal API calls from every render of the button
 * Added a gateway-agnostic Buy Now checkout route, so payment add-ons can contribute their own button to the Buy Now box through the existing wpdmpp_buynow_options filter without reimplementing order creation. The Stripe add-on uses it for a Pay with Card button from version 3.0.2
