@@ -49,6 +49,18 @@ $payouts = $wpdb->get_results($sql);
 
         echo "<tr><td><a href='user-edit.php?user_id={$payout->uid}' >".get_userdata($payout->uid)->display_name."</a></td><td>{$payment_account['name']} [ {$payment_account['account']} ]</td><td >{$currency_sign}{$payout->amount}</td><td >{$earned_cell}</td><td >{$pstatus}</td><td >".$payout_method->payoutLink($payout, $payment_account)."</td></tr>";
     }
+
+    if (empty($payouts)) { ?>
+        <tr class="wpdmpp-po-empty">
+            <td colspan="6">
+                <div class="wpdmpp-po-empty__inner">
+                    <div class="wpdmpp-po-empty__icon"><?php echo \WPDMPP\UI\Icons::get('check-circle', 24); ?></div>
+                    <div class="wpdmpp-po-empty__title"><?php _e('No payouts due', 'wpdm-premium-packages'); ?></div>
+                    <div class="wpdmpp-po-empty__hint"><?php _e('Pending payout requests appear here, waiting to be paid. Everything requested so far has been settled.', 'wpdm-premium-packages'); ?></div>
+                </div>
+            </td>
+        </tr>
+    <?php }
     ?>
     </tbody>
 </table>

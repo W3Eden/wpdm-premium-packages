@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.1.1
+Stable tag: 7.1.2
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,9 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.1.2 - 2026.09.02 =
+* The payout screens now explain an empty table instead of showing nothing. All Payouts and Dues each get a message when there is no payout to list, and All Payouts also says so when a status filter matches none of the existing requests - previously that filter just emptied the table with no explanation
 
 = 7.1.1 - 2026.09.02 =
 * Transaction ids on the admin orders list, order details and renewed orders screens now link to the entry in the payment gateway's own dashboard. PayPal is handled in core, and points at the billing subscription or the payment activity page depending on what the id refers to, using the sandbox dashboard for sandbox orders; the Stripe add-on links its own from version 3.0.4. Gateway add-ons can do the same by hooking wpdmpp_admin_order_details_trans_id and building the link with the new wpdmpp_trans_id_link() helper. On the renewed orders tab such links were previously escaped and shown as raw markup
