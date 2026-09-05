@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.2.0
+Stable tag: 7.3.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,14 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.3.0 - 2026.09.05 =
+* Shoppers can now choose the currency they pay in. Prices are shown and charged in the chosen currency, and a currency is only offered once it is enabled, has a usable exchange rate, and is accepted by a payment gateway that is switched on - offering one no gateway takes would fail at the last step of checkout
+* Added per-currency prices on packages, so a price can be a deliberate round figure in each currency instead of whatever the day's rate converts to. Left blank, a currency falls back to the converted price
+* Prices are rounded to the decimals their currency actually uses. Currencies with no minor unit, such as yen and won, no longer gain decimal places, which previously risked reaching a gateway as an amount a hundred times too large
+* A cart is pinned to the currency it was started in, so adding a second item cannot re-price the first, and the pin is released once the cart is emptied or the order is placed
+* Payment gateways read the currency recorded on the order rather than the current request, so a webhook, a retry or an admin-triggered capture charges what the shopper was actually quoted
+* Added a [wpdmpp_currency_switcher] shortcode. It renders nothing when there is no real choice to make, and switching is disabled while exchange rates are stale so a price is never quoted from an out-of-date rate
 
 = 7.2.0 - 2026.09.05 =
 * Added exchange rates, so sales figures that span currencies are converted rather than added at face value. Rates come from a provider of your choosing or can be typed in by hand, and a manual rate always overrides a fetched one

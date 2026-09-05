@@ -53,6 +53,42 @@ $oid = uniqid();
                             <input type="text" class="form-control input-lg" size="16" id="sales-price-expire-field" name="file[sales_price_expire]"  value="<?php echo get_post_meta($post->ID,'__wpdm_sales_price_expire',true);?>">
 
                         </div>
+                        <?php
+                        // Per-currency prices, shown only once shoppers can actually
+                        // switch currency. Left blank, a currency falls back to the
+                        // converted base price; filled in, the entered figure is used
+                        // exactly, so a price can be a deliberate round number rather
+                        // than whatever the day's rate produces.
+                        $wpdmpp_presentment = class_exists('\WPDMPP\Currency\PresentmentService')
+                            ? \WPDMPP\Currency\PresentmentService::getInstance()
+                            : null;
+                        $wpdmpp_alt_currencies = $wpdmpp_presentment
+                            ? array_diff($wpdmpp_presentment->getAvailable(), [$wpdmpp_presentment->getStoreCurrency()])
+                            : [];
+                        if (!empty($wpdmpp_alt_currencies)) :
+                            $wpdmpp_prices = get_post_meta($post->ID, '__wpdm_currency_prices', true);
+                            $wpdmpp_prices = is_array($wpdmpp_prices) ? $wpdmpp_prices : [];
+                        ?>
+                        <div class="col-md-12" style="margin-top:14px;">
+                            <label><?php _e('Prices in other currencies', 'wpdm-premium-packages'); ?></label>
+                            <div class="row">
+                                <?php foreach ($wpdmpp_alt_currencies as $wpdmpp_cur) : ?>
+                                    <div class="col-md-3" style="margin-bottom:8px;">
+                                        <div class="input-group">
+                                            <span class="input-group-addon"><?php echo esc_html($wpdmpp_cur); ?></span>
+                                            <input type="text" class="form-control"
+                                                   name="file[currency_prices][<?php echo esc_attr($wpdmpp_cur); ?>]"
+                                                   value="<?php echo esc_attr($wpdmpp_prices[$wpdmpp_cur] ?? ''); ?>"
+                                                   placeholder="<?php esc_attr_e('auto', 'wpdm-premium-packages'); ?>">
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <span class="help-block" style="margin-top:4px;">
+                                <?php _e('Leave blank to convert the base price at the current exchange rate. Enter a value to charge exactly that amount in this currency.', 'wpdm-premium-packages'); ?>
+                            </span>
+                        </div>
+                        <?php endif; ?>
                         <div class="col-md-12">
                             <input type="hidden" name="file[pay_as_you_want]" value="0">
                             <label><input type="checkbox" name="file[pay_as_you_want]" <?php checked(1, get_post_meta($post->ID, '__wpdm_pay_as_you_want', true)); ?> value="1"> <?php _e('Pay as you want ( The base price will be treated as the minimum amount )','wpdm-premium-packages'); ?> </label>

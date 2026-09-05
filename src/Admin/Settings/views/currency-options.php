@@ -74,6 +74,56 @@ $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' 
 			</div>
 		</div>
 
+		<hr/>
+
+		<div class="row">
+			<div class="col-md-12 form-group">
+				<label>
+					<input type="hidden" name="_wpdmpp_settings[multicurrency_enabled]" value="0"/>
+					<input type="checkbox" name="_wpdmpp_settings[multicurrency_enabled]" value="1"
+						<?php checked( (int) ( $settings['multicurrency_enabled'] ?? 0 ), 1 ); ?> />
+					<?php esc_html_e( 'Let shoppers choose their currency', 'wpdm-premium-packages' ); ?>
+				</label>
+				<span class="help-block">
+					<?php esc_html_e( 'Prices are shown and charged in the currency the shopper picks. Switching is disabled automatically whenever rates are stale, so a price is never quoted from an out-of-date rate.', 'wpdm-premium-packages' ); ?>
+				</span>
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-md-12 form-group">
+				<label><?php esc_html_e( 'Currencies offered', 'wpdm-premium-packages' ); ?></label>
+				<?php
+				$enabledCurrencies = get_wpdmpp_option( 'enabled_currencies', [] );
+				$enabledCurrencies = is_array( $enabledCurrencies ) ? array_map( 'strtoupper', $enabledCurrencies ) : [];
+				$gatewaySupported  = \WPDMPP\Currency\PresentmentService::getInstance()->getGatewaySupportedCurrencies();
+				?>
+				<select name="_wpdmpp_settings[enabled_currencies][]" class="form-control" multiple size="8">
+					<?php foreach ( $currencies as $code => $c ) : ?>
+						<?php
+						if ( $code === $baseCurrency ) {
+							continue;
+						}
+						$unsupported = ! empty( $gatewaySupported ) && ! in_array( $code, $gatewaySupported, true );
+						?>
+						<option value="<?php echo esc_attr( $code ); ?>"
+							<?php selected( in_array( $code, $enabledCurrencies, true ) ); ?>
+							<?php disabled( $unsupported ); ?>>
+							<?php
+							echo esc_html( $code . ' — ' . ( $c['name'] ?? $code ) );
+							if ( $unsupported ) {
+								echo esc_html__( '  (no enabled gateway accepts this)', 'wpdm-premium-packages' );
+							}
+							?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+				<span class="help-block">
+					<?php esc_html_e( 'The store currency is always offered. A currency only appears to shoppers once it also has a usable exchange rate; currencies no enabled payment gateway accepts cannot be selected, because checkout would fail at the final step.', 'wpdm-premium-packages' ); ?>
+				</span>
+			</div>
+		</div>
+
 	</div>
 </div>
 

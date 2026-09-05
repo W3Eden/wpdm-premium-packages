@@ -541,7 +541,7 @@ class PayPalGateway extends AbstractGateway {
         $apiDomain = $this->getApiDomain();
         $url = "https://{$apiDomain}/v2/checkout/orders";
 
-        $currency = function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD';
+        $currency = $this->getOrderCurrency((string) $orderId);
         $description = $description ?: sprintf(__('Order #%d', 'wpdm-premium-packages'), $orderId);
 
         $payload = [
@@ -1059,7 +1059,7 @@ class PayPalGateway extends AbstractGateway {
     public function getSmartButtonsConfig(int $orderId, float $amount): array {
         return [
             'client_id' => $this->getClientId(),
-            'currency' => function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD',
+            'currency' => $this->getOrderCurrency((string) $orderId),
             'mode' => $this->isSandbox() ? 'sandbox' : 'production',
             'order_id' => $orderId,
             'amount' => number_format($amount, 2, '.', ''),
@@ -1091,7 +1091,7 @@ class PayPalGateway extends AbstractGateway {
             return '';
         }
 
-        $currency = function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD';
+        $currency = $this->getOrderCurrency($orderId);
         $createUrl = rest_url('wpdmpp/v1/checkout/paypal/create');
         $captureUrl = rest_url('wpdmpp/v1/checkout/paypal/capture');
         $nonce = wp_create_nonce('wp_rest');

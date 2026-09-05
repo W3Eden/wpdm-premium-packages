@@ -197,6 +197,16 @@ class CartService {
         $cart->addItem($item);
         $this->saveCart($cart);
 
+        // Pin the cart to the currency it was started in. Without this, switching
+        // currency mid-shop would re-price items already in the cart and the totals
+        // the shopper has been looking at would move under them.
+        if (class_exists('\WPDMPP\Currency\PresentmentService') && function_exists('wpdmpp_currency_code')) {
+            $presentment = \WPDMPP\Currency\PresentmentService::getInstance();
+            if ($presentment->getCartLockedCurrency() === null) {
+                $presentment->lockCart(wpdmpp_currency_code());
+            }
+        }
+
         do_action('wpdmpp_item_added_to_cart', $productId, $item, $cart);
 
         // Try auto-applying a coupon if none is applied
@@ -359,6 +369,11 @@ class CartService {
                 Session::clear('tax');
                 Session::clear('subtotal');
             }
+        }
+
+        // Cart is empty, so the currency pin has nothing left to protect.
+        if (class_exists('\WPDMPP\Currency\PresentmentService')) {
+            \WPDMPP\Currency\PresentmentService::getInstance()->unlockCart();
         }
 
         do_action('wpdmpp_cart_cleared', $cartId);

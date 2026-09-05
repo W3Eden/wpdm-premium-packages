@@ -1371,26 +1371,29 @@ function wpdmpp_effective_price( $pid ) {
     $price       = (double) ( $sales_price ) > 0 ? $sales_price : $base_price;
     $role        = is_user_logged_in() && is_array( $current_user->roles ) && isset( $current_user->roles[0] ) ? $current_user->roles[0] : 'guest';
 
-    // Role discount switched off site wide - the sale/base price stands.
-    if ( wpdmpp_role_discount_disabled() ) {
-        return number_format( (float) $price, 2, ".", "" );
-    }
+    $discount = maybe_unserialize( get_post_meta( $pid, '__wpdm_discount', true ) );
 
-    $discount    = maybe_unserialize( get_post_meta( $pid, '__wpdm_discount', true ) );
-    if ( ! is_array( $discount ) || count( $discount ) == 0 ) {
-        return number_format( (float) $price, 2, ".", "" );
+    // Role discount is applied unless it is switched off site wide or the package
+    // has none configured. Discounts are percentages, so they apply equally in any
+    // currency and are taken before conversion.
+    if ( ! wpdmpp_role_discount_disabled() && is_array( $discount ) && count( $discount ) > 0 ) {
+        $role_pct      = isset( $discount[ $role ] ) ? (double) $discount[ $role ] : 0;
+        $user_discount = ( ( $price * $role_pct ) / 100 );
+        $price         -= $user_discount;
     }
-
-    $discount[ $role ] = isset( $discount[ $role ] ) ? $discount[ $role ] : 0;
-    $discount[ $role ] = (double) $discount[ $role ];
-    $user_discount     = ( ( $price * $discount[ $role ] ) / 100 );
-    $price             -= $user_discount;
 
     if ( ! $price ) {
         $price = 0;
     }
 
-    return number_format( $price, 2, ".", "" );
+    // Present the price in the shopper's currency. With multi-currency off this is
+    // the store currency and the amount is unchanged, so nothing moves for a store
+    // that never enables it.
+    $price = wpdmpp_present_price( $price, (int) $pid );
+
+    $decimals = \WPDMPP\Core\CurrencyService::getInstance()->getDecimals( wpdmpp_currency_code() );
+
+    return number_format( (float) $price, (int) $decimals, ".", "" );
 }
 
 /**
@@ -1481,8 +1484,7 @@ function wpdmpp_order_id() {
 }
 
 function wpdmpp_currency_sign() {
-    $settings = get_option( '_wpdmpp_settings' );
-    $currency = isset( $settings['currency'] ) ? $settings['currency'] : 'USD';
+    $currency = wpdmpp_currency_code();
     $cdata    = \WPDMPP\Core\CurrencyService::getInstance()->getCurrency( $currency );
     $sign     = is_array( $cdata ) ? $cdata['symbol'] : '$';
     $sign     = apply_filters( "wpdmpp_currency_sign", $sign );
@@ -1498,11 +1500,18 @@ function wpdmpp_currency_sign_position() {
 }
 
 function wpdmpp_currency_code() {
-    $settings = get_option( '_wpdmpp_settings' );
-    $currency = isset( $settings['currency'] ) ? $settings['currency'] : 'USD';
-    $currency = apply_filters( "wpdmpp_currency_code", $currency );
+    // The presentment currency: what this shopper is being quoted and charged in.
+    // With multi-currency off this is always the store currency, so behaviour is
+    // unchanged for a store that never turns the feature on. Reporting totals must
+    // use wpdmpp_base_currency_code() instead - see phase 1.
+    if ( class_exists( '\WPDMPP\Currency\PresentmentService' ) ) {
+        $currency = \WPDMPP\Currency\PresentmentService::getInstance()->getCurrent();
+    } else {
+        $settings = get_option( '_wpdmpp_settings' );
+        $currency = isset( $settings['currency'] ) ? $settings['currency'] : 'USD';
+    }
 
-    return $currency;
+    return apply_filters( "wpdmpp_currency_code", $currency );
 }
 
 /**
@@ -1993,4 +2002,87 @@ function wpdmpp_to_base_currency( $amount, $from = '' ) {
         'rate'   => $rate,
         'base'   => $base,
     ];
+}
+
+/**
+ * Round an amount to the number of decimals its currency actually uses.
+ *
+ * Getting this wrong is not cosmetic. JPY and KRW have no minor unit, so a
+ * converted ¥1234.56 is not a real price, and gateways that expect amounts in
+ * minor units would read it as ¥123456 - a hundredfold overcharge.
+ *
+ * @param float  $amount
+ * @param string $currency Defaults to the presentment currency.
+ *
+ * @return float
+ */
+function wpdmpp_round_for_currency( $amount, $currency = '' ) {
+    $currency = $currency !== '' ? $currency : wpdmpp_currency_code();
+    $decimals = \WPDMPP\Core\CurrencyService::getInstance()->getDecimals( $currency );
+
+    return round( (float) $amount, (int) $decimals );
+}
+
+/**
+ * Convert a store-currency price into what this shopper should see.
+ *
+ * Resolution order matters. An explicit per-currency price set by the merchant
+ * always wins, because a deliberate 39.00 is a better price than a converted
+ * 38.74. Only when there is no override is the amount converted, and then
+ * rounded to the target currency's own precision.
+ *
+ * Returns the amount unchanged when no rate is available, rather than hiding the
+ * product or showing nothing - the store currency price is still a true price.
+ *
+ * @param float  $amount   Amount in the store currency.
+ * @param int    $packageId Package the price belongs to, for overrides. 0 to skip.
+ * @param string $target   Target currency. Defaults to the presentment currency.
+ *
+ * @return float
+ */
+function wpdmpp_present_price( $amount, $packageId = 0, $target = '' ) {
+    $presentment = \WPDMPP\Currency\PresentmentService::getInstance();
+    $store       = $presentment->getStoreCurrency();
+    $target      = $target !== '' ? strtoupper( $target ) : wpdmpp_currency_code();
+
+    if ( $target === $store ) {
+        return wpdmpp_round_for_currency( $amount, $store );
+    }
+
+    if ( $packageId > 0 ) {
+        $override = wpdmpp_currency_price_override( (int) $packageId, $target );
+        if ( $override !== null ) {
+            return wpdmpp_round_for_currency( $override, $target );
+        }
+    }
+
+    $rate = \WPDMPP\Currency\ExchangeRateService::getInstance()->getRate( $store, $target );
+
+    if ( $rate === null ) {
+        return wpdmpp_round_for_currency( $amount, $store );
+    }
+
+    return wpdmpp_round_for_currency( (float) $amount * $rate, $target );
+}
+
+/**
+ * A merchant-set price for one package in one currency, or null when none exists.
+ *
+ * @param int    $packageId
+ * @param string $currency
+ *
+ * @return float|null
+ */
+function wpdmpp_currency_price_override( $packageId, $currency ) {
+    $prices = get_post_meta( (int) $packageId, '__wpdm_currency_prices', true );
+
+    if ( ! is_array( $prices ) ) {
+        return null;
+    }
+
+    $currency = strtoupper( $currency );
+
+    return isset( $prices[ $currency ] ) && $prices[ $currency ] !== '' && (float) $prices[ $currency ] > 0
+        ? (float) $prices[ $currency ]
+        : null;
 }

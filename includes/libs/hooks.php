@@ -660,3 +660,13 @@ function wpdmpp_resolve_currency_conversion( $converted, $amount, $from, $to ) {
 
     return \WPDMPP\Currency\ExchangeRateService::getInstance()->convert( (float) $amount, (string) $from, (string) $to );
 }
+
+// Once an order is placed the cart pin has served its purpose; releasing it lets
+// the shopper choose a different currency for their next purchase.
+add_action( 'wpdmpp_order_completed', 'wpdmpp_release_cart_currency_lock' );
+add_action( 'wpdmpp_order_created', 'wpdmpp_release_cart_currency_lock' );
+function wpdmpp_release_cart_currency_lock() {
+    if ( class_exists( '\WPDMPP\Currency\PresentmentService' ) ) {
+        \WPDMPP\Currency\PresentmentService::getInstance()->unlockCart();
+    }
+}

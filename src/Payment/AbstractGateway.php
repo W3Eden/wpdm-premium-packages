@@ -265,6 +265,38 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
     }
 
     /**
+     * Currency to charge a specific order in.
+     *
+     * An order records the currency the shopper was quoted, and charging must use
+     * that rather than whatever the current request resolves to: a webhook, a retry
+     * or an admin-triggered capture runs in a different context where the
+     * presentment currency could be anything, or nothing at all.
+     *
+     * Deliberately a separate method rather than a parameter on getCurrency(),
+     * which gateway add-ons override with the inherited signature - widening that
+     * signature would fatal every one of them on upgrade.
+     *
+     * @param string|null $orderId
+     *
+     * @return string
+     */
+    protected function getOrderCurrency(?string $orderId = null): string {
+        if ($orderId !== null && $orderId !== '' && class_exists('\\WPDMPP\\Order\\OrderService')) {
+            $order = \WPDMPP\Order\OrderService::instance()->getOrder($orderId);
+            if ($order) {
+                $code = $order->getCurrencyCode();
+                if ($code !== '') {
+                    return $code;
+                }
+            }
+        }
+
+        // No order to read from: fall back to the gateway's own resolution, so a
+        // subclass that overrides getCurrency() still has the final say.
+        return $this->getCurrency();
+    }
+
+    /**
      * Create a redirect response
      *
      * @param string $url Redirect URL

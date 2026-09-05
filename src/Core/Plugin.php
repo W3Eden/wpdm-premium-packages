@@ -269,6 +269,10 @@ class Plugin {
         // overview AJAX stay in initAdminServices().
         $this->container->get(MetaboxService::class)->registerPackageFormHooks();
 
+        // Currency switcher: shortcode plus its AJAX endpoint. Registered on both
+        // sides because the endpoint runs through admin-ajax.
+        \WPDMPP\Currency\CurrencySwitcher::getInstance()->register();
+
         // NOTE: BillingInfoService is registered earlier (init priority 1, in the main
         // plugin file) rather than here. Its save hook listens on 'wpdm_update_profile',
         // which the core EditProfile fires on init priority 10 — the same priority this
