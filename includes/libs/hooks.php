@@ -646,6 +646,11 @@ function wpdmpp_paypal_trans_id_link( $trans_id, $payment_method ) {
  */
 add_filter( 'wpdmpp_rate_providers', 'wpdmpp_register_default_rate_providers' );
 function wpdmpp_register_default_rate_providers( $providers ) {
+    // Frankfurter first: it needs no key, so it is the one that works out of the
+    // box on a fresh install.
+    $free = new \WPDMPP\Currency\Providers\FrankfurterProvider();
+    $providers[ $free->getId() ] = $free;
+
     $remote = new \WPDMPP\Currency\Providers\ExchangeRateHostProvider();
     $providers[ $remote->getId() ] = $remote;
 

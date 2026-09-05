@@ -98,7 +98,12 @@ class ExchangeRateService
      */
     public function getActiveProvider(): ?RateProviderInterface
     {
-        $id        = (string) get_wpdmpp_option('rate_provider', ManualRateProvider::ID);
+        // Frankfurter is the default because it works with no configuration at all;
+        // manual entry only becomes the fallback if no provider is registered.
+        $default   = class_exists('\\WPDMPP\\Currency\\Providers\\FrankfurterProvider')
+            ? \WPDMPP\Currency\Providers\FrankfurterProvider::ID
+            : ManualRateProvider::ID;
+        $id        = (string) get_wpdmpp_option('rate_provider', $default);
         $providers = $this->getProviders();
 
         return $providers[$id] ?? null;
@@ -523,6 +528,179 @@ class ExchangeRateService
                 $provider->getTitle()
             ),
         ];
+    }
+
+    /**
+     * Restate legacy orders using the rate that applied on the day each was placed.
+     *
+     * Materially better than one blanket rate: an order from two years ago is
+     * valued as it actually was, not as it would be today. Requires a provider that
+     * can answer for a past date; callers fall back to restateLegacyOrders() when
+     * none is available.
+     *
+     * Rates are fetched once per distinct order date rather than once per order,
+     * since many orders share a day, and are stored as dated snapshots so the work
+     * is not repeated on a second run.
+     *
+     * @param string|null $currency Limit to one currency, or null for all.
+     * @param int         $maxDates Safety cap on how many days to fetch in one pass.
+     *
+     * @return array{updated: int, dates: int, skipped: int, error: string}
+     */
+    public function restateLegacyOrdersHistorically(?string $currency = null, int $maxDates = 60): array
+    {
+        global $wpdb;
+
+        $provider = $this->getActiveProvider();
+
+        if (!$provider instanceof HistoricalRateProviderInterface) {
+            return [
+                'updated' => 0,
+                'dates'   => 0,
+                'skipped' => 0,
+                'error'   => __('The selected rate provider cannot supply rates for past dates.', 'wpdm-premium-packages'),
+            ];
+        }
+
+        $base   = function_exists('wpdmpp_base_currency_code') ? wpdmpp_base_currency_code() : 'USD';
+        $orders = $wpdb->prefix . 'ahm_orders';
+        $items  = $wpdb->prefix . 'ahm_order_items';
+
+        $sql  = "SELECT order_id, currency_code, total, `date`
+                   FROM {$orders}
+                  WHERE currency_code <> '' AND currency_code <> %s AND exchange_rate = 1";
+        $args = [$base];
+
+        if ($currency !== null) {
+            $sql   .= ' AND currency_code = %s';
+            $args[] = strtoupper($currency);
+        }
+
+        $rows = (array) $wpdb->get_results($wpdb->prepare($sql . ' ORDER BY `date` ASC', $args));
+
+        if (empty($rows)) {
+            return ['updated' => 0, 'dates' => 0, 'skipped' => 0, 'error' => ''];
+        }
+
+        // Group by the day an order was placed, so one fetch serves every order
+        // that shares it.
+        $byDate = [];
+        foreach ($rows as $row) {
+            $day = gmdate('Y-m-d', (int) $row->date);
+            $byDate[$day][] = $row;
+        }
+
+        $updated = 0;
+        $skipped = 0;
+        $seen    = 0;
+
+        foreach ($byDate as $day => $dayRows) {
+            if ($seen >= $maxDates) {
+                $skipped += count($dayRows);
+                continue;
+            }
+            $seen++;
+
+            $quotes = array_values(array_unique(array_map(
+                static fn($r) => strtoupper($r->currency_code),
+                $dayRows
+            )));
+
+            // Reuse an already-stored snapshot for that day before going out again.
+            $needed = [];
+            foreach ($quotes as $q) {
+                if ($this->getStoredRateOn($base, $q, $day) === null) {
+                    $needed[] = $q;
+                }
+            }
+
+            if (!empty($needed)) {
+                $result = $provider->fetchHistoricalRates($base, $needed, $day);
+
+                if (!empty($result['success']) && !empty($result['rates'])) {
+                    $stamp = strtotime(($result['date'] ?: $day) . ' 12:00:00') ?: strtotime($day . ' 12:00:00');
+                    foreach ($result['rates'] as $q => $r) {
+                        $this->storeRate($base, (string) $q, (float) $r, $provider->getId(), (int) $stamp);
+                    }
+                }
+            }
+
+            foreach ($dayRows as $row) {
+                $quote = strtoupper($row->currency_code);
+                $rate  = $this->getStoredRateOn($base, $quote, $day);
+
+                // base->quote is what the provider publishes; converting an order
+                // priced in the quote currency needs the other direction.
+                if ($rate === null || $rate <= 0) {
+                    $skipped++;
+                    continue;
+                }
+
+                $toBase = 1 / $rate;
+
+                $wpdb->query($wpdb->prepare(
+                    "UPDATE {$orders}
+                        SET exchange_rate = %f, base_currency = %s, base_total = ROUND(total * %f, 4)
+                      WHERE order_id = %s",
+                    $toBase, $base, $toBase, $row->order_id
+                ));
+
+                $wpdb->query($wpdb->prepare(
+                    "UPDATE {$items}
+                        SET base_price = ROUND(price * %f, 4),
+                            base_site_commission = ROUND(site_commission * %f, 4)
+                      WHERE oid = %s",
+                    $toBase, $toBase, $row->order_id
+                ));
+
+                $updated++;
+            }
+        }
+
+        if ($updated > 0) {
+            do_action('wpdmpp_legacy_orders_restated_historically', $updated, $seen);
+        }
+
+        return ['updated' => $updated, 'dates' => $seen, 'skipped' => $skipped, 'error' => ''];
+    }
+
+    /**
+     * The rate published closest before a given day, within a short window.
+     *
+     * The window stops a lookup silently reaching back months when a day has no
+     * snapshot; better to report nothing than to value an order from a rate taken
+     * at a completely different time.
+     *
+     * @param string $base
+     * @param string $quote
+     * @param string $day   Y-m-d.
+     *
+     * @return float|null
+     */
+    public function getStoredRateOn(string $base, string $quote, string $day): ?float
+    {
+        $end   = strtotime($day . ' 23:59:59');
+        if ($end === false) {
+            return null;
+        }
+
+        $rate = $this->getStoredRate($base, $quote, $end);
+        if ($rate === null) {
+            return null;
+        }
+
+        global $wpdb;
+        $table   = $wpdb->prefix . 'wpdmpp_rates';
+        $fetched = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT fetched_at FROM {$table}
+              WHERE base_currency = %s AND quote_currency = %s AND fetched_at <= %d
+           ORDER BY fetched_at DESC, id DESC LIMIT 1",
+            strtoupper($base), strtoupper($quote), $end
+        ));
+
+        // Markets close for weekends and holidays, so a few days' tolerance is
+        // normal; a month's gap is not.
+        return ($end - $fetched) <= (10 * DAY_IN_SECONDS) ? $rate : null;
     }
 
     /**

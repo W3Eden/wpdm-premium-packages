@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.4.1
+Stable tag: 7.5.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,11 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.5.0 - 2026.09.05 =
+* Exchange rates now work out of the box. Frankfurter is the default source: it needs no account and no API key, imposes no quota, and publishes 165 currencies from central bank data, so a store can switch currencies on without registering for a feed first
+* Added support for rates on a past date, and a restatement that values each legacy order at the rate that applied on the day it was placed rather than one blanket rate for all of them. Rates are fetched once per distinct order date and kept, so a second run costs nothing
+* Amounts a provider does not publish a rate for are reported by name instead of coming back as an empty result that looks like a successful refresh
 
 = 7.4.1 - 2026.09.05 =
 * Fixed PayPal subscription plans being created in the store currency rather than the currency the subscriber was quoted. A plan is a billing template PayPal charges against for the life of the subscription, so its currency is fixed when it is created and every future renewal inherited the wrong one
