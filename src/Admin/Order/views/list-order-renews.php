@@ -84,21 +84,21 @@ $orders = $orderObj->getAllRenews( $qry, $s, $l );
 
 $osi = array('Pending'=>'ellipsis','Processing'=>'clock','Completed'=>'check','Cancelled'=>'close','Refunded'=>'redo','Expired' => 'times-circle','Gifted' => 'gift','Disputed'=>'info-circle');
 if(!wpdm_query_var('customer') && !wpdm_query_var('oid')) {
-	$completed  = $wpdb->get_row( "select sum(total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Completed' or payment_status='Expired'" );
-	$expired    = $wpdb->get_row( "select sum(total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Expired'" );
-	$refunded   = $wpdb->get_row( "select sum(total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Refunded'" );
-	$abandoned  = $wpdb->get_row( "select sum(total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Processing'" );
-	$allrenews  = $wpdb->get_row( "select sum(total) as sales, count(total) as orders, order_id from {$wpdb->prefix}ahm_order_renews" );
+	$completed  = $wpdb->get_row( "select SUM(base_total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Completed' or payment_status='Expired'" );
+	$expired    = $wpdb->get_row( "select SUM(base_total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Expired'" );
+	$refunded   = $wpdb->get_row( "select SUM(base_total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Refunded'" );
+	$abandoned  = $wpdb->get_row( "select SUM(base_total) as sales, count(total) as orders from {$wpdb->prefix}ahm_orders where payment_status='Processing'" );
+	$allrenews  = $wpdb->get_row( "select SUM(base_total) as sales, count(total) as orders, order_id from {$wpdb->prefix}ahm_order_renews" );
 
 	$sdatet     = strtotime( date( "Y-m-d" ) . " 00:00:00" );
 	$edatet     = strtotime( date( "Y-m-d" ) . " 23:59:59" );
 	$newtoday   = $wpdb->get_row( $wpdb->prepare(
-		"SELECT SUM(total) AS sales, COUNT(total) AS orders FROM {$wpdb->prefix}ahm_orders
+		"SELECT SUM(base_total) AS sales, COUNT(total) AS orders FROM {$wpdb->prefix}ahm_orders
 		 WHERE payment_status = 'Completed' AND `date` >= %d AND `date` <= %d",
 		$sdatet, $edatet
 	) );
 	$renewtoday = $wpdb->get_row( $wpdb->prepare(
-		"SELECT SUM(total) AS sales, COUNT(total) AS orders FROM {$wpdb->prefix}ahm_order_renews
+		"SELECT SUM(base_total) AS sales, COUNT(total) AS orders FROM {$wpdb->prefix}ahm_order_renews
 		 WHERE `date` >= %d AND `date` <= %d",
 		$sdatet, $edatet
 	) );

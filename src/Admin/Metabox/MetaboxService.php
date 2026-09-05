@@ -343,7 +343,7 @@ class MetaboxService
                 SUM(CASE WHEN o.date >= %d AND o.date < %d THEN oi.price * oi.quantity ELSE 0 END) as this_month_sales,
                 SUM(CASE WHEN o.date >= %d AND o.date <= %d THEN oi.price * oi.quantity ELSE 0 END) as last_month_sales,
                 SUM(CASE WHEN o.date >= %d THEN oi.price * oi.quantity ELSE 0 END) as this_year_sales,
-                SUM(oi.price * oi.quantity) as total_sales,
+                SUM(oi.base_price * oi.quantity) as total_sales,
                 COUNT(DISTINCT o.order_id) as total_orders,
                 SUM(oi.quantity) as total_quantity
             FROM {$wpdb->prefix}ahm_orders o

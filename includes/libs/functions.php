@@ -94,11 +94,11 @@ function wpdmpp_total_sales( $uid = '', $pid = '', $sdate = '', $edate = '' ) {
         $params[]     = $edate_ts;
 
         $where = implode( ' AND ', $conditions );
-        $sql   = "SELECT SUM(oi.price * oi.quantity) FROM {$wpdb->prefix}ahm_orders o, {$wpdb->prefix}ahm_order_items oi WHERE {$where}";
+        $sql   = "SELECT SUM(oi.base_price * oi.quantity) FROM {$wpdb->prefix}ahm_orders o, {$wpdb->prefix}ahm_order_items oi WHERE {$where}";
         $sales = $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
     } else {
         $sales = $wpdb->get_var( $wpdb->prepare(
-                "SELECT SUM(o.total) FROM {$wpdb->prefix}ahm_orders o
+                "SELECT SUM(o.base_total) FROM {$wpdb->prefix}ahm_orders o
              WHERE o.payment_status IN ('Completed', 'Expired')
              AND o.date >= %d AND o.date <= %d",
                 $sdate_ts, $edate_ts
@@ -137,7 +137,7 @@ function wpdmpp_daily_sales( $uid = '', $pid = '', $sdate = '', $edate = '' ) {
     $params[]     = $edate_ts;
 
     $where = implode( ' AND ', $conditions );
-    $sql   = "SELECT SUM(oi.price * oi.quantity) AS daily_sale, SUM(oi.quantity) AS quantities,
+    $sql   = "SELECT SUM(oi.base_price * oi.quantity) AS daily_sale, SUM(oi.quantity) AS quantities,
             oi.date, oi.year, oi.month, oi.day
             FROM {$wpdb->prefix}ahm_orders o, {$wpdb->prefix}ahm_order_items oi
             WHERE {$where}
@@ -194,7 +194,7 @@ function wpdmpp_top_sellings_products( $uid = '', $sdate = '', $edate = '', $s =
     $where_clause = implode( ' AND ', $conditions );
 
     $sql = "
-        SELECT oi.pid, SUM(oi.price) AS sales, SUM(oi.quantity) AS quantities
+        SELECT oi.pid, SUM(oi.base_price) AS sales, SUM(oi.quantity) AS quantities
         FROM {$wpdb->prefix}ahm_order_items oi
         INNER JOIN {$wpdb->prefix}ahm_orders o ON o.order_id = oi.oid
         WHERE {$where_clause}
@@ -1902,4 +1902,95 @@ function wpdmpp_admin_trans_id_html( $trans_id, $payment_method = '' ) {
 
     // Untouched by every gateway: still a plain id, so escape it.
     return $filtered === $trans_id ? esc_html( $trans_id ) : $filtered;
+}
+
+/**
+ * The currency every report is expressed in.
+ *
+ * Orders are charged in whatever currency the customer picked, so a total that
+ * spans them is only meaningful once each amount has been converted to a single
+ * currency. That currency is the store's own, and it is deliberately separate
+ * from wpdmpp_currency_code() - which will become the *presentment* currency for
+ * the current request once a currency switcher exists.
+ *
+ * @return string ISO 4217 code.
+ */
+function wpdmpp_base_currency_code() {
+    $settings = get_option( '_wpdmpp_settings' );
+    $base     = isset( $settings['base_currency'] ) && $settings['base_currency'] !== ''
+        ? $settings['base_currency']
+        : ( isset( $settings['currency'] ) ? $settings['currency'] : 'USD' );
+
+    return apply_filters( 'wpdmpp_base_currency_code', $base );
+}
+
+/**
+ * Symbol for the base currency, for labelling report figures.
+ *
+ * @return string
+ */
+function wpdmpp_base_currency_sign() {
+    $code  = wpdmpp_base_currency_code();
+    $cdata = \WPDMPP\Core\CurrencyService::getInstance()->getCurrency( $code );
+    $sign  = is_array( $cdata ) && isset( $cdata['symbol'] ) ? $cdata['symbol'] : $code;
+
+    return apply_filters( 'wpdmpp_base_currency_sign', $sign, $code );
+}
+
+/**
+ * Format an amount that came out of a base-currency aggregate.
+ *
+ * Report totals must not be printed with wpdmpp_price_format(), which uses the
+ * presentment currency and would label a converted total with the wrong symbol.
+ *
+ * @param float $amount
+ * @param bool  $with_sign
+ *
+ * @return string
+ */
+function wpdmpp_base_price_format( $amount, $with_sign = true ) {
+    $code     = wpdmpp_base_currency_code();
+    $decimals = \WPDMPP\Core\CurrencyService::getInstance()->getDecimals( $code );
+    $number   = number_format( (float) $amount, $decimals, '.', ',' );
+
+    if ( ! $with_sign ) {
+        return $number;
+    }
+
+    return wpdmpp_currency_sign_position() === 'after'
+        ? $number . wpdmpp_base_currency_sign()
+        : wpdmpp_base_currency_sign() . $number;
+}
+
+/**
+ * Convert an amount into the base currency, returning the amount and the rate
+ * actually used so both can be recorded on the order.
+ *
+ * Until the rate engine lands in phase 2 there is no rate source, so anything
+ * other than a same-currency conversion resolves to a rate of 1.0 unless a
+ * filter supplies one. That is intentional: a made-up rate silently corrupts
+ * the reported figures, whereas 1.0 on a single-currency store is exact.
+ *
+ * @param float  $amount
+ * @param string $from Presentment currency code.
+ *
+ * @return array{amount: float, rate: float, base: string}
+ */
+function wpdmpp_to_base_currency( $amount, $from = '' ) {
+    $base = wpdmpp_base_currency_code();
+    $from = $from !== '' ? $from : wpdmpp_currency_code();
+    $rate = 1.0;
+
+    if ( $from !== $base ) {
+        $converted = \WPDMPP\Core\CurrencyService::getInstance()->convertCurrency( 1.0, $from, $base );
+        if ( is_numeric( $converted ) && (float) $converted > 0 ) {
+            $rate = (float) $converted;
+        }
+    }
+
+    return [
+        'amount' => (float) $amount * $rate,
+        'rate'   => $rate,
+        'base'   => $base,
+    ];
 }

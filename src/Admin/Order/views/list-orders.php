@@ -104,7 +104,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 		// Separate query for renews (different table)
 		$renew_stats = $wpdb->get_row( $wpdb->prepare( "
 			SELECT
-				SUM(total) AS allrenews_sales,
+				SUM(base_total) AS allrenews_sales,
 				COUNT(total) AS allrenews_orders,
 				SUM(CASE WHEN `date` >= %d AND `date` <= %d THEN total ELSE 0 END) AS renewtoday_sales,
 				SUM(CASE WHEN `date` >= %d AND `date` <= %d THEN 1 ELSE 0 END) AS renewtoday_orders

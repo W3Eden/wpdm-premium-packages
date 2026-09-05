@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
         /**
          * @var float
          */
-        private $dbVersion = 586.0;
+        private $dbVersion = 587.0;
 
 
         function __construct()
@@ -470,6 +470,29 @@ if (!defined('ABSPATH')) {
 			$installer->addColumn('ahm_withdraws', 'execution_date', "INT NOT NULL DEFAULT '0'");
 			$installer->addColumn('ahm_withdraws', 'payment_account', "VARCHAR( 255 ) NOT NULL");
 
+			// --- Multi-currency reporting (db 587) -------------------------------
+			// Money is stored twice: the presentment amount the customer was charged,
+			// in the order's own currency, and a base-currency equivalent converted at
+			// the rate that applied when the order was placed. Reports sum the base
+			// columns, which is the only way a total spanning currencies can be
+			// meaningful. The rate is captured per order and never recalculated, so a
+			// historical figure does not move when today's rates do.
+			$installer->addColumn('ahm_orders', 'currency_code', "VARCHAR(8) NOT NULL DEFAULT ''");
+			$installer->addColumn('ahm_orders', 'base_currency', "VARCHAR(8) NOT NULL DEFAULT ''");
+			$installer->addColumn('ahm_orders', 'exchange_rate', "DOUBLE NOT NULL DEFAULT '1'");
+			$installer->addColumn('ahm_orders', 'base_total', "DOUBLE NOT NULL DEFAULT '0'");
+
+			$installer->addColumn('ahm_order_items', 'base_price', "DOUBLE NOT NULL DEFAULT '0'");
+			$installer->addColumn('ahm_order_items', 'base_site_commission', "DOUBLE NOT NULL DEFAULT '0'");
+
+			$installer->addColumn('ahm_order_renews', 'currency_code', "VARCHAR(8) NOT NULL DEFAULT ''");
+			$installer->addColumn('ahm_order_renews', 'exchange_rate', "DOUBLE NOT NULL DEFAULT '1'");
+			$installer->addColumn('ahm_order_renews', 'base_total', "DOUBLE NOT NULL DEFAULT '0'");
+
+			$installer->addColumn('ahm_withdraws', 'currency_code', "VARCHAR(8) NOT NULL DEFAULT ''");
+
+			$installer->backfillBaseAmounts();
+
 			// Add database indexes for frequently queried columns (performance optimization)
 			// ahm_orders indexes
 			$installer->addIndex( 'ahm_orders', 'uid' );
@@ -546,6 +569,85 @@ if (!defined('ABSPATH')) {
 			//\WPDM\__\CronJob::create("\WPDM\__\EmailCron", $data, $execute_at);
         }
 
+
+        /**
+         * Seed the base-currency columns for rows written before db 587.
+         *
+         * Every existing row predates multi-currency, so its amount is already in
+         * whatever single currency the store was running - that is exactly what the
+         * base amount means, and rate 1.0 is the truthful record of it. Rows are only
+         * touched while their base amount is still zero, so this is safe to re-run and
+         * never overwrites a rate captured at checkout.
+         *
+         * Orders whose stored currency differs from the current store currency are
+         * deliberately left with a rate of 1.0 rather than being converted at today's
+         * rate, which would invent a number nobody was ever charged. They are reported
+         * by countLegacyForeignOrders() so an admin can correct them knowingly.
+         *
+         * @return void
+         */
+        function backfillBaseAmounts()
+        {
+            global $wpdb;
+
+            $base = function_exists('wpdmpp_base_currency_code')
+                ? wpdmpp_base_currency_code()
+                : (function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD');
+
+            $orders = "{$wpdb->prefix}ahm_orders";
+            $items  = "{$wpdb->prefix}ahm_order_items";
+            $renews = "{$wpdb->prefix}ahm_order_renews";
+
+            // ahm_orders.currency holds a serialised ['sign','code'] pair, so the code
+            // is pulled out in PHP rather than with string surgery in SQL.
+            $rows = $wpdb->get_results("SELECT order_id, currency FROM {$orders} WHERE currency_code = ''");
+            foreach ($rows as $row) {
+                $data = maybe_unserialize($row->currency);
+                $code = is_array($data) && !empty($data['code']) ? substr((string) $data['code'], 0, 8) : $base;
+                $wpdb->update($orders, ['currency_code' => $code], ['order_id' => $row->order_id]);
+            }
+
+            $wpdb->query($wpdb->prepare(
+                "UPDATE {$orders} SET base_currency = %s WHERE base_currency = ''",
+                $base
+            ));
+            $wpdb->query("UPDATE {$orders} SET base_total = total WHERE base_total = 0 AND total <> 0");
+
+            $wpdb->query("UPDATE {$items} SET base_price = price WHERE base_price = 0 AND price <> 0");
+            $wpdb->query("UPDATE {$items} SET base_site_commission = site_commission WHERE base_site_commission = 0 AND site_commission <> 0");
+
+            $wpdb->query("UPDATE {$renews} SET base_total = total WHERE base_total = 0 AND total <> 0");
+            $wpdb->query($wpdb->prepare(
+                "UPDATE {$renews} r
+                    INNER JOIN {$orders} o ON o.order_id = r.order_id
+                    SET r.currency_code = COALESCE(NULLIF(o.currency_code, ''), %s)
+                  WHERE r.currency_code = ''",
+                $base
+            ));
+
+            $wpdb->query($wpdb->prepare(
+                "UPDATE {$wpdb->prefix}ahm_withdraws SET currency_code = %s WHERE currency_code = ''",
+                $base
+            ));
+        }
+
+        /**
+         * Count orders whose recorded currency is not the base currency but which were
+         * backfilled at a rate of 1.0, so their base totals are not trustworthy.
+         *
+         * @return int
+         */
+        public static function countLegacyForeignOrders()
+        {
+            global $wpdb;
+
+            return (int) $wpdb->get_var(
+                "SELECT COUNT(*) FROM {$wpdb->prefix}ahm_orders
+                  WHERE currency_code <> '' AND base_currency <> ''
+                    AND currency_code <> base_currency
+                    AND exchange_rate = 1"
+            );
+        }
 
         function addColumn($table, $column, $type_n_default = 'TEXT NOT NULL')
         {

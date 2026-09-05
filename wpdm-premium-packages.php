@@ -127,6 +127,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			add_action( 'wpdm_template_editor_menu', [ $this, 'template_editor_menu' ] );
 
 			add_action( 'admin_notices', array( $this, 'notice' ) );
+			add_action( 'admin_notices', array( $this, 'currencyMismatchNotice' ) );
 			add_action( 'admin_notices', array( $this, 'wpdmpp_run_setup_wizard_notice' ) );
 
 			// Register billing-info profile hooks early (priority 1). Its save handler
@@ -1653,6 +1654,55 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 
 			return $payment_methods;
+		}
+
+		/**
+		 * Warn when historical orders were recorded in a currency other than the one
+		 * reports are expressed in.
+		 *
+		 * Those orders were backfilled at a rate of 1.0, because converting them at
+		 * today's rate would invent a figure nobody was ever charged. Their amounts are
+		 * therefore counted at face value in a total labelled with the base currency,
+		 * which overstates or understates it. Only the admin knows the right rate, so
+		 * the discrepancy is surfaced rather than silently resolved.
+		 *
+		 * @return void
+		 */
+		function currencyMismatchNotice() {
+			if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+			if ( \WPDMPP_INSTALLER::dbUpdateRequired() || ! method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' ) ) {
+				return;
+			}
+			if ( get_option( '__wpdmpp_currency_mismatch_dismissed' ) ) {
+				return;
+			}
+
+			$count = \WPDMPP_INSTALLER::countLegacyForeignOrders();
+			if ( $count < 1 ) {
+				return;
+			}
+
+			$base = function_exists( 'wpdmpp_base_currency_code' ) ? wpdmpp_base_currency_code() : '';
+
+			$message = sprintf(
+				/* translators: 1: number of orders, 2: base currency code */
+				_n(
+					'%1$d order was placed in a currency other than %2$s. Sales reports add it at face value, so totals are not accurate until an exchange rate is recorded for it.',
+					'%1$d orders were placed in a currency other than %2$s. Sales reports add them at face value, so totals are not accurate until exchange rates are recorded for them.',
+					$count,
+					WPDMPP_TEXT_DOMAIN
+				),
+				$count,
+				esc_html( $base )
+			);
+
+			printf(
+				'<div class="notice notice-warning is-dismissible w3eden"><div class="media" style="padding:20px;line-height:22px"><div class="media-body"><strong>%1$s</strong><br/>%2$s</div></div></div>',
+				esc_html__( 'Premium Packages: mixed-currency sales history', WPDMPP_TEXT_DOMAIN ),
+				esc_html( $message )
+			);
 		}
 
 		function notice() {

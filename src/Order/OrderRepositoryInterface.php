@@ -103,7 +103,7 @@ interface OrderRepositoryInterface {
      * @param OrderItem[] $items   Order items
      * @return bool
      */
-    public function saveItems(string $orderId, array $items): bool;
+    public function saveItems(string $orderId, array $items, float $exchangeRate = 0.0): bool;
 
     /**
      * Delete order items

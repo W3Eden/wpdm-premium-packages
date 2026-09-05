@@ -66,7 +66,7 @@ if (!$sales_data) {
             SUM(CASE WHEN date >= %d AND date < %d THEN total ELSE 0 END) as last_month,
             SUM(CASE WHEN date >= %d AND date < %d THEN total ELSE 0 END) as this_year,
             SUM(CASE WHEN date >= %d AND date < %d THEN total ELSE 0 END) as last_year,
-            SUM(total) as total_all_time
+            SUM(base_total) as total_all_time
         FROM {$wpdb->prefix}ahm_orders
         WHERE payment_status IN ('Completed', 'Expired')
         AND date >= %d
