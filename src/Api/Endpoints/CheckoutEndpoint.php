@@ -915,7 +915,7 @@ class CheckoutEndpoint {
 
             // For trial subscriptions, use full price as recurring amount (not $0 order total)
             $recurringPrice = $trialDays > 0 && $fullPrice > 0 ? $fullPrice : (float) $order_total;
-            $planId = $paypal->createSubscriptionPlan($productId, $recurringPrice, $interval['count'], $interval['unit'], $trialDays);
+            $planId = $paypal->createSubscriptionPlan($productId, $recurringPrice, $interval['count'], $interval['unit'], $trialDays, (string) $order_id);
             if (!$planId) {
                 $reason = $paypal->getLastApiError();
                 $message = __('Failed to create PayPal subscription plan.', 'wpdm-premium-packages');

@@ -265,6 +265,30 @@ abstract class AbstractGateway implements PaymentGatewayInterface {
     }
 
     /**
+     * Render an amount as the string a payment API expects.
+     *
+     * Uses the currency's own precision rather than a fixed two decimals. Sending
+     * "1650.00" for a currency with no minor unit is rejected by some processors
+     * and silently read as a hundredfold larger amount by others, so this is a
+     * correctness issue rather than a formatting preference.
+     *
+     * @param float  $amount
+     * @param string $currency ISO code; defaults to the gateway's currency.
+     *
+     * @return string
+     */
+    protected function formatAmount(float $amount, string $currency = ''): string {
+        $currency = $currency !== '' ? $currency : $this->getCurrency();
+        $decimals = 2;
+
+        if (class_exists('\\WPDMPP\\Core\\CurrencyService')) {
+            $decimals = (int) \WPDMPP\Core\CurrencyService::getInstance()->getDecimals($currency);
+        }
+
+        return number_format($amount, $decimals, '.', '');
+    }
+
+    /**
      * Currency to charge a specific order in.
      *
      * An order records the currency the shopper was quoted, and charging must use

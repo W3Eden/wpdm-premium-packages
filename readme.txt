@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.4.0
+Stable tag: 7.4.1
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,10 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.4.1 - 2026.09.05 =
+* Fixed PayPal subscription plans being created in the store currency rather than the currency the subscriber was quoted. A plan is a billing template PayPal charges against for the life of the subscription, so its currency is fixed when it is created and every future renewal inherited the wrong one
+* Amounts sent to PayPal now use the number of decimals their currency actually has. A currency with no minor unit was being sent with two decimal places, which processors either reject or read as an amount a hundred times larger
 
 = 7.4.0 - 2026.09.05 =
 * Subscription renewals now stay in the currency the subscription started in, and are converted for reporting at the rate captured on the original order. Using the current rate would make the same recurring charge report a different figure every cycle purely from currency drift
