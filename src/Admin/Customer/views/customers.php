@@ -610,7 +610,7 @@ $recalc_nonce = wp_create_nonce( WPDM_PRI_NONCE );
 									'avatar'      => $exists ? get_avatar_url( $email, array( 'size' => 84 ) ) : '',
 									'profile_url' => $profile_url,
 									'orders'      => number_format_i18n( $order_count ),
-									'spent'       => wpdmpp_price_format( $total_spent, true, true ),
+									'spent'       => wpdmpp_base_price_format( $total_spent ),
 									'member'      => $exists ? wp_date( $date_fmt, strtotime( $customer->user_registered ) ) : '—',
 									'last'        => $last_order ? wp_date( $date_fmt, $last_order ) : '—',
 									'exists'      => $exists,
@@ -654,7 +654,7 @@ $recalc_nonce = wp_create_nonce( WPDM_PRI_NONCE );
 										<a class="cl-orders-pill" href="edit.php?post_type=wpdmpro&page=orders&customer=<?php echo esc_attr( $uid ); ?>" title="<?php esc_attr_e( 'View this customer\'s orders', 'wpdm-premium-packages' ); ?>"><?php echo Icons::get( 'shopping-bag', 13 ); ?> <?php echo esc_html( number_format_i18n( $order_count ) ); ?></a>
 									</td>
 									<td class="cl-num" data-label="<?php esc_attr_e( 'Total Spent', 'wpdm-premium-packages' ); ?>">
-										<span class="cl-spent<?php echo $total_spent > 0 ? '' : ' cl-spent--zero'; ?>"><?php echo wp_kses_post( wpdmpp_price_format( $total_spent, true, true ) ); ?></span>
+										<span class="cl-spent<?php echo $total_spent > 0 ? '' : ' cl-spent--zero'; ?>"><?php echo wp_kses_post( wpdmpp_base_price_format( $total_spent ) ); ?></span>
 									</td>
 									<td data-label="<?php esc_attr_e( 'Last Order', 'wpdm-premium-packages' ); ?>">
 										<?php if ( $last_order ) { ?>

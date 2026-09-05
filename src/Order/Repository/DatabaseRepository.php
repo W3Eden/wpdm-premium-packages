@@ -520,12 +520,27 @@ class DatabaseRepository implements OrderRepositoryInterface {
     /**
      * @inheritDoc
      */
-    public function addRenewal(string $orderId, float $total, string $subscriptionId = '', string $invoice = '', int $date = 0): bool {
+    public function addRenewal(
+        string $orderId,
+        float $total,
+        string $subscriptionId = '',
+        string $invoice = '',
+        int $date = 0,
+        string $currency = '',
+        float $exchangeRate = 0.0
+    ): bool {
+        // A renewal is charged in the currency the subscription started in, and is
+        // converted for reporting at the rate captured on the original order. Using
+        // today's rate would make the same recurring charge report a different
+        // figure every cycle, purely from currency drift.
         $data = [
             'order_id' => $orderId,
             'total' => $total,
             'subscription_id' => $subscriptionId,
             'date' => $date ?: time(),
+            'currency_code' => $currency,
+            'exchange_rate' => $exchangeRate > 0 ? $exchangeRate : 1.0,
+            'base_total' => round($total * ($exchangeRate > 0 ? $exchangeRate : 1.0), 4),
         ];
 
         if (!empty($invoice)) {

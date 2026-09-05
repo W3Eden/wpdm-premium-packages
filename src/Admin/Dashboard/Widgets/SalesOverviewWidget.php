@@ -125,7 +125,7 @@ class SalesOverviewWidget extends AbstractWidget
             'this_year' => (float) ($sales->this_year ?? 0),
             'total' => (float) ($sales->total ?? 0),
             'daily_sales' => $dailySales,
-            'currency' => wpdmpp_currency_sign(),
+            'currency' => wpdmpp_base_currency_sign(),
         ];
 
         // Cache the data

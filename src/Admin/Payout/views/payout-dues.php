@@ -32,7 +32,9 @@ $payouts = $wpdb->get_results($sql);
 
 	    $payment_account = WPDMPP()->withdraws->getPaymentAccount($payout);
 	    $payout_method = $payment_account['method'];
-	    $currency_sign = wpdmpp_currency_sign();
+	    // Balances are aggregated in the reporting currency, so they are labelled
+	    // with its symbol rather than whatever the current request is priced in.
+	    $currency_sign = wpdmpp_base_currency_sign();
 
 	    // Show what this seller has actually earned, so a request that exceeds
 	    // real earnings is visible before it is paid.

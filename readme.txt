@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.3.0
+Stable tag: 7.4.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,13 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.4.0 - 2026.09.05 =
+* Subscription renewals now stay in the currency the subscription started in, and are converted for reporting at the rate captured on the original order. Using the current rate would make the same recurring charge report a different figure every cycle purely from currency drift
+* Fixed-amount coupons are converted into the currency the cart is priced in, as are their minimum and maximum order thresholds and the messages that quote them. A flat "10 off" was previously worth a hundred times more against a weak currency than a strong one. Percentage coupons are unchanged, being currency-neutral
+* Discounts and thresholds round to the decimals their currency uses, so a discount in a currency with no minor unit no longer gains decimal places
+* Sales figures on the dashboard widgets, the orders and renewals lists, the customer list and the seller earnings page are now labelled with the reporting currency they are actually expressed in. They were converted correctly but still carried the symbol of whatever currency the current page was priced in
+* Payout balances are labelled with the reporting currency, matching the amounts they are calculated from
 
 = 7.3.0 - 2026.09.05 =
 * Shoppers can now choose the currency they pay in. Prices are shown and charged in the chosen currency, and a currency is only offered once it is enabled, has a usable exchange rate, and is accepted by a payment gateway that is switched on - offering one no gateway takes would fail at the last step of checkout

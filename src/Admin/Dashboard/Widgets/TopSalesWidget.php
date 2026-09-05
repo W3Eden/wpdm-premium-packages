@@ -148,7 +148,7 @@ class TopSalesWidget extends AbstractWidget
             'products' => $processedSales,
             'max_sales' => $maxSales,
             'period_days' => $this->periodDays,
-            'currency' => wpdmpp_currency_sign(),
+            'currency' => wpdmpp_base_currency_sign(),
         ];
 
         // Cache the data

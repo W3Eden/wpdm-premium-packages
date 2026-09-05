@@ -40,7 +40,8 @@ $payouts = $wpdb->get_results($sql);
             if($st == 'Completed') $sta = 'Pending';
 	        $payment_account = WPDMPP()->withdraws->getPaymentAccount($payout);
 	        $payout_method = wpdm_valueof($payment_account, 'method', 'paypal');
-	        $currency_sign = wpdmpp_currency_sign();
+	        // Reporting-currency figure; see payout-dues.php.
+	        $currency_sign = wpdmpp_base_currency_sign();
             $acc = wpdm_valueof($payment_account, 'account');
 	        $sync_icon = \WPDMPP\UI\Icons::get('sync', 16);
 	        echo "<tr class='payout-row' data-status='" . (int) $payout->status . "'><td><a href='user-edit.php?user_id={$payout->uid}' >".get_userdata($payout->uid)->display_name."</a></td><td>{$payment_account['name']} [ {$payout->payment_account} ]</td><td >{$currency_sign}{$payout->amount}</td><td ><button type='button' class='pull-right btn btn-xs btn-primary btn-payout-status ttip' title='Change Status' data-status='{$sta}' data-id='{$payout->id}'>{$sync_icon}</button><span id='pstatus-{$payout->id}'>" . __($st, "wpdm-premium-packages") . "</span></td></tr>";

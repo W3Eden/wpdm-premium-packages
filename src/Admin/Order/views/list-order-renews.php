@@ -328,32 +328,32 @@ $show_stats = ! wpdm_query_var( 'customer' ) && ! wpdm_query_var( 'oid' );
 	<div class="wpdmpp-ol__kpis">
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--success">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('check-circle', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Completed", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($completed->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format($completed->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$completed->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--indigo">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('sync', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($allrenews->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format($allrenews->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$allrenews->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--sky">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('plus-circle', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "New Today", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($newtoday->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format($newtoday->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$newtoday->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--teal">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('calendar', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Renewed Today", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format(@$renewtoday->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format(@$renewtoday->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)@$renewtoday->orders; ?></b> <?php _e("renewals","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--rose">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('redo', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Refunded", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($refunded->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format($refunded->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$refunded->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 		<div class="wpdmpp-ol__kpi wpdmpp-ol__kpi--violet">
 			<div class="wpdmpp-ol__kpi-top"><span class="wpdmpp-ol__kpi-icon"><?php echo Icons::get('clock', 19); ?></span><span class="wpdmpp-ol__kpi-label"><?php echo __( "Expired", WPDMPP_TEXT_DOMAIN ); ?></span></div>
-			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_price_format($expired->sales, true, true); ?></span>
+			<span class="wpdmpp-ol__kpi-value"><?php echo wpdmpp_base_price_format($expired->sales); ?></span>
 			<span class="wpdmpp-ol__kpi-meta"><span class="wpdmpp-ol__kpi-dot"></span><b><?php echo (int)$expired->orders; ?></b> <?php _e("orders","wpdm-premium-packages"); ?></span>
 		</div>
 	</div>
@@ -416,7 +416,7 @@ $show_stats = ! wpdm_query_var( 'customer' ) && ! wpdm_query_var( 'oid' );
 			<div class="wpdmpp-ol__resultbar">
 				<span class="ol-count"><?php echo number_format_i18n($t); ?> <?php _e("renewal(s) found","wpdm-premium-packages");?></span>
 				<?php if($show_stats) { ?>
-				<span class="ol-total"><?php _e("Total Sales:","wpdm-premium-packages");?> <b><?php echo wpdmpp_price_format($completed->sales, true, true); ?></b></span>
+				<span class="ol-total"><?php _e("Total Sales:","wpdm-premium-packages");?> <b><?php echo wpdmpp_base_price_format($completed->sales); ?></b></span>
 				<?php } ?>
 			</div>
 		</div>
