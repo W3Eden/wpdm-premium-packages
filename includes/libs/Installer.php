@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
         /**
          * @var float
          */
-        private $dbVersion = 587.0;
+        private $dbVersion = 588.0;
 
 
         function __construct()
@@ -400,6 +400,20 @@ if (!defined('ABSPATH')) {
                       `execution_date` int(11) NOT NULL DEFAULT '0',
                       PRIMARY KEY (`id`)
                       ) ENGINE=InnoDB ";
+
+			// Exchange rates, stored as dated snapshots rather than a single mutable
+			// row, so the rate that applied on the day of an order can be recovered and
+			// a refresh never rewrites history. One row per pair per fetch.
+			$sql[] = "CREATE TABLE IF NOT EXISTS `{$wpdb->prefix}wpdmpp_rates` (
+                      `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                      `base_currency` varchar(8) NOT NULL,
+                      `quote_currency` varchar(8) NOT NULL,
+                      `rate` decimal(24,12) NOT NULL,
+                      `provider` varchar(60) NOT NULL DEFAULT '',
+                      `fetched_at` int(11) NOT NULL DEFAULT '0',
+                      PRIMARY KEY (`id`),
+                      KEY `idx_pair_fetched` (`base_currency`,`quote_currency`,`fetched_at`)
+                    ) ENGINE=InnoDB";
 
 			$sql[] = "CREATE TABLE IF NOT EXISTS `{$wpdb->prefix}ahm_acr_emails` (
 					  `ID` int(11) NOT NULL AUTO_INCREMENT,

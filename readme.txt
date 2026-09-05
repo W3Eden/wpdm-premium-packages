@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.1.2
+Stable tag: 7.2.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,13 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.2.0 - 2026.09.05 =
+* Added exchange rates, so sales figures that span currencies are converted rather than added at face value. Rates come from a provider of your choosing or can be typed in by hand, and a manual rate always overrides a fetched one
+* Rates are stored as dated snapshots rather than a single value that gets overwritten, so the rate that applied on the day of an order can always be recovered and a bad refresh can be discarded without having destroyed what it replaced
+* Added a Currency settings tab showing the reporting currency, when rates were last updated, how many pairs are stored and where they came from, with controls to refresh on demand or enter a rate manually
+* Orders taken before rates existed can now be restated once a rate for their currency is recorded. Only currencies with a known rate are touched; the rest stay flagged rather than being converted at a guess
+* Rates refresh on a schedule and are left alone entirely on a single-currency store, where there is nothing to convert. A provider outage leaves the previous rates in place and is reported in settings rather than failing the job
 
 = 7.1.2 - 2026.09.02 =
 * Sales figures that span more than one currency are now added correctly. Every total in the plugin - the dashboard widgets, the daily sales email, customer and invoice statistics, per-product sales and, most importantly, the seller balances that decide payouts - summed the raw amount on each order with no regard for the currency it was taken in, so an order in one currency was counted at face value against orders in another. Orders and order items now also record a base-currency equivalent and the exchange rate that applied when the order was placed, and reports sum that instead. Existing rows are migrated at a rate of 1.0, which is exact for a store that has only ever used one currency; where older orders were taken in a different currency an admin notice reports how many need a rate recorded, rather than converting them at today's rate and inventing a figure nobody was charged

@@ -56,6 +56,8 @@ class SettingsService
 
         // AJAX handler for saving settings
         add_action('wp_ajax_wpdmpp_save_settings', [$this, 'ajaxSaveSettings']);
+        add_action('wp_ajax_wpdmpp_refresh_rates', [$this, 'ajaxRefreshRates']);
+        add_action('wp_ajax_wpdmpp_save_manual_rate', [$this, 'ajaxSaveManualRate']);
     }
 
     /**
@@ -271,4 +273,66 @@ class SettingsService
     {
         return delete_option('_wpdmpp_settings');
     }
+
+    /**
+     * Fetch rates from the configured provider on demand.
+     *
+     * @return void
+     */
+    public function ajaxRefreshRates(): void
+    {
+        if (!current_user_can(WPDMPP_ADMIN_CAP) || !check_ajax_referer('wpdmpp_rates', '_wpnonce', false)) {
+            wp_send_json_error(['message' => __('Permission denied.', 'wpdm-premium-packages')]);
+        }
+
+        $result = \WPDMPP\Currency\ExchangeRateService::getInstance()->refresh();
+
+        if (empty($result['success'])) {
+            wp_send_json_error(['message' => $result['message']]);
+        }
+
+        wp_send_json_success(['message' => $result['message'], 'stored' => $result['stored']]);
+    }
+
+    /**
+     * Record an admin-entered rate against the reporting currency.
+     *
+     * @return void
+     */
+    public function ajaxSaveManualRate(): void
+    {
+        if (!current_user_can(WPDMPP_ADMIN_CAP) || !check_ajax_referer('wpdmpp_rates', '_wpnonce', false)) {
+            wp_send_json_error(['message' => __('Permission denied.', 'wpdm-premium-packages')]);
+        }
+
+        $quote = strtoupper(sanitize_text_field($_POST['quote'] ?? ''));
+        $rate  = (float) ($_POST['rate'] ?? 0);
+        $base  = wpdmpp_base_currency_code();
+
+        if ($quote === '' || $quote === $base) {
+            wp_send_json_error(['message' => __('Choose a currency other than the reporting currency.', 'wpdm-premium-packages')]);
+        }
+
+        if ($rate <= 0) {
+            wp_send_json_error(['message' => __('Enter a rate greater than zero.', 'wpdm-premium-packages')]);
+        }
+
+        $provider = new \WPDMPP\Currency\Providers\ManualRateProvider();
+        $provider->setRate($base, $quote, $rate);
+
+        // Also written as a snapshot so it shows in the rate table and in history.
+        \WPDMPP\Currency\ExchangeRateService::getInstance()
+            ->storeRates($base, [$quote => $rate], \WPDMPP\Currency\Providers\ManualRateProvider::ID);
+
+        wp_send_json_success([
+            'message' => sprintf(
+                /* translators: 1: base currency, 2: quote currency */
+                __('Saved: 1 %1$s = %3$s %2$s', 'wpdm-premium-packages'),
+                $base,
+                $quote,
+                rtrim(rtrim(number_format($rate, 6, '.', ''), '0'), '.')
+            ),
+        ]);
+    }
+
 }
