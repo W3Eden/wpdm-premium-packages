@@ -46,6 +46,18 @@ class Cart implements \Countable, \IteratorAggregate {
     private bool $locked = false;
 
     /**
+     * Currency the amounts in this cart are denominated in.
+     *
+     * Held with the cart rather than alongside it: the prices stored on each item
+     * are already converted, so a cart whose currency is not known cannot be
+     * displayed or charged correctly - the amounts would be labelled with whatever
+     * currency happened to be current and the shopper billed that figure.
+     *
+     * @var string
+     */
+    private string $currency = '';
+
+    /**
      * Whether this is a recurring cart
      * @var bool|null
      */
@@ -589,5 +601,27 @@ class Cart implements \Countable, \IteratorAggregate {
             }
         }
         return $ids;
+    }
+
+    /**
+     * Currency the cart's amounts are in, or '' when not yet recorded.
+     *
+     * @return string
+     */
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
+    /**
+     * @param string $code
+     *
+     * @return self
+     */
+    public function setCurrency(string $code): self
+    {
+        $this->currency = strtoupper(trim($code));
+
+        return $this;
     }
 }

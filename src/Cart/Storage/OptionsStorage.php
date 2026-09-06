@@ -65,6 +65,8 @@ class OptionsStorage implements CartStorageInterface {
             $cart->setRecurring($recurring);
         }
 
+        $cart->setCurrency((string) get_option($cartId . '_currency', ''));
+
         return $cart;
     }
 
@@ -109,6 +111,14 @@ class OptionsStorage implements CartStorageInterface {
             $this->setRecurring($cartId, $recurring);
         }
 
+        // Stored as its own option rather than in TempStorage, which expires in a
+        // day while the cart itself does not. A cart that outlives the record of
+        // its own currency is exactly the failure this is here to prevent.
+        $currency = $cart->getCurrency();
+        if ($currency !== '') {
+            update_option($cartId . '_currency', $currency, false);
+        }
+
         return $result !== false;
     }
 
@@ -120,6 +130,7 @@ class OptionsStorage implements CartStorageInterface {
      */
     public function delete(string $cartId): bool {
         delete_option($cartId);
+        delete_option($cartId . '_currency');
         $this->deleteCoupon($cartId);
         $this->unlock($cartId);
         $this->clearRecurring($cartId);
@@ -369,6 +380,10 @@ class OptionsStorage implements CartStorageInterface {
         // Delete cart options
         $deleted = $wpdb->query(
             "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%_cart'"
+        );
+
+        $wpdb->query(
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%_cart_currency'"
         );
 
         // Delete coupon TempStorage entries

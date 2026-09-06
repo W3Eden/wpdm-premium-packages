@@ -195,17 +195,16 @@ class CartService {
         $item = apply_filters('wpdmpp_before_addtocart_item', $item, $productId, $data);
 
         $cart->addItem($item);
-        $this->saveCart($cart);
 
-        // Pin the cart to the currency it was started in. Without this, switching
-        // currency mid-shop would re-price items already in the cart and the totals
-        // the shopper has been looking at would move under them.
-        if (class_exists('\WPDMPP\Currency\PresentmentService') && function_exists('wpdmpp_currency_code')) {
-            $presentment = \WPDMPP\Currency\PresentmentService::getInstance();
-            if ($presentment->getCartLockedCurrency() === null) {
-                $presentment->lockCart(wpdmpp_currency_code());
-            }
+        // Record the currency the item's price was captured in, before saving, so
+        // the cart and its currency are written together. Prices on cart items are
+        // already converted, so a cart that loses this record would have its
+        // amounts relabelled with whatever currency was current and charged as-is.
+        if ($cart->getCurrency() === '' && function_exists('wpdmpp_currency_code')) {
+            $cart->setCurrency(wpdmpp_currency_code());
         }
+
+        $this->saveCart($cart);
 
         do_action('wpdmpp_item_added_to_cart', $productId, $item, $cart);
 

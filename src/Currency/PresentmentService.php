@@ -276,9 +276,58 @@ class PresentmentService
      */
     public function getCartLockedCurrency(): ?string
     {
-        $code = Session::get('wpdmpp_cart_currency');
+        $cartId = $this->getCartId();
+        if ($cartId === '') {
+            return null;
+        }
 
-        return is_string($code) && $code !== '' ? strtoupper($code) : null;
+        $code = get_option($cartId . '_currency', '');
+        if (is_string($code) && $code !== '') {
+            return strtoupper($code);
+        }
+
+        $items = get_option($cartId, '');
+        if (!is_array($items) || empty($items)) {
+            return null;
+        }
+
+        // Carts pinned by an earlier version kept the code in the session, which
+        // expires well before the cart does. Where that record is still alive it is
+        // the truthful answer, so adopt it and write it down durably this time.
+        $session = Session::get('wpdmpp_cart_currency');
+        if (is_string($session) && $session !== '') {
+            $session = strtoupper($session);
+            update_option($cartId . '_currency', $session, false);
+
+            return $session;
+        }
+
+        // Nothing recorded anywhere: the cart predates the currency being stored
+        // with it, so its amounts are in the store currency. Falling through to
+        // whatever the shopper has since selected would relabel them without
+        // converting - which is how a 44 euro cart came to be charged as 44 pounds.
+        return $this->getStoreCurrency();
+    }
+
+    /**
+     * Identifier of the cart belonging to this visitor.
+     *
+     * Deliberately reads only the id, never the cart itself: building a cart reads
+     * prices, which resolves the current currency, which would arrive back here.
+     *
+     * @return string
+     */
+    private function getCartId(): string
+    {
+        if (!class_exists('\WPDMPP\Cart\CartService')) {
+            return '';
+        }
+
+        try {
+            return \WPDMPP\Cart\CartService::instance()->getCartId();
+        } catch (\Throwable $e) {
+            return '';
+        }
     }
 
     /**
@@ -290,7 +339,13 @@ class PresentmentService
      */
     public function lockCart(string $code): void
     {
-        Session::set('wpdmpp_cart_currency', strtoupper($code), DAY_IN_SECONDS);
+        $cartId = $this->getCartId();
+        if ($cartId === '') {
+            return;
+        }
+
+        update_option($cartId . '_currency', strtoupper($code), false);
+        $this->current = null;
     }
 
     /**
@@ -300,6 +355,12 @@ class PresentmentService
      */
     public function unlockCart(): void
     {
+        $cartId = $this->getCartId();
+        if ($cartId !== '') {
+            delete_option($cartId . '_currency');
+        }
+
+        // Carts pinned by an earlier version kept the code in the session.
         Session::clear('wpdmpp_cart_currency');
         $this->current = null;
     }
