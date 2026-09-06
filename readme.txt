@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.6.0
+Stable tag: 7.6.1
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,11 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.6.1 - 2026.09.06 =
+* Fixed prices not actually converting when a shopper picked another currency. Only the symbol changed, so a thirty euro package was offered as thirty dollars or thirty pounds. Package prices, licence tier prices and sale prices are now converted wherever they are read, so the price on the package page, in the cart and at checkout are the same figure
+* Per-currency prices entered against a package are used in place of the converted amount, as intended
+* Conversion is applied only on the front end, so the package editor keeps showing and saving the price in the store currency rather than writing back a converted figure
 
 = 7.6.0 - 2026.09.06 =
 * The currency switcher now appears on the cart and checkout pages on its own. It was previously only available as a shortcode, so turning multi-currency on appeared to do nothing unless you knew to place it by hand. Automatic placement can be turned off in the settings
