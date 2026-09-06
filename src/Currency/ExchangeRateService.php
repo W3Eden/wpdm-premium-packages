@@ -323,7 +323,18 @@ class ExchangeRateService
      */
     public function getLastUpdated(): int
     {
-        return (int) get_option('__wpdmpp_rates_updated', 0);
+        $updated = (int) get_option('__wpdmpp_rates_updated', 0);
+
+        if ($updated > 0) {
+            return $updated;
+        }
+
+        // Rates can be written outside a refresh — a historical restatement stores
+        // per-date snapshots, for instance — so fall back to the newest row rather
+        // than reporting "never" while the table plainly holds rates.
+        global $wpdb;
+
+        return (int) $wpdb->get_var("SELECT MAX(fetched_at) FROM {$wpdb->prefix}wpdmpp_rates");
     }
 
     /**

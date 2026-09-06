@@ -162,6 +162,29 @@ $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' 
     color: #d97706;
 }
 
+/* Multi-currency card icon */
+.wpdmpp-pm-card__icon--multicurrency {
+    background: #dbeafe;
+}
+
+.wpdmpp-pm-card__icon--multicurrency svg {
+    color: #2563eb;
+}
+
+/* Exchange rate card icon */
+.wpdmpp-pm-card__icon--rates {
+    background: #d1fae5;
+}
+
+.wpdmpp-pm-card__icon--rates svg {
+    color: #059669;
+}
+
+/* Card body, matching the padding the payment cards use */
+.wpdmpp-pm-card__body {
+    padding: 20px;
+}
+
 /* Currency Body */
 .wpdmpp-currency-body {
     padding: 24px;
@@ -355,9 +378,21 @@ jQuery(function ($) {
 });
 </script>
 
-<div class="panel panel-default">
-	<div class="panel-heading"><?php esc_html_e( 'Currency', 'wpdm-premium-packages' ); ?></div>
-	<div class="panel-body">
+<div class="wpdmpp-pm-section">
+    <div class="wpdmpp-pm-card">
+        <div class="wpdmpp-pm-card__header">
+            <div class="wpdmpp-pm-card__icon wpdmpp-pm-card__icon--multicurrency">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="wpdmpp-pm-card__title"><?php esc_html_e( 'Multi-Currency', 'wpdm-premium-packages' ); ?></h3>
+                <div class="wpdmpp-pm-card__subtitle"><?php esc_html_e( 'Choose the reporting currency and which currencies shoppers can pay in', 'wpdm-premium-packages' ); ?></div>
+            </div>
+        </div>
+
+        <div class="wpdmpp-pm-card__body">
 
 		<div class="row">
 			<div class="col-md-6 form-group">
@@ -425,11 +460,24 @@ jQuery(function ($) {
 		</div>
 
 	</div>
+    </div>
 </div>
 
-<div class="panel panel-default">
-	<div class="panel-heading"><?php esc_html_e( 'Exchange rates', 'wpdm-premium-packages' ); ?></div>
-	<div class="panel-body">
+<div class="wpdmpp-pm-section">
+    <div class="wpdmpp-pm-card">
+        <div class="wpdmpp-pm-card__header">
+            <div class="wpdmpp-pm-card__icon wpdmpp-pm-card__icon--rates">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="wpdmpp-pm-card__title"><?php esc_html_e( 'Exchange Rates', 'wpdm-premium-packages' ); ?></h3>
+                <div class="wpdmpp-pm-card__subtitle"><?php esc_html_e( 'Where rates come from, how fresh they are, and manual overrides', 'wpdm-premium-packages' ); ?></div>
+            </div>
+        </div>
+
+        <div class="wpdmpp-pm-card__body">
 
 		<div class="wpdmpp-cur-health">
 			<div class="wpdmpp-cur-health__item">
@@ -573,6 +621,7 @@ jQuery(function ($) {
 		</div>
 
 	</div>
+    </div>
 </div>
 
 <script>
