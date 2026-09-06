@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.5.5
+Stable tag: 7.6.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,11 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.6.0 - 2026.09.06 =
+* The currency switcher now appears on the cart and checkout pages on its own. It was previously only available as a shortcode, so turning multi-currency on appeared to do nothing unless you knew to place it by hand. Automatic placement can be turned off in the settings
+* Added a "WPDM Currency Switcher" widget for putting the selector in a sidebar or any block area. It renders nothing, not even an empty widget box, when there is only one currency to choose from
+* The currency settings now point out currencies that are enabled but not yet shown to shoppers because no exchange rate has been fetched for them, which was previously only discoverable from an unexpectedly short selector
 
 = 7.5.5 - 2026.09.06 =
 * Fixed order totals in the admin orders and renewals lists being shown in the current currency rather than the one each order was actually taken in, so an order paid in one currency was labelled with another's symbol. Each row now uses its own currency, including its decimal places, and falls back to the store currency only for orders recorded before currencies were tracked

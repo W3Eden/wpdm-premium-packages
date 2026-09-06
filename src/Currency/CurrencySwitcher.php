@@ -53,6 +53,92 @@ class CurrencySwitcher
         add_shortcode('wpdmpp_currency_switcher', [$this, 'render']);
         add_action('wp_ajax_wpdmpp_switch_currency', [$this, 'ajaxSwitch']);
         add_action('wp_ajax_nopriv_wpdmpp_switch_currency', [$this, 'ajaxSwitch']);
+
+        // A shortcode alone is not a feature: it only appears for someone who
+        // already knows to place it. Offer the switcher where the choice actually
+        // matters, and as a widget for anywhere else.
+        add_action('widgets_init', [$this, 'registerWidget']);
+
+        if ($this->autoPlacementEnabled()) {
+            add_action('wpdmpp_before_cart', [$this, 'output']);
+            add_filter('the_content', [$this, 'prependToCheckout'], 5);
+        }
+    }
+
+    /**
+     * Whether the switcher should place itself on the cart and checkout pages.
+     *
+     * @return bool
+     */
+    public function autoPlacementEnabled(): bool
+    {
+        return (int) get_wpdmpp_option('currency_switcher_auto', 1, 'int') === 1;
+    }
+
+    /**
+     * Echo the switcher, for use as an action callback.
+     *
+     * @return void
+     */
+    public function output(): void
+    {
+        echo $this->render([]);
+    }
+
+    /**
+     * Put the switcher above the checkout and cart pages.
+     *
+     * Those pages are rendered from a shortcode inside the_content rather than
+     * from a template we can hook, so the content filter is the available seam.
+     *
+     * @param string $content
+     *
+     * @return string
+     */
+    public function prependToCheckout($content): string
+    {
+        if (is_admin() || !is_main_query() || !in_the_loop()) {
+            return $content;
+        }
+
+        // Only on the pages where paying happens; a switcher on a blog post would
+        // be noise, and changing currency there does nothing useful.
+        // Prefer the configured cart page, which is explicit, and fall back to the
+        // shortcodes ShortcodeService actually registers for a page that holds the
+        // cart without being the configured one.
+        $cartPage   = (int) get_wpdmpp_option('page_id', 0, 'int');
+        $isCheckout = $cartPage > 0 && is_page($cartPage);
+
+        if (!$isCheckout) {
+            foreach (['wpdmpp_cart', 'wpdm-pp-cart'] as $tag) {
+                if (has_shortcode($content, $tag)) {
+                    $isCheckout = true;
+                    break;
+                }
+            }
+        }
+
+        if (!$isCheckout) {
+            return $content;
+        }
+
+        $switcher = $this->render([]);
+
+        return $switcher === ''
+            ? $content
+            : '<div class="wpdmpp-currency-switcher-wrap" style="margin:0 0 16px;">' . $switcher . '</div>' . $content;
+    }
+
+    /**
+     * Register the sidebar widget.
+     *
+     * @return void
+     */
+    public function registerWidget(): void
+    {
+        if (class_exists('\WPDMPP\Currency\CurrencySwitcherWidget')) {
+            register_widget(\WPDMPP\Currency\CurrencySwitcherWidget::class);
+        }
     }
 
     /**
