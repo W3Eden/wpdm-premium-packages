@@ -531,7 +531,7 @@ jQuery(function ($) {
 
 			<div class="col-md-6 form-group">
 				<label><?php esc_html_e( 'Panel position', 'wpdm-premium-packages' ); ?></label>
-				<?php $wpdmpp_float_pos = get_wpdmpp_option( 'currency_float_position', 'bottom-left' ); ?>
+				<?php $wpdmpp_float_pos = get_wpdmpp_option( 'currency_float_position', 'middle-left' ); ?>
 				<select name="_wpdmpp_settings[currency_float_position]" class="form-control">
 					<?php
 					foreach ( [
@@ -539,6 +539,7 @@ jQuery(function ($) {
 						'bottom-right' => __( 'Bottom right', 'wpdm-premium-packages' ),
 						'middle-left'  => __( 'Middle left', 'wpdm-premium-packages' ),
 						'middle-right' => __( 'Middle right', 'wpdm-premium-packages' ),
+						'top-right'    => __( 'Top right', 'wpdm-premium-packages' ),
 					] as $wpdmpp_pos_key => $wpdmpp_pos_label ) :
 						?>
 						<option value="<?php echo esc_attr( $wpdmpp_pos_key ); ?>" <?php selected( $wpdmpp_float_pos, $wpdmpp_pos_key ); ?>>

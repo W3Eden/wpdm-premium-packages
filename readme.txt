@@ -219,7 +219,7 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 
 = 7.6.3 - 2026.09.06 =
 * Added a floating currency panel that sits on every page, so a shopper can change currency from wherever they are rather than only from the cart or a sidebar. It stays collapsed to a small pill showing the current currency and expands to the full list when clicked
-* The floating panel is off by default and has its own settings: which corner it sits in and how far it sits from the edge, so it can be moved clear of a chat button, the File Cart tab or anything else already occupying that corner
+* The floating panel is off by default and has its own settings: which of five positions it sits in (bottom left or right, middle left or right, top right) and how far it sits from the edge, so it can be moved clear of a chat button, the File Cart tab or anything else already occupying that corner. In the top position it allows for the admin bar, so it does not sit behind it for logged-in users
 
 = 7.6.2 - 2026.09.06 =
 * Removed the per-currency price fields from the pricing section. They only covered the base price, so a package with licence tiers or extra gigs would have had some prices fixed per currency and the rest converted, which is not a coherent way to price. Every price is now converted at the live rate

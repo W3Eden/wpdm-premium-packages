@@ -87,7 +87,7 @@ class CurrencySwitcher
     public function floatingPosition(): string
     {
         $position = (string) get_wpdmpp_option('currency_float_position', 'middle-left');
-        $allowed  = ['bottom-left', 'bottom-right', 'middle-left', 'middle-right'];
+        $allowed  = ['bottom-left', 'bottom-right', 'middle-left', 'middle-right', 'top-right'];
 
         return in_array($position, $allowed, true) ? $position : 'middle-left';
     }
@@ -120,6 +120,11 @@ class CurrencySwitcher
         // Other floating elements - a chat bubble, a cart tab - claim the corners on
         // a real site, so the distance from the edge is adjustable.
         $offset   = max(0, min(400, (int) get_wpdmpp_option('currency_float_offset', 20, 'int')));
+        // The admin bar is fixed across the top of the page for logged-in users, so
+        // a panel pinned up there would sit behind it. Carried as a class rather
+        // than an inline value because its height changes with viewport width, and
+        // an inline custom property would outrank the media query that changes it.
+        $adminBar = is_admin_bar_showing() ? ' wpdmpp-cfloat--adminbar' : '';
         $symbol   = $service->getCurrencySymbol($current);
         $nonce    = wp_create_nonce('wpdmpp_switch_currency');
 
@@ -127,7 +132,7 @@ class CurrencySwitcher
         // default corner here is the opposite one and the stacking sits just below
         // it rather than fighting for the same space.
         ?>
-        <div class="wpdmpp-cfloat wpdmpp-cfloat--<?php echo esc_attr($position); ?>"
+        <div class="wpdmpp-cfloat wpdmpp-cfloat--<?php echo esc_attr($position) . esc_attr($adminBar); ?>"
              style="--wpdmpp-cfloat-offset:<?php echo (int) $offset; ?>px"
              data-current="<?php echo esc_attr($current); ?>">
             <button type="button" class="wpdmpp-cfloat__toggle" aria-expanded="false"
@@ -161,6 +166,7 @@ class CurrencySwitcher
             .wpdmpp-cfloat--bottom-right{bottom:var(--wpdmpp-cfloat-offset,20px);right:20px;}
             .wpdmpp-cfloat--middle-left{top:50%;left:var(--wpdmpp-cfloat-offset,20px);transform:translateY(-50%);}
             .wpdmpp-cfloat--middle-right{top:50%;right:var(--wpdmpp-cfloat-offset,20px);transform:translateY(-50%);}
+            .wpdmpp-cfloat--top-right{top:calc(var(--wpdmpp-cfloat-offset,20px) + var(--wpdmpp-cfloat-adminbar,0px));right:20px;}
             .wpdmpp-cfloat__toggle{display:flex;align-items:center;gap:7px;background:#fff;color:#1e293b;
                 border:1px solid #e2e8f0;border-radius:999px;padding:9px 14px;cursor:pointer;
                 box-shadow:0 4px 14px rgba(15,23,42,.14);font-size:14px;line-height:1;transition:box-shadow .15s,transform .15s;}
@@ -176,11 +182,13 @@ class CurrencySwitcher
             .wpdmpp-cfloat--bottom-left .wpdmpp-cfloat__list,
             .wpdmpp-cfloat--bottom-right .wpdmpp-cfloat__list{bottom:calc(100% + 8px);}
             .wpdmpp-cfloat--middle-left .wpdmpp-cfloat__list,
-            .wpdmpp-cfloat--middle-right .wpdmpp-cfloat__list{top:calc(100% + 8px);}
+            .wpdmpp-cfloat--middle-right .wpdmpp-cfloat__list,
+            .wpdmpp-cfloat--top-right .wpdmpp-cfloat__list{top:calc(100% + 8px);}
             .wpdmpp-cfloat--bottom-left .wpdmpp-cfloat__list,
             .wpdmpp-cfloat--middle-left .wpdmpp-cfloat__list{left:0;}
             .wpdmpp-cfloat--bottom-right .wpdmpp-cfloat__list,
-            .wpdmpp-cfloat--middle-right .wpdmpp-cfloat__list{right:0;}
+            .wpdmpp-cfloat--middle-right .wpdmpp-cfloat__list,
+            .wpdmpp-cfloat--top-right .wpdmpp-cfloat__list{right:0;}
             .wpdmpp-cfloat__item{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;
                 padding:9px 11px;border-radius:8px;cursor:pointer;text-align:left;color:#1e293b;font-size:14px;line-height:1.2;}
             .wpdmpp-cfloat__item:hover{background:#f1f5f9;}
@@ -190,9 +198,14 @@ class CurrencySwitcher
             .wpdmpp-cfloat__item-name{color:#64748b;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
             .wpdmpp-cfloat__item.is-current .wpdmpp-cfloat__item-name{color:#6366f1;}
             .wpdmpp-cfloat.is-busy{opacity:.6;pointer-events:none;}
+            .wpdmpp-cfloat--adminbar{--wpdmpp-cfloat-adminbar:32px;}
+            @media (max-width:782px){
+                .wpdmpp-cfloat--adminbar{--wpdmpp-cfloat-adminbar:46px;}
+            }
             @media (max-width:600px){
                 .wpdmpp-cfloat--bottom-left,.wpdmpp-cfloat--middle-left{bottom:14px;left:14px;top:auto;transform:none;}
                 .wpdmpp-cfloat--bottom-right,.wpdmpp-cfloat--middle-right{bottom:14px;right:14px;top:auto;transform:none;}
+                .wpdmpp-cfloat--top-right{right:14px;}
             }
             @media (prefers-reduced-motion:reduce){
                 .wpdmpp-cfloat__toggle,.wpdmpp-cfloat__caret{transition:none;}
