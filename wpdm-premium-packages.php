@@ -3,7 +3,7 @@
  * Plugin Name:  Premium Packages - Sell Digital Products Securely
  * Plugin URI: https://www.wpdownloadmanager.com/download/premium-package-complete-digital-store-solution/
  * Description: Complete solution for selling digital products securely and easily
- * Version: 7.5.4
+ * Version: 7.5.5
  * Author: WordPress Download Manager
  * Text Domain: wpdm-premium-packages
  * Author URI: https://www.wpdownloadmanager.com/
@@ -36,7 +36,7 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 	 * @class WPDMPremiumPackage
 	 */
 
-	define( 'WPDMPP_VERSION', '7.5.4' );
+	define( 'WPDMPP_VERSION', '7.5.5' );
 	define( 'WPDMPP_BASE_DIR', dirname( __FILE__ ) . '/' );
 	define( 'WPDMPP_BASE_URL', plugins_url( 'wpdm-premium-packages/' ) );
 	define( 'WPDMPP_TEXT_DOMAIN', 'wpdm-premium-packages' );
@@ -1677,6 +1677,29 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			}
 			if ( get_option( '__wpdmpp_currency_mismatch_dismissed' ) ) {
 				return;
+			}
+
+			// A changed reporting currency leaves existing base totals denominated in
+			// the old one, so the numbers stop matching the symbol beside them. This
+			// is louder than the face-value warning because the figures look right.
+			if ( class_exists( '\\WPDMPP\\Currency\\ExchangeRateService' ) ) {
+				$mismatched = \WPDMPP\Currency\ExchangeRateService::getInstance()->getMismatchedBaseCurrencies();
+				if ( ! empty( $mismatched ) ) {
+					$parts = [];
+					foreach ( $mismatched as $code => $n ) {
+						$parts[] = sprintf( '%d in %s', $n, $code );
+					}
+					printf(
+						'<div class="notice notice-error w3eden"><div class="media" style="padding:20px;line-height:22px"><div class="media-body"><strong>%1$s</strong><br/>%2$s</div></div></div>',
+						esc_html__( 'Premium Packages: reporting currency does not match your sales data', WPDMPP_TEXT_DOMAIN ),
+						esc_html( sprintf(
+							/* translators: 1: list like "57 in EUR", 2: configured currency */
+							__( 'Sales totals are shown in %2$s, but existing orders were recorded against a different reporting currency (%1$s). Those totals are being labelled with the wrong symbol. Set the reporting currency back, or restate the affected orders.', WPDMPP_TEXT_DOMAIN ),
+							implode( ', ', $parts ),
+							function_exists( 'wpdmpp_base_currency_code' ) ? wpdmpp_base_currency_code() : ''
+						) )
+					);
+				}
 			}
 
 			$count = \WPDMPP_INSTALLER::countLegacyForeignOrders();

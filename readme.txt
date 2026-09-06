@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.5.4
+Stable tag: 7.5.5
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,10 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.5.5 - 2026.09.06 =
+* Fixed order totals in the admin orders and renewals lists being shown in the current currency rather than the one each order was actually taken in, so an order paid in one currency was labelled with another's symbol. Each row now uses its own currency, including its decimal places, and falls back to the store currency only for orders recorded before currencies were tracked
+* Added a warning when the reporting currency is changed while orders exist that were recorded against a different one. Those totals are not converted by the change, so they would keep their old values while being labelled with the new symbol
 
 = 7.5.4 - 2026.09.06 =
 * The Symbol Position choice now illustrates itself with the currency actually selected rather than a hard-coded dollar sign, and updates as soon as a different currency is picked. Stores not selling in dollars were being shown an example in a currency they do not use

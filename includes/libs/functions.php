@@ -2086,3 +2086,58 @@ function wpdmpp_currency_price_override( $packageId, $currency ) {
         ? (float) $prices[ $currency ]
         : null;
 }
+
+/**
+ * Format an amount in the currency a specific order was taken in.
+ *
+ * Order lists mix currencies by nature, so a row must not be formatted with
+ * wpdmpp_price_format(), which uses whatever the current request is priced in and
+ * would label a dollar order with a euro sign. Falls back to the presentment
+ * currency only when the order carries no currency of its own, which is true of
+ * rows written before multi-currency existed.
+ *
+ * @param float        $amount
+ * @param object|array $order  Order row or entity; needs currency_code or currency.
+ *
+ * @return string
+ */
+function wpdmpp_order_price_format( $amount, $order ) {
+    $code = '';
+
+    if ( is_object( $order ) && method_exists( $order, 'getCurrencyCode' ) ) {
+        $code = $order->getCurrencyCode();
+    }
+
+    if ( $code === '' ) {
+        $row  = is_object( $order ) ? get_object_vars( $order ) : (array) $order;
+        $code = isset( $row['currency_code'] ) ? (string) $row['currency_code'] : '';
+
+        // Older rows only have the serialised ['sign','code'] blob.
+        if ( $code === '' && isset( $row['currency'] ) ) {
+            $data = maybe_unserialize( $row['currency'] );
+            if ( is_array( $data ) && ! empty( $data['code'] ) ) {
+                $code = (string) $data['code'];
+            }
+        }
+    }
+
+    if ( $code === '' ) {
+        return wpdmpp_price_format( $amount, true, true );
+    }
+
+    $service  = \WPDMPP\Core\CurrencyService::getInstance();
+    $data     = $service->getCurrency( $code );
+    $decimals = (int) $service->getDecimals( $code );
+
+    // No symbol on record - the "Credits" pseudo-currency some stores carry, for
+    // instance. Showing the code is more useful than showing nothing, but it needs
+    // a space or it runs into the number.
+    $sign      = is_array( $data ) && ! empty( $data['symbol'] ) ? $data['symbol'] : $code . ' ';
+
+    $settings  = get_option( '_wpdmpp_settings' );
+    $thousand  = isset( $settings['thousand_separator'] ) ? $settings['thousand_separator'] : ',';
+    $separator = isset( $settings['decimal_separator'] ) ? $settings['decimal_separator'] : '.';
+    $number    = number_format( (float) $amount, $decimals, $separator, $thousand );
+
+    return wpdmpp_currency_sign_position() === 'after' ? $number . $sign : $sign . $number;
+}

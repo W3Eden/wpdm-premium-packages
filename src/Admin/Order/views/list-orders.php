@@ -585,7 +585,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 						'id'             => $order->order_id,
 						'view_url'       => admin_url( 'edit.php?post_type=wpdmpro&page=orders&task=vieworder&id=' . rawurlencode( $order->order_id ) ),
 						'order_status'   => $order->order_status,
-						'total'          => wpdmpp_price_format( $order->total, true, true ),
+						'total'          => wpdmpp_order_price_format( $order->total, $order ),
 						'payment_method' => str_replace( 'WPDM_', '', $order->payment_method ),
 						'items'          => (int) $items,
 						'products'       => $product_names,
@@ -611,7 +611,7 @@ if(!wpdm_query_var('customer', 'txt') && !wpdm_query_var('oid', 'txt')) {
 							</div>
 						</td>
 						<td class="ol-total-cell" data-label="<?php esc_attr_e('Total','wpdm-premium-packages'); ?>">
-							<span class="ol-total-amt"><?php echo wpdmpp_price_format($order->total,true, true); ?></span><span class="ol-pay-dot ol-pay-dot--<?php echo esc_attr($order->payment_status); ?> ttip" title="<?php echo esc_attr( sprintf( __('Payment: %s','wpdm-premium-packages'), $order->payment_status ) ); ?>"></span>
+							<span class="ol-total-amt"><?php echo wpdmpp_order_price_format($order->total, $order); ?></span><span class="ol-pay-dot ol-pay-dot--<?php echo esc_attr($order->payment_status); ?> ttip" title="<?php echo esc_attr( sprintf( __('Payment: %s','wpdm-premium-packages'), $order->payment_status ) ); ?>"></span>
 							<span class="ol-via"><?php _e('via','wpdm-premium-packages'); echo " ".esc_html(str_replace("WPDM_", "", $order->payment_method)); ?></span>
 						</td>
 						<td class="" data-label="<?php esc_attr_e('Customer','wpdm-premium-packages'); ?>">

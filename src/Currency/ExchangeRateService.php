@@ -426,6 +426,43 @@ class ExchangeRateService
     }
 
     /**
+     * Reporting currencies stamped on existing orders that are not the configured one.
+     *
+     * Base totals are denominated in whatever the reporting currency was when the
+     * order was written, and changing the setting afterwards does not restamp them.
+     * The figures stay correct but the label stops matching, so a total in one
+     * currency ends up displayed with another's symbol. Detected rather than
+     * silently corrected, because only the operator knows which is intended.
+     *
+     * @return array<string, int> Currency code => order count, excluding the configured one.
+     */
+    public function getMismatchedBaseCurrencies(): array
+    {
+        global $wpdb;
+
+        $configured = function_exists('wpdmpp_base_currency_code') ? wpdmpp_base_currency_code() : '';
+
+        if ($configured === '') {
+            return [];
+        }
+
+        $rows = (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT base_currency, COUNT(*) AS n
+               FROM {$wpdb->prefix}ahm_orders
+              WHERE base_currency <> '' AND base_currency <> %s
+           GROUP BY base_currency",
+            $configured
+        ));
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(string) $row->base_currency] = (int) $row->n;
+        }
+
+        return $out;
+    }
+
+    /**
      * The newest snapshot for every pair, for display.
      *
      * @return array<int, object>
