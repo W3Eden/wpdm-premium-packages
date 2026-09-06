@@ -2026,17 +2026,17 @@ function wpdmpp_round_for_currency( $amount, $currency = '' ) {
 /**
  * Convert a store-currency price into what this shopper should see.
  *
- * Resolution order matters. An explicit per-currency price set by the merchant
- * always wins, because a deliberate 39.00 is a better price than a converted
- * 38.74. Only when there is no override is the amount converted, and then
- * rounded to the target currency's own precision.
+ * Converted at the current rate and rounded to the target currency's own
+ * precision. Every price on a package - the base price, each licence tier, each
+ * extra gig - is converted the same way, so they stay in proportion to one
+ * another; per-price overrides would have to exist for all of them or none.
  *
  * Returns the amount unchanged when no rate is available, rather than hiding the
  * product or showing nothing - the store currency price is still a true price.
  *
- * @param float  $amount   Amount in the store currency.
- * @param int    $packageId Package the price belongs to, for overrides. 0 to skip.
- * @param string $target   Target currency. Defaults to the presentment currency.
+ * @param float  $amount    Amount in the store currency.
+ * @param int    $packageId Unused; retained so existing callers keep working.
+ * @param string $target    Target currency. Defaults to the presentment currency.
  *
  * @return float
  */
@@ -2049,13 +2049,6 @@ function wpdmpp_present_price( $amount, $packageId = 0, $target = '' ) {
         return wpdmpp_round_for_currency( $amount, $store );
     }
 
-    if ( $packageId > 0 ) {
-        $override = wpdmpp_currency_price_override( (int) $packageId, $target );
-        if ( $override !== null ) {
-            return wpdmpp_round_for_currency( $override, $target );
-        }
-    }
-
     $rate = \WPDMPP\Currency\ExchangeRateService::getInstance()->getRate( $store, $target );
 
     if ( $rate === null ) {
@@ -2065,27 +2058,6 @@ function wpdmpp_present_price( $amount, $packageId = 0, $target = '' ) {
     return wpdmpp_round_for_currency( (float) $amount * $rate, $target );
 }
 
-/**
- * A merchant-set price for one package in one currency, or null when none exists.
- *
- * @param int    $packageId
- * @param string $currency
- *
- * @return float|null
- */
-function wpdmpp_currency_price_override( $packageId, $currency ) {
-    $prices = get_post_meta( (int) $packageId, '__wpdm_currency_prices', true );
-
-    if ( ! is_array( $prices ) ) {
-        return null;
-    }
-
-    $currency = strtoupper( $currency );
-
-    return isset( $prices[ $currency ] ) && $prices[ $currency ] !== '' && (float) $prices[ $currency ] > 0
-        ? (float) $prices[ $currency ]
-        : null;
-}
 
 /**
  * Format an amount in the currency a specific order was taken in.

@@ -10,6 +10,10 @@
  * So the conversion happens at the source: the meta read itself. Every consumer
  * then sees the same figure without knowing currencies exist.
  *
+ * Every price on a package is converted the same way - base price, sale price,
+ * licence tiers and extra gig options - so they stay in proportion to one
+ * another and a total built from them is coherent.
+ *
  * Deliberately front-end only. The package editor reads the same keys, and
  * converting there would show a converted number in the price field and save it
  * back as the new base price, quietly re-pricing the product on every save.
@@ -111,7 +115,9 @@ class PriceFilter
             return $value;
         }
 
-        if ($metaKey !== '__wpdm_license' && !in_array($metaKey, self::AMOUNT_KEYS, true)) {
+        if ($metaKey !== '__wpdm_license'
+            && $metaKey !== '__wpdm_variation'
+            && !in_array($metaKey, self::AMOUNT_KEYS, true)) {
             return $value;
         }
 
@@ -137,9 +143,11 @@ class PriceFilter
         }
 
         if ($metaKey === '__wpdm_license') {
-            $converted = $this->convertLicenses($raw, (int) $objectId, $target);
+            $converted = $this->convertLicenses($raw, $target);
+        } elseif ($metaKey === '__wpdm_variation') {
+            $converted = $this->convertVariations($raw, $target);
         } else {
-            $converted = $this->convertAmount($raw, (int) $objectId, $target, $metaKey);
+            $converted = $this->convertAmount($raw, $target);
         }
 
         if ($converted === null) {
@@ -153,13 +161,11 @@ class PriceFilter
 
     /**
      * @param mixed  $raw
-     * @param int    $postId
      * @param string $target
-     * @param string $metaKey
      *
      * @return float|null
      */
-    private function convertAmount($raw, int $postId, string $target, string $metaKey): ?float
+    private function convertAmount($raw, string $target): ?float
     {
         if ($raw === '' || $raw === null || !is_numeric($raw)) {
             return null;
@@ -171,21 +177,16 @@ class PriceFilter
             return null;
         }
 
-        // The base price is the one a per-currency override replaces. A sale price
-        // has no override of its own, so it is always converted.
-        $usesOverride = $metaKey === '__wpdm_base_price';
-
-        return $this->present((float) $raw, $usesOverride ? $postId : 0, $target);
+        return $this->present((float) $raw, $target);
     }
 
     /**
      * @param mixed  $raw
-     * @param int    $postId
      * @param string $target
      *
      * @return array|null
      */
-    private function convertLicenses($raw, int $postId, string $target): ?array
+    private function convertLicenses($raw, string $target): ?array
     {
         $licenses = maybe_unserialize($raw);
 
@@ -200,7 +201,7 @@ class PriceFilter
 
             foreach (['price', 'sale_price'] as $field) {
                 if (isset($license[$field]) && is_numeric($license[$field]) && (float) $license[$field] > 0) {
-                    $license[$field] = $this->present((float) $license[$field], 0, $target);
+                    $license[$field] = $this->present((float) $license[$field], $target);
                 }
             }
         }
@@ -210,16 +211,58 @@ class PriceFilter
     }
 
     /**
+     * Convert the option prices of every extra gig group.
+     *
+     * Gigs are add-ons priced in the store currency, so leaving them unconverted
+     * would let a shopper add a 10 euro option to a cart priced in dollars and be
+     * charged an amount neither figure explains.
+     *
+     * @param mixed  $raw
+     * @param string $target
+     *
+     * @return array|null
+     */
+    private function convertVariations($raw, string $target): ?array
+    {
+        $groups = maybe_unserialize($raw);
+
+        if (!is_array($groups)) {
+            return null;
+        }
+
+        foreach ($groups as &$group) {
+            if (!is_array($group)) {
+                continue;
+            }
+
+            foreach ($group as &$option) {
+                // Groups carry their own scalar keys - vname, multiple - alongside
+                // the numbered option arrays; only the latter hold a price.
+                if (!is_array($option) || !isset($option['option_price'])) {
+                    continue;
+                }
+
+                if (is_numeric($option['option_price']) && (float) $option['option_price'] != 0.0) {
+                    $option['option_price'] = $this->present((float) $option['option_price'], $target);
+                }
+            }
+            unset($option);
+        }
+        unset($group);
+
+        return $groups;
+    }
+
+    /**
      * @param float  $amount
-     * @param int    $postId 0 to skip per-currency overrides.
      * @param string $target
      *
      * @return float
      */
-    private function present(float $amount, int $postId, string $target): float
+    private function present(float $amount, string $target): float
     {
         return function_exists('wpdmpp_present_price')
-            ? (float) wpdmpp_present_price($amount, $postId, $target)
+            ? (float) wpdmpp_present_price($amount, 0, $target)
             : $amount;
     }
 }
