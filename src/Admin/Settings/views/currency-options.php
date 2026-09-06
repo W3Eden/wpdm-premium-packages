@@ -16,6 +16,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $settings   = get_option( '_wpdmpp_settings' );
 $settings['currency_position'] = $settings['currency_position'] ?? 'before';
+
+// Symbol for the currently selected currency, used by the preview and by the
+// symbol-position examples. getCurrency() returns null for a code it does not
+// know, so the fallback is not decorative - indexing null would be fatal.
+$wpdmpp_cur_data   = isset( $settings['currency'] )
+	? CurrencyService::getInstance()->getCurrency( $settings['currency'] )
+	: null;
+$wpdmpp_cur_symbol = is_array( $wpdmpp_cur_data ) && ! empty( $wpdmpp_cur_data['symbol'] )
+	? $wpdmpp_cur_data['symbol']
+	: '$';
 $currencies = CurrencyService::getInstance()->getCurrencies();
 $rateSvc    = ExchangeRateService::getInstance();
 $health     = $rateSvc->getHealth();
@@ -65,7 +75,7 @@ $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' 
                 <div class="wpdmpp-currency-preview__label"><?php _e("Preview", "wpdm-premium-packages"); ?></div>
                 <div class="wpdmpp-currency-preview__value" id="currency-preview">
                     <?php
-                    $symbol = isset($settings['currency']) ? \WPDMPP\Core\CurrencyService::getInstance()->getCurrency($settings['currency'])['symbol'] : '$';
+                    $symbol = $wpdmpp_cur_symbol;
                     $thousand = isset($settings['thousand_separator']) ? $settings['thousand_separator'] : ',';
                     $decimal = isset($settings['decimal_separator']) ? $settings['decimal_separator'] : '.';
                     $decimals = isset($settings['decimal_points']) ? $settings['decimal_points'] : '2';
@@ -103,12 +113,12 @@ $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' 
                     <div class="wpdmpp-currency-position">
                         <label class="wpdmpp-currency-position__option <?php echo $settings['currency_position'] === 'before' ? 'is-selected' : ''; ?>">
                             <input type="radio" name="_wpdmpp_settings[currency_position]" value="before" <?php checked($settings['currency_position'], 'before'); ?>>
-                            <span class="wpdmpp-currency-position__example">$99</span>
+                            <span class="wpdmpp-currency-position__example js-position-example" data-position="before"><?php echo esc_html( $wpdmpp_cur_symbol . '99' ); ?></span>
                             <span class="wpdmpp-currency-position__text"><?php _e('Before', 'wpdm-premium-packages'); ?></span>
                         </label>
                         <label class="wpdmpp-currency-position__option <?php echo $settings['currency_position'] === 'after' ? 'is-selected' : ''; ?>">
                             <input type="radio" name="_wpdmpp_settings[currency_position]" value="after" <?php checked($settings['currency_position'], 'after'); ?>>
-                            <span class="wpdmpp-currency-position__example">99$</span>
+                            <span class="wpdmpp-currency-position__example js-position-example" data-position="after"><?php echo esc_html( '99' . $wpdmpp_cur_symbol ); ?></span>
                             <span class="wpdmpp-currency-position__text"><?php _e('After', 'wpdm-premium-packages'); ?></span>
                         </label>
                     </div>
@@ -361,6 +371,13 @@ jQuery(function ($) {
 
                 var preview = position === 'before' ? symbol + formatted : formatted + symbol;
                 $('#currency-preview').text(preview);
+
+                // The position examples illustrate the choice, so they have to show
+                // the symbol actually selected rather than a hard-coded dollar.
+                $('.js-position-example').each(function () {
+                    var $el = $(this);
+                    $el.text($el.data('position') === 'before' ? symbol + '99' : '99' + symbol);
+                });
             }
 
                 // Currency position toggle
