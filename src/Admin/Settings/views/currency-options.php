@@ -514,6 +514,59 @@ jQuery(function ($) {
 			</div>
 		</div>
 
+		<hr/>
+
+		<div class="row">
+			<div class="col-md-6 form-group">
+				<label>
+					<input type="hidden" name="_wpdmpp_settings[currency_float_enabled]" value="0"/>
+					<input type="checkbox" name="_wpdmpp_settings[currency_float_enabled]" value="1"
+						<?php checked( (int) get_wpdmpp_option( 'currency_float_enabled', 0, 'int' ), 1 ); ?> />
+					<?php esc_html_e( 'Show a floating currency panel on every page', 'wpdm-premium-packages' ); ?>
+				</label>
+				<span class="help-block">
+					<?php esc_html_e( 'A small pinned control so shoppers can switch currency anywhere, not only on the cart. Hidden automatically when there is only one currency to choose from.', 'wpdm-premium-packages' ); ?>
+				</span>
+			</div>
+
+			<div class="col-md-6 form-group">
+				<label><?php esc_html_e( 'Panel position', 'wpdm-premium-packages' ); ?></label>
+				<?php $wpdmpp_float_pos = get_wpdmpp_option( 'currency_float_position', 'bottom-left' ); ?>
+				<select name="_wpdmpp_settings[currency_float_position]" class="form-control">
+					<?php
+					foreach ( [
+						'bottom-left'  => __( 'Bottom left', 'wpdm-premium-packages' ),
+						'bottom-right' => __( 'Bottom right', 'wpdm-premium-packages' ),
+						'middle-left'  => __( 'Middle left', 'wpdm-premium-packages' ),
+						'middle-right' => __( 'Middle right', 'wpdm-premium-packages' ),
+					] as $wpdmpp_pos_key => $wpdmpp_pos_label ) :
+						?>
+						<option value="<?php echo esc_attr( $wpdmpp_pos_key ); ?>" <?php selected( $wpdmpp_float_pos, $wpdmpp_pos_key ); ?>>
+							<?php echo esc_html( $wpdmpp_pos_label ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+				<span class="help-block">
+					<?php esc_html_e( 'Other floating elements claim corners too: the File Cart tab sits middle right, and a download-limit or chat button often takes a bottom corner.', 'wpdm-premium-packages' ); ?>
+				</span>
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-md-4 form-group">
+				<label><?php esc_html_e( 'Distance from the edge', 'wpdm-premium-packages' ); ?></label>
+				<div class="input-group">
+					<input type="number" min="0" max="400" class="form-control"
+					       name="_wpdmpp_settings[currency_float_offset]"
+					       value="<?php echo esc_attr( get_wpdmpp_option( 'currency_float_offset', 20, 'int' ) ); ?>"/>
+					<span class="input-group-addon">px</span>
+				</div>
+				<span class="help-block">
+					<?php esc_html_e( 'Increase this to clear another floating button already in that corner.', 'wpdm-premium-packages' ); ?>
+				</span>
+			</div>
+		</div>
+
 	</div>
     </div>
 </div>

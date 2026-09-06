@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.6.2
+Stable tag: 7.6.3
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,10 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.6.3 - 2026.09.06 =
+* Added a floating currency panel that sits on every page, so a shopper can change currency from wherever they are rather than only from the cart or a sidebar. It stays collapsed to a small pill showing the current currency and expands to the full list when clicked
+* The floating panel is off by default and has its own settings: which corner it sits in and how far it sits from the edge, so it can be moved clear of a chat button, the File Cart tab or anything else already occupying that corner
 
 = 7.6.2 - 2026.09.06 =
 * Removed the per-currency price fields from the pricing section. They only covered the base price, so a package with licence tiers or extra gigs would have had some prices fixed per currency and the rest converted, which is not a coherent way to price. Every price is now converted at the live rate
