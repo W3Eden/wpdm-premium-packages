@@ -20,7 +20,6 @@ if (!empty($saved_order) && is_array($saved_order)) {
     }
     $payment_methods = $sorted;
 }
-$settings['currency_position'] = isset($settings['currency_position']) ? $settings['currency_position'] : 'before';
 ?>
 
 <style>
@@ -727,11 +726,12 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
     </div>
 </div>
 
+
+<script>
     (function($) {
         // Payment options initialization function - can be called on load and after AJAX
         function initPaymentOptions() {
             var $paymentMethods = $('#wpdmpp-payment-methods');
-            var $currencyDropdown = $('.wpdmpp-currecy-dropdown');
 
             // Initialize sortable with drag handle (only if not already initialized)
             if ($paymentMethods.length && !$paymentMethods.hasClass('ui-sortable')) {
@@ -750,10 +750,6 @@ $settings['currency_position'] = isset($settings['currency_position']) ? $settin
             // Tooltips
             $('.ttip').tooltip();
 
-            // Select2 for currency dropdowns (only if not already initialized)
-            if ($currencyDropdown.length && !$currencyDropdown.hasClass('select2-hidden-accessible')) {
-                $currencyDropdown.select2({width: '300px'});
-            }
         }
 
         // Currency preview update function
