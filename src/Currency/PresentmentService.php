@@ -291,21 +291,16 @@ class PresentmentService
             return null;
         }
 
-        // Carts pinned by an earlier version kept the code in the session, which
-        // expires well before the cart does. Where that record is still alive it is
-        // the truthful answer, so adopt it and write it down durably this time.
-        $session = Session::get('wpdmpp_cart_currency');
-        if (is_string($session) && $session !== '') {
-            $session = strtoupper($session);
-            update_option($cartId . '_currency', $session, false);
-
-            return $session;
-        }
-
-        // Nothing recorded anywhere: the cart predates the currency being stored
-        // with it, so its amounts are in the store currency. Falling through to
-        // whatever the shopper has since selected would relabel them without
-        // converting - which is how a 44 euro cart came to be charged as 44 pounds.
+        // No record, so the cart predates the currency being stored with it and its
+        // amounts are in the store currency.
+        //
+        // The session lock the previous version wrote is deliberately not consulted
+        // here. It records the currency that was current when the cart was first
+        // pinned, which is not the same claim as what the stored amounts are
+        // denominated in: the two diverge when the lock lapsed and was re-set, or
+        // when a guest cart was transferred to a user cart under a different id.
+        // Trusting it stamps a currency onto amounts that were never converted into
+        // it, which is the very fault this method exists to prevent.
         return $this->getStoreCurrency();
     }
 
