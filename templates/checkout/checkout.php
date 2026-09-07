@@ -175,8 +175,12 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
     'restNonce' => wp_create_nonce('wp_rest'),
     'cartUrl' => wpdmpp_cart_page(),
     'continueShoppingUrl' => wpdmpp_continue_shopping_url(),
+    // The symbol prices are shown with, and the code the payment is taken in.
+    // They are different currencies, so anything the script builds itself must
+    // use a converted amount with 'currency', never a raw one.
     'currency' => $currency,
     'currencyCode' => $currency_code,
+    'chargeSymbol' => wpdmpp_store_currency_sign(),
     'taxActive' => $tax_active,
     'collectBillingAddress' => $show_billing_address,
     'dataUrl' => WPDMPP_BASE_URL . 'assets/js/data/',

@@ -1493,6 +1493,21 @@ function wpdmpp_order_id() {
  *
  * @return string
  */
+/**
+ * Format a stored amount in the currency it is actually in.
+ *
+ * The counterpart to wpdmpp_display_price(): no conversion, and the store's own
+ * symbol. For order totals, lifetime spend and anything else quoting a figure as
+ * it was recorded.
+ *
+ * @param float $amount
+ *
+ * @return string
+ */
+function wpdmpp_store_price_format( $amount ) {
+    return wpdmpp_price_format( (float) $amount, wpdmpp_store_currency_sign() );
+}
+
 function wpdmpp_store_currency_sign() {
     $code = wpdmpp_currency_code();
 
