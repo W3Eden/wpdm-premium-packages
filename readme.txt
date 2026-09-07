@@ -218,7 +218,7 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 == Changelog ==
 
 = 7.7.0 - 2026.09.07 =
-* The currency switcher is back on the cart and checkout pages, where it now works: changing currency there re-renders the prices rather than being refused. It can be turned off in the currency settings
+* The currency switcher is no longer placed on the cart and checkout pages. The floating panel now works there, so a separate control on those pages was redundant. It remains available as a shortcode and as a widget
 * Currency selection is now presentation only. Prices everywhere - package pages, cart and checkout - are converted at the live rate into the currency the shopper picks, while the payment itself is taken in the store currency. The checkout says so plainly and names the amount that will be billed, so the gateway is not the first place a different figure appears
 * The cart now holds amounts in the store currency rather than in whichever currency was selected when each item went in. This is what removes the whole family of faults behind the recent releases: an amount and its currency can no longer come apart, because the cart only ever holds one currency and it is the one charged
 * Switching currency now works at any time, including with a full cart and part-way through checkout. The cart is no longer pinned, so the switcher no longer has to refuse, and the floating panel is no longer hidden once something is in the cart
