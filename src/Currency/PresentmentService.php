@@ -305,6 +305,20 @@ class PresentmentService
     }
 
     /**
+     * Whether a cart in progress fixes the currency.
+     *
+     * True once the cart holds anything: its item prices are stored already
+     * converted, so the currency they are in cannot change without re-pricing
+     * them. A switcher shown in this state can only refuse.
+     *
+     * @return bool
+     */
+    public function isCartPinned(): bool
+    {
+        return $this->getCartLockedCurrency() !== null;
+    }
+
+    /**
      * Identifier of the cart belonging to this visitor.
      *
      * Deliberately reads only the id, never the cart itself: building a cart reads

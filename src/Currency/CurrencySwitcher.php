@@ -113,6 +113,13 @@ class CurrencySwitcher
             return;
         }
 
+        // Once anything is in the cart the currency is fixed to the one its
+        // amounts were captured in, so offering the choice here would only
+        // produce a refusal. Hide it until the cart is empty again.
+        if ($presentment->isCartPinned()) {
+            return;
+        }
+
         $current  = $presentment->getCurrent();
         $service  = CurrencyService::getInstance();
         $position = $this->floatingPosition();
