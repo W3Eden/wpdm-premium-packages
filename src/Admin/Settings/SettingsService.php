@@ -171,6 +171,13 @@ class SettingsService
             update_option('_wpdmpp_settings', $settings);
 
             // Fire action after saving
+            // The refresh interval is baked into the scheduled job's own repeat
+            // interval, so a saved change has to be pushed to it - otherwise the
+            // setting reads as changed while the job keeps its old cadence.
+            if (class_exists('\WPDMPP\Core\Jobs\ExchangeRateRefreshJob')) {
+                \WPDMPP\Core\Jobs\ExchangeRateRefreshJob::reschedule();
+            }
+
             do_action('wpdmpp_after_save_settings');
         }
 

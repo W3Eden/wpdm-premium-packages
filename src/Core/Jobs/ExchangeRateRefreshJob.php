@@ -16,16 +16,19 @@ defined('ABSPATH') || exit;
 class ExchangeRateRefreshJob extends Job
 {
     /**
-     * Unique code, so re-scheduling replaces rather than duplicates.
+     * Unique code. CronJob::create() returns any existing job with this code
+     * untouched rather than replacing it, which is why changing the interval goes
+     * through reschedule() below instead of scheduling again.
      */
     public const CODE = 'wpdmpp_exchange_rate_refresh';
 
     /**
      * Fetch and store a rate snapshot.
      *
-     * Runs on a short interval but does its own once-a-day check, matching the
-     * daily sales job: a site with unreliable cron gets several chances to fire
-     * each day without spending several days' worth of a provider's quota.
+     * Wakes more often than it refreshes and gates on the configured interval,
+     * matching the daily sales job: a site with unreliable cron gets several
+     * chances to fire within each window without spending several windows' worth
+     * of a provider's quota.
      *
      * @param object|array $data Job payload.
      *
@@ -42,8 +45,9 @@ class ExchangeRateRefreshJob extends Job
             return true;
         }
 
-        $lastRun = (int) get_option('__wpdmpp_rates_last_attempt', 0);
-        if ($lastRun > 0 && (time() - $lastRun) < 12 * HOUR_IN_SECONDS) {
+        $lastRun  = (int) get_option('__wpdmpp_rates_last_attempt', 0);
+        $interval = $service->getRefreshIntervalHours() * HOUR_IN_SECONDS;
+        if ($lastRun > 0 && (time() - $lastRun) < $interval) {
             $this->log('Rates were refreshed recently; skipping');
             return true;
         }
@@ -87,12 +91,60 @@ class ExchangeRateRefreshJob extends Job
             [],
             0,                  // start now
             0,                  // repeat indefinitely
-            6 * HOUR_IN_SECONDS,
+            self::wakeInterval(),
             'premium-packages',
             5,
             3,
             self::CODE
         );
+    }
+
+    /**
+     * Apply a changed interval to the job already in the queue.
+     *
+     * Scheduling again would not do it: CronJob::create() finds the existing row by
+     * code and hands it back as-is, so the setting would read as changed while the
+     * job kept its old cadence.
+     *
+     * @return void
+     */
+    public static function reschedule(): void
+    {
+        global $wpdb;
+
+        $existing = $wpdb->get_var($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->prefix}ahm_cron_jobs WHERE code = %s AND status IN ('pending', 'running')",
+            self::CODE
+        ));
+
+        if (!$existing) {
+            self::schedule();
+            return;
+        }
+
+        $wpdb->update(
+            "{$wpdb->prefix}ahm_cron_jobs",
+            ['interval_seconds' => self::wakeInterval()],
+            ['ID' => (int) $existing],
+            ['%d'],
+            ['%d']
+        );
+    }
+
+    /**
+     * How often the job wakes, as opposed to how often it refreshes.
+     *
+     * Half the configured interval, so a missed tick still leaves a chance to fire
+     * inside the window, with a floor of an hour so a one-hour setting does not ask
+     * cron for something it cannot deliver.
+     *
+     * @return int Seconds.
+     */
+    private static function wakeInterval(): int
+    {
+        $hours = ExchangeRateService::getInstance()->getRefreshIntervalHours();
+
+        return (int) max(HOUR_IN_SECONDS, floor($hours / 2) * HOUR_IN_SECONDS);
     }
 
     /**

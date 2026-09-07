@@ -33,6 +33,7 @@ $providers  = $rateSvc->getProviders();
 $baseCurrency  = wpdmpp_base_currency_code();
 $activeProvider = (string) ( $settings['rate_provider'] ?? \WPDMPP\Currency\Providers\FrankfurterProvider::ID );
 $maxAge        = $rateSvc->getMaxAgeHours();
+$refreshEvery  = $rateSvc->getRefreshIntervalHours();
 $lastError     = get_option( '__wpdmpp_rates_last_error', '' );
 $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' )
 	? \WPDMPP_INSTALLER::countLegacyForeignOrders()
@@ -627,6 +628,20 @@ jQuery(function ($) {
 				<input type="password" class="form-control" name="_wpdmpp_settings[rate_provider_key]"
 				       value="<?php echo esc_attr( $settings['rate_provider_key'] ?? '' ); ?>"
 				       autocomplete="off" />
+			</div>
+			<div class="col-md-3 form-group">
+				<label><?php esc_html_e( 'Refresh rates every', 'wpdm-premium-packages' ); ?></label>
+				<div class="input-group">
+					<input type="number"
+					       min="<?php echo esc_attr( \WPDMPP\Currency\ExchangeRateService::MIN_REFRESH_INTERVAL_HOURS ); ?>"
+					       max="<?php echo esc_attr( \WPDMPP\Currency\ExchangeRateService::MAX_REFRESH_INTERVAL_HOURS ); ?>"
+					       class="form-control" name="_wpdmpp_settings[rate_refresh_interval_hours]"
+					       value="<?php echo esc_attr( $refreshEvery ); ?>" />
+					<span class="input-group-addon"><?php esc_html_e( 'hours', 'wpdm-premium-packages' ); ?></span>
+				</div>
+				<span class="help-block">
+					<?php esc_html_e( 'Most providers publish once a day, so refreshing more often than that returns the same figures. Prices are shown from the stored rate, never fetched while somebody is browsing.', 'wpdm-premium-packages' ); ?>
+				</span>
 			</div>
 			<div class="col-md-3 form-group">
 				<label><?php esc_html_e( 'Treat rates as stale after', 'wpdm-premium-packages' ); ?></label>

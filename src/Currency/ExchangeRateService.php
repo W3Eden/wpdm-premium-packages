@@ -40,6 +40,23 @@ class ExchangeRateService
      */
     public const DEFAULT_MAX_AGE_HOURS = 36;
 
+    /**
+     * Hours between refreshes when nothing is configured.
+     *
+     * Twelve because the default provider republishes once a day from central bank
+     * data: asking twice a day catches the new publication promptly without
+     * spending requests on numbers that have not changed.
+     */
+    public const DEFAULT_REFRESH_INTERVAL_HOURS = 12;
+
+    /**
+     * Bounds for the configured interval. The lower one keeps a misconfigured site
+     * from hammering a provider on every cron tick; the upper is a week, past which
+     * the rates would be stale under any reasonable max-age setting.
+     */
+    public const MIN_REFRESH_INTERVAL_HOURS = 1;
+    public const MAX_REFRESH_INTERVAL_HOURS = 168;
+
     private function __construct()
     {
     }
@@ -323,6 +340,29 @@ class ExchangeRateService
         global $wpdb;
 
         return (int) $wpdb->get_var("SELECT MAX(fetched_at) FROM {$wpdb->prefix}wpdmpp_rates");
+    }
+
+    /**
+     * How long to leave between refreshes.
+     *
+     * The job itself wakes more often than this; this is the gate that decides
+     * whether a wake-up actually calls the provider.
+     *
+     * @return int Hours.
+     */
+    public function getRefreshIntervalHours(): int
+    {
+        $hours = (int) get_wpdmpp_option(
+            'rate_refresh_interval_hours',
+            self::DEFAULT_REFRESH_INTERVAL_HOURS,
+            'int'
+        );
+
+        if ($hours < self::MIN_REFRESH_INTERVAL_HOURS) {
+            return self::DEFAULT_REFRESH_INTERVAL_HOURS;
+        }
+
+        return min($hours, self::MAX_REFRESH_INTERVAL_HOURS);
     }
 
     /**
