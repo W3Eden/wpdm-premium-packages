@@ -1361,7 +1361,7 @@ class OrderService {
             return;
         }
 
-        $csign = wpdmpp_currency_sign();
+        $csign = wpdmpp_store_currency_sign();
         $csign_before = wpdmpp_currency_sign_position() == 'before' ? $csign : '';
         $csign_after = wpdmpp_currency_sign_position() == 'after' ? $csign : '';
         $link = wpdm_query_var('udb_page') ? get_permalink() . "?udb_page=purchases/" : get_permalink();

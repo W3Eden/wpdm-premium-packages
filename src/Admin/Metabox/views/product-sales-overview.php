@@ -212,7 +212,7 @@ $total_renews = $wpdb->get_var($wpdb->prepare(
 ));
 $total_renews = $total_renews ? (float)$total_renews : 0;
 
-$currency = wpdmpp_currency_sign();
+$currency = wpdmpp_store_currency_sign();
 $total_sales = (float)$sales->total_sales;
 $total_earning = $total_sales + $total_renews;
 ?>

@@ -1324,7 +1324,7 @@ function wpdmpp_recalculate_sales() {
 
     update_post_meta( $id, '__wpdm_sales_amount', $data->sales_amount );
     update_post_meta( $id, '__wpdm_sales_count', $data->sales_quantity );
-    $data->sales_amount   = wpdmpp_currency_sign() . floatval( $data->sales_amount );
+    $data->sales_amount   = wpdmpp_store_currency_sign() . floatval( $data->sales_amount );
     $data->sales_quantity = intval( $data->sales_quantity );
     wp_send_json( $data );
 }
@@ -1481,6 +1481,24 @@ function wpdmpp_price_range( $pid ) {
 
 function wpdmpp_order_id() {
     return Session::get( 'orderid' );
+}
+
+/**
+ * The symbol of the currency money is actually in.
+ *
+ * For anything showing a stored amount as it stands - admin totals, order and
+ * payout figures, emails, coupon values - where converting would be wrong and
+ * labelling with the viewer's selected currency would be a lie. Shopper-facing
+ * prices use wpdmpp_currency_sign() with a converted amount instead.
+ *
+ * @return string
+ */
+function wpdmpp_store_currency_sign() {
+    $code = wpdmpp_currency_code();
+
+    return class_exists( '\WPDMPP\Core\CurrencyService' )
+        ? \WPDMPP\Core\CurrencyService::getInstance()->getCurrencySymbol( $code )
+        : $code;
 }
 
 function wpdmpp_currency_sign() {

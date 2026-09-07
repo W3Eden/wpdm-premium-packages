@@ -92,7 +92,7 @@ if(!\WPDM\__\Session::get('daily_sales')) {
     $daily_sales = \WPDM\__\Session::get('daily_sales');
 }
 
-$currency = wpdmpp_currency_sign();
+$currency = wpdmpp_store_currency_sign();
 $today_sales = $daily_sales['sales'][$today] ?? 0;
 $yesterday_sales = $daily_sales['sales'][$yesterday] ?? 0;
 

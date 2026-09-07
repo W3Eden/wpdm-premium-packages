@@ -313,7 +313,7 @@ $wd_modal_inner = trim( ob_get_clean() );
 
 <script>
     jQuery(function ($) {
-        var cs = '<?php echo esc_js( wpdmpp_currency_sign() ); ?>',
+        var cs = '<?php echo esc_js( wpdmpp_store_currency_sign() ); ?>',
             mb = <?php echo number_format( $matured_balance, 2, '.', '' ); ?>,
             wd = <?php echo number_format( $total_withdraws, 2, '.', '' ); ?>;
         var wdModalHtml = <?php echo wp_json_encode( $wd_modal_inner ); ?>;

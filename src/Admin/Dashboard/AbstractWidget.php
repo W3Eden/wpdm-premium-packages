@@ -271,7 +271,7 @@ abstract class AbstractWidget implements WidgetInterface
             return wpdmpp_base_price_format($amount);
         }
 
-        return wpdmpp_currency_sign() . number_format($amount, 2, '.', ',');
+        return wpdmpp_store_currency_sign() . number_format($amount, 2, '.', ',');
     }
 
     /**

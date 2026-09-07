@@ -263,7 +263,7 @@ class MetaboxService
     {
         $totalSales = wpdmpp_total_sales('', $postId, '', '');
         $totalPurchases = wpdmpp_total_purchase($postId);
-        $currency = wpdmpp_currency_sign();
+        $currency = wpdmpp_store_currency_sign();
         ?>
         <div style="padding: 15px;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
@@ -375,7 +375,7 @@ class MetaboxService
             'total' => (float) ($sales->total_sales ?? 0),
             'total_orders' => (int) ($sales->total_orders ?? 0),
             'total_quantity' => (int) ($sales->total_quantity ?? 0),
-            'currency' => wpdmpp_currency_sign(),
+            'currency' => wpdmpp_store_currency_sign(),
         ];
     }
 }
