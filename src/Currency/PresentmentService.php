@@ -85,11 +85,6 @@ class PresentmentService
             return $this->current = $store;
         }
 
-        $locked = $this->getCartLockedCurrency();
-        if ($locked !== null) {
-            return $this->current = $locked;
-        }
-
         $chosen = Session::get(self::SESSION_KEY);
         if (is_string($chosen) && $chosen !== '' && $this->isAvailable($chosen)) {
             return $this->current = strtoupper($chosen);
@@ -269,108 +264,8 @@ class PresentmentService
     // CART LOCKING
     // =========================================================================
 
-    /**
-     * The currency a cart in progress is pinned to, if any.
-     *
-     * @return string|null
-     */
-    public function getCartLockedCurrency(): ?string
-    {
-        $cartId = $this->getCartId();
-        if ($cartId === '') {
-            return null;
-        }
 
-        $code = get_option($cartId . '_currency', '');
-        if (is_string($code) && $code !== '') {
-            return strtoupper($code);
-        }
 
-        $items = get_option($cartId, '');
-        if (!is_array($items) || empty($items)) {
-            return null;
-        }
 
-        // No record, so the cart predates the currency being stored with it and its
-        // amounts are in the store currency.
-        //
-        // The session lock the previous version wrote is deliberately not consulted
-        // here. It records the currency that was current when the cart was first
-        // pinned, which is not the same claim as what the stored amounts are
-        // denominated in: the two diverge when the lock lapsed and was re-set, or
-        // when a guest cart was transferred to a user cart under a different id.
-        // Trusting it stamps a currency onto amounts that were never converted into
-        // it, which is the very fault this method exists to prevent.
-        return $this->getStoreCurrency();
-    }
 
-    /**
-     * Whether a cart in progress fixes the currency.
-     *
-     * True once the cart holds anything: its item prices are stored already
-     * converted, so the currency they are in cannot change without re-pricing
-     * them. A switcher shown in this state can only refuse.
-     *
-     * @return bool
-     */
-    public function isCartPinned(): bool
-    {
-        return $this->getCartLockedCurrency() !== null;
-    }
-
-    /**
-     * Identifier of the cart belonging to this visitor.
-     *
-     * Deliberately reads only the id, never the cart itself: building a cart reads
-     * prices, which resolves the current currency, which would arrive back here.
-     *
-     * @return string
-     */
-    private function getCartId(): string
-    {
-        if (!class_exists('\WPDMPP\Cart\CartService')) {
-            return '';
-        }
-
-        try {
-            return \WPDMPP\Cart\CartService::instance()->getCartId();
-        } catch (\Throwable $e) {
-            return '';
-        }
-    }
-
-    /**
-     * Pin the cart to a currency, so adding a second item cannot re-price the first.
-     *
-     * @param string $code
-     *
-     * @return void
-     */
-    public function lockCart(string $code): void
-    {
-        $cartId = $this->getCartId();
-        if ($cartId === '') {
-            return;
-        }
-
-        update_option($cartId . '_currency', strtoupper($code), false);
-        $this->current = null;
-    }
-
-    /**
-     * Release the pin, once the cart is empty or the order is placed.
-     *
-     * @return void
-     */
-    public function unlockCart(): void
-    {
-        $cartId = $this->getCartId();
-        if ($cartId !== '') {
-            delete_option($cartId . '_currency');
-        }
-
-        // Carts pinned by an earlier version kept the code in the session.
-        Session::clear('wpdmpp_cart_currency');
-        $this->current = null;
-    }
 }

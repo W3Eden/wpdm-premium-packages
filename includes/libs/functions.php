@@ -1778,6 +1778,24 @@ function wpdmpp_sanitize_alphanum( $id ) {
  *
  * @return string
  */
+/**
+ * Format a stored amount for display in the shopper's selected currency.
+ *
+ * Cart and order amounts are held in the store currency, because that is what is
+ * charged. Currency selection is presentation: this is the one seam where a stored
+ * figure becomes a displayed one, so a caller either shows money through this or
+ * shows the amount that will actually be billed - never a stored amount wearing a
+ * selected currency's symbol, which is how the two came apart before.
+ *
+ * @param float $amount        Amount in the store currency.
+ * @param bool  $currency_sign Passed through to wpdmpp_price_format().
+ *
+ * @return string
+ */
+function wpdmpp_display_price( $amount, $currency_sign = true ) {
+    return wpdmpp_price_format( wpdmpp_present_price( (float) $amount ), $currency_sign );
+}
+
 function wpdmpp_price_format( $price, $currency_sign = true, $thousand_separator = true ) {
     $ts            = $thousand_separator ? get_wpdmpp_option( 'thousand_separator' ) : '';
     $ds            = $thousand_separator ? get_wpdmpp_option( 'decimal_separator' ) : '.';

@@ -8,7 +8,6 @@
 
 use WPDMPP\Core\CurrencyService;
 use WPDMPP\Currency\ExchangeRateService;
-use WPDMPP\Currency\Providers\ManualRateProvider;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -32,7 +31,7 @@ $health     = $rateSvc->getHealth();
 $providers  = $rateSvc->getProviders();
 
 $baseCurrency  = wpdmpp_base_currency_code();
-$activeProvider = (string) ( $settings['rate_provider'] ?? ManualRateProvider::ID );
+$activeProvider = (string) ( $settings['rate_provider'] ?? \WPDMPP\Currency\Providers\FrankfurterProvider::ID );
 $maxAge        = $rateSvc->getMaxAgeHours();
 $lastError     = get_option( '__wpdmpp_rates_last_error', '' );
 $legacyForeign = method_exists( '\WPDMPP_INSTALLER', 'countLegacyForeignOrders' )
@@ -562,7 +561,7 @@ jQuery(function ($) {
             </div>
             <div>
                 <h3 class="wpdmpp-pm-card__title"><?php esc_html_e( 'Exchange Rates', 'wpdm-premium-packages' ); ?></h3>
-                <div class="wpdmpp-pm-card__subtitle"><?php esc_html_e( 'Where rates come from, how fresh they are, and manual overrides', 'wpdm-premium-packages' ); ?></div>
+                <div class="wpdmpp-pm-card__subtitle"><?php esc_html_e( 'Where rates come from and how fresh they are', 'wpdm-premium-packages' ); ?></div>
             </div>
         </div>
 
@@ -650,7 +649,7 @@ jQuery(function ($) {
 		<?php $latest = $rateSvc->getLatestRates(); ?>
 		<?php if ( empty( $latest ) ) : ?>
 			<div class="wpdmpp-cur-empty">
-				<?php esc_html_e( 'No rates stored yet. Refresh from a provider, or enter one manually below.', 'wpdm-premium-packages' ); ?>
+				<?php esc_html_e( 'No rates stored yet. Refresh from a provider to fetch them.', 'wpdm-premium-packages' ); ?>
 			</div>
 		<?php else : ?>
 			<div style="overflow-x:auto;">
@@ -677,38 +676,6 @@ jQuery(function ($) {
 			</div>
 		<?php endif; ?>
 
-		<h4 style="margin-top:24px;"><?php esc_html_e( 'Manual rate', 'wpdm-premium-packages' ); ?></h4>
-		<p class="help-block">
-			<?php
-			printf(
-				/* translators: %s: reporting currency code */
-				esc_html__( 'Overrides whatever a provider supplies. Enter how many units of the quote currency one %s buys.', 'wpdm-premium-packages' ),
-				esc_html( $baseCurrency )
-			);
-			?>
-		</p>
-		<div class="row">
-			<div class="col-md-4 form-group">
-				<label><?php esc_html_e( 'Quote currency', 'wpdm-premium-packages' ); ?></label>
-				<select id="wpdmpp-manual-quote" class="form-control">
-					<?php foreach ( $currencies as $code => $c ) : ?>
-						<?php if ( $code === $baseCurrency ) { continue; } ?>
-						<option value="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( $code ); ?></option>
-					<?php endforeach; ?>
-				</select>
-			</div>
-			<div class="col-md-4 form-group">
-				<label><?php esc_html_e( 'Rate', 'wpdm-premium-packages' ); ?></label>
-				<input type="number" step="0.000001" min="0" id="wpdmpp-manual-rate" class="form-control" placeholder="1.085000" />
-			</div>
-			<div class="col-md-4 form-group" style="padding-top:26px;">
-				<button type="button" class="btn btn-secondary" id="wpdmpp-save-manual-rate">
-					<?php esc_html_e( 'Save rate', 'wpdm-premium-packages' ); ?>
-				</button>
-				<span id="wpdmpp-manual-rate-msg" style="margin-left:8px;color:#64748b;"></span>
-			</div>
-		</div>
-
 	</div>
     </div>
 </div>
@@ -732,23 +699,5 @@ jQuery(function ($) {
 			});
 		});
 
-		$('#wpdmpp-save-manual-rate').on('click', function () {
-			var $btn = $(this), $msg = $('#wpdmpp-manual-rate-msg');
-			$btn.prop('disabled', true);
-
-			$.post(ajaxurl, {
-				action: 'wpdmpp_save_manual_rate',
-				_wpnonce: nonce,
-				quote: $('#wpdmpp-manual-quote').val(),
-				rate: $('#wpdmpp-manual-rate').val()
-			}, function (res) {
-				$msg.text(res && res.data ? res.data.message : '');
-				if (res && res.success) { setTimeout(function () { location.reload(); }, 700); }
-			}).fail(function () {
-				$msg.text(<?php echo wp_json_encode( __( 'The request failed.', 'wpdm-premium-packages' ) ); ?>);
-			}).always(function () {
-				$btn.prop('disabled', false);
-			});
-		});
 	});
 </script>

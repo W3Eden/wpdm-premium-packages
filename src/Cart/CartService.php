@@ -195,15 +195,6 @@ class CartService {
         $item = apply_filters('wpdmpp_before_addtocart_item', $item, $productId, $data);
 
         $cart->addItem($item);
-
-        // Record the currency the item's price was captured in, before saving, so
-        // the cart and its currency are written together. Prices on cart items are
-        // already converted, so a cart that loses this record would have its
-        // amounts relabelled with whatever currency was current and charged as-is.
-        if ($cart->getCurrency() === '' && function_exists('wpdmpp_currency_code')) {
-            $cart->setCurrency(wpdmpp_currency_code());
-        }
-
         $this->saveCart($cart);
 
         do_action('wpdmpp_item_added_to_cart', $productId, $item, $cart);
@@ -368,11 +359,6 @@ class CartService {
                 Session::clear('tax');
                 Session::clear('subtotal');
             }
-        }
-
-        // Cart is empty, so the currency pin has nothing left to protect.
-        if (class_exists('\WPDMPP\Currency\PresentmentService')) {
-            \WPDMPP\Currency\PresentmentService::getInstance()->unlockCart();
         }
 
         do_action('wpdmpp_cart_cleared', $cartId);
@@ -787,6 +773,29 @@ class CartService {
      * @return array
      */
     private function buildItemData(int $productId, array $data): array {
+        // The cart holds amounts in the store currency, which is also the currency
+        // the order is charged in. Conversion is presentation only and happens where
+        // a price is displayed, so everything read here must be the stored figure -
+        // capturing a converted one would bake a rate into the cart and make what is
+        // charged depend on the currency that happened to be selected at the time.
+        if (class_exists('\WPDMPP\Currency\PriceFilter')) {
+            return \WPDMPP\Currency\PriceFilter::getInstance()->withoutConversion(
+                fn() => $this->buildItemDataRaw($productId, $data)
+            );
+        }
+
+        return $this->buildItemDataRaw($productId, $data);
+    }
+
+    /**
+     * Build item data from product and request data.
+     *
+     * @param int   $productId
+     * @param array $data
+     *
+     * @return array
+     */
+    private function buildItemDataRaw(int $productId, array $data): array {
         $product = null;
         $productName = get_the_title($productId) ?: '';
         $basePrice = 0;

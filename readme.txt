@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.6.3
+Stable tag: 7.7.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,13 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.7.0 - 2026.09.07 =
+* Currency selection is now presentation only. Prices everywhere - package pages, cart and checkout - are converted at the live rate into the currency the shopper picks, while the payment itself is taken in the store currency. The checkout says so plainly and names the amount that will be billed, so the gateway is not the first place a different figure appears
+* The cart now holds amounts in the store currency rather than in whichever currency was selected when each item went in. This is what removes the whole family of faults behind the recent releases: an amount and its currency can no longer come apart, because the cart only ever holds one currency and it is the one charged
+* Switching currency now works at any time, including with a full cart and part-way through checkout. The cart is no longer pinned, so the switcher no longer has to refuse, and the floating panel is no longer hidden once something is in the cart
+* Removed the manual exchange rate option. With conversion being presentational and rates fetched daily from the provider, a hand-entered rate only added a way for displayed prices to drift from the market without changing what is actually charged
+* Existing carts are converted back to store-currency amounts on upgrade, so a cart left over from a previous version is not read as though its converted figures were store-currency ones
 
 = 7.6.3 - 2026.09.06 =
 * Fixed adding to cart capturing the price before it had been converted, so a package shown at 37.84 in the selected currency went into the cart at its unconverted 44.00 and was labelled with the selected currency's symbol. The add to cart handlers and the filter that converts prices were both hooked on init at priority 10, with the handlers registered first, so the cart read the price a moment before conversion was in place. The filter is now installed ahead of anything that reads a price

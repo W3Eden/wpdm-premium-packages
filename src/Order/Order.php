@@ -250,9 +250,21 @@ class Order implements \Countable, \IteratorAggregate {
         }
 
         $this->date = time();
+
+        // An order is always denominated in the store currency, which is the one
+        // the shopper is charged in. The currency they were browsing in is a
+        // display preference and never reaches the order: recording it here would
+        // label store-currency amounts with a currency they were not converted
+        // into, and the gateway would then charge that figure in that currency.
+        $storeCode = class_exists('\WPDMPP\Currency\PresentmentService')
+            ? \WPDMPP\Currency\PresentmentService::getInstance()->getStoreCurrency()
+            : (function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD');
+
         $this->currency = [
-            'sign' => function_exists('wpdmpp_currency_sign') ? wpdmpp_currency_sign() : '$',
-            'code' => function_exists('wpdmpp_currency_code') ? wpdmpp_currency_code() : 'USD',
+            'sign' => class_exists('\WPDMPP\Core\CurrencyService')
+                ? \WPDMPP\Core\CurrencyService::getInstance()->getCurrencySymbol($storeCode)
+                : '$',
+            'code' => $storeCode,
         ];
     }
 

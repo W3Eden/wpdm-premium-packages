@@ -1173,9 +1173,11 @@ class CheckoutEndpoint {
             'subtotal' => (float) \wpdmpp_get_cart_subtotal(),
             'discount' => (float) \wpdmpp_get_cart_discount(),
             'total' => (float) \wpdmpp_get_cart_total(),
-            'subtotal_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_subtotal()),
-            'discount_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_discount()),
-            'total_formatted' => \wpdmpp_price_format(\wpdmpp_get_cart_total()),
+            // The raw figures above stay in the store currency, which is what is
+            // charged; only the formatted strings are converted for display.
+            'subtotal_formatted' => \wpdmpp_display_price(\wpdmpp_get_cart_subtotal()),
+            'discount_formatted' => \wpdmpp_display_price(\wpdmpp_get_cart_discount()),
+            'total_formatted' => \wpdmpp_display_price(\wpdmpp_get_cart_total()),
             'coupon' => $coupon ? [
                 'code' => $coupon['code'] ?? '',
                 'discount' => (float) ($coupon['discount'] ?? 0),

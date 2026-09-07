@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
         /**
          * @var float
          */
-        private $dbVersion = 588.0;
+        private $dbVersion = 589.0;
 
 
         function __construct()
@@ -543,6 +543,9 @@ if (!defined('ABSPATH')) {
 			$installer->addIndex( 'ahm_withdraws', 'uid' );
 			$installer->addIndex( 'ahm_withdraws', 'status' );
 
+			// --- Display-only currency (db 589) ----------------------------------
+			$installer->normaliseCartsToStoreCurrency();
+
 			update_option( '__wpdmpp_db_version', $installer->dbVersion, false );
 		}
 
@@ -742,4 +745,62 @@ if (!defined('ABSPATH')) {
 
             return false;
         }
-    }
+    
+        /**
+         * Return carts to store-currency amounts.
+         *
+         * Carts used to hold amounts already converted into whichever currency the
+         * shopper had selected, with the code kept beside them. Currency selection is
+         * presentation now and the charge is always taken in the store currency, so a
+         * cart left holding a converted figure would be read as a store-currency one
+         * and billed at the converted number - 37.84 charged as 37.84 EUR rather than
+         * the 44.00 EUR it stands for.
+         *
+         * Each such cart is converted back at the rate between its recorded currency
+         * and the store's, and the now-meaningless record removed. Carts with no
+         * record were always in the store currency and are left alone.
+         *
+         * @return void
+         */
+        function normaliseCartsToStoreCurrency()
+        {
+            global $wpdb;
+
+            if ( ! class_exists( '\\WPDMPP\\Currency\\PresentmentService' ) ) {
+                return;
+            }
+
+            $store   = \WPDMPP\Currency\PresentmentService::getInstance()->getStoreCurrency();
+            $records = $wpdb->get_col(
+                "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '%\_cart\_currency'"
+            );
+
+            foreach ( (array) $records as $record ) {
+                $cartId = substr( $record, 0, -9 );
+                $code   = strtoupper( (string) get_option( $record, '' ) );
+                $items  = get_option( $cartId );
+
+                if ( $code !== '' && $code !== $store && is_array( $items ) && $items ) {
+                    $rate = \WPDMPP\Currency\ExchangeRateService::getInstance()->getRate( $store, $code );
+
+                    if ( is_numeric( $rate ) && (float) $rate > 0 ) {
+                        foreach ( $items as $pid => $item ) {
+                            foreach ( [ 'price', 'role_discount', 'coupon_discount' ] as $field ) {
+                                if ( isset( $item[ $field ] ) && is_numeric( $item[ $field ] ) ) {
+                                    $items[ $pid ][ $field ] = round( (float) $item[ $field ] / (float) $rate, 2 );
+                                }
+                            }
+
+                            if ( isset( $item['license']['price'] ) && is_numeric( $item['license']['price'] ) ) {
+                                $items[ $pid ]['license']['price'] = round( (float) $item['license']['price'] / (float) $rate, 2 );
+                            }
+                        }
+
+                        update_option( $cartId, $items, false );
+                    }
+                }
+
+                delete_option( $record );
+            }
+        }
+}

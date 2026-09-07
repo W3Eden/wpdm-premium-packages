@@ -13,7 +13,6 @@
 
 namespace WPDMPP\Currency;
 
-use WPDMPP\Currency\Providers\ManualRateProvider;
 
 defined('ABSPATH') || exit;
 
@@ -73,7 +72,6 @@ class ExchangeRateService
         }
 
         $providers = [
-            ManualRateProvider::ID => new ManualRateProvider(),
         ];
 
         /**
@@ -98,11 +96,8 @@ class ExchangeRateService
      */
     public function getActiveProvider(): ?RateProviderInterface
     {
-        // Frankfurter is the default because it works with no configuration at all;
-        // manual entry only becomes the fallback if no provider is registered.
-        $default   = class_exists('\\WPDMPP\\Currency\\Providers\\FrankfurterProvider')
-            ? \WPDMPP\Currency\Providers\FrankfurterProvider::ID
-            : ManualRateProvider::ID;
+        // Frankfurter is the default because it works with no configuration at all.
+        $default   = \WPDMPP\Currency\Providers\FrankfurterProvider::ID;
         $id        = (string) get_wpdmpp_option('rate_provider', $default);
         $providers = $this->getProviders();
 
@@ -116,7 +111,7 @@ class ExchangeRateService
     /**
      * Rate to convert 1 unit of $from into $to.
      *
-     * Resolution order is deliberate: same-currency is free, a manually entered
+     * Resolution order is deliberate: same-currency is free, a stored
      * rate beats a fetched one because a human overrode it on purpose, then the
      * newest stored snapshot, then the inverse of the opposite pair. Returns null
      * when nothing is known — callers must treat that as "cannot convert" and not
@@ -169,13 +164,6 @@ class ExchangeRateService
      */
     private function resolveRate(string $from, string $to): ?float
     {
-        // A manual rate is an explicit human decision and outranks any feed.
-        $manual = new ManualRateProvider();
-        $result = $manual->fetchRates($from, [$to]);
-        if (!empty($result['rates'][$to])) {
-            return (float) $result['rates'][$to];
-        }
-
         $stored = $this->getStoredRate($from, $to);
         if ($stored !== null) {
             return $stored;

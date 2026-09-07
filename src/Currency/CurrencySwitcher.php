@@ -113,13 +113,6 @@ class CurrencySwitcher
             return;
         }
 
-        // Once anything is in the cart the currency is fixed to the one its
-        // amounts were captured in, so offering the choice here would only
-        // produce a refusal. Hide it until the cart is empty again.
-        if ($presentment->isCartPinned()) {
-            return;
-        }
-
         $current  = $presentment->getCurrent();
         $service  = CurrencyService::getInstance();
         $position = $this->floatingPosition();
@@ -411,12 +404,6 @@ class CurrencySwitcher
 
         // A cart in progress fixes the currency; changing it now would re-price
         // items the shopper has already decided on.
-        if ($presentment->getCartLockedCurrency() !== null && $presentment->getCartLockedCurrency() !== $code) {
-            wp_send_json_error([
-                'message' => __('Empty your cart before changing currency.', 'wpdm-premium-packages'),
-            ]);
-        }
-
         if (!$presentment->setCurrent($code)) {
             wp_send_json_error([
                 'message' => __('That currency is not available.', 'wpdm-premium-packages'),
