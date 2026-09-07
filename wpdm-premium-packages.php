@@ -139,6 +139,16 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 				if ( class_exists( '\WPDMPP\Customer\BillingInfoService' ) ) {
 					\WPDMPP\Customer\BillingInfoService::getInstance()->register();
 				}
+
+				// Prices must be converted before anything reads one. The add to cart
+				// handlers run on init at priority 10, the same priority as
+				// Plugin::init(), and are hooked first — so registering this there
+				// installed the filter after the cart had already captured the price.
+				// The result was a cart holding unconverted amounts while the page
+				// around it displayed converted ones.
+				if ( class_exists( '\WPDMPP\Currency\PriceFilter' ) ) {
+					\WPDMPP\Currency\PriceFilter::getInstance()->register();
+				}
 			}, 1 );
 
 			add_action( 'init', function () {
