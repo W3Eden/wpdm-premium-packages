@@ -744,10 +744,10 @@ class ExchangeRateService
      * their currency is known.
      *
      * This is the one place history is allowed to change, and only because the
-     * previous figure was a placeholder rather than a captured rate: phase 1 had no
-     * rate source, so pre-existing foreign orders were left at 1.0 and flagged. Once
-     * an admin supplies a rate, restating them is strictly more truthful than
-     * leaving a known-wrong number in the reports.
+     * previous figure was a placeholder rather than a captured rate: orders that
+     * predate rate tracking were left at 1.0 and flagged. Once a rate is known,
+     * restating them is strictly more truthful than leaving a known-wrong number in
+     * the reports.
      *
      * Orders whose rate was captured at checkout are never touched - they are
      * identified by having a rate other than exactly 1.0, or by being in the base

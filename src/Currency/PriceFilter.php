@@ -19,7 +19,7 @@
  * back as the new base price, quietly re-pricing the product on every save.
  *
  * @package WPDMPP\Currency
- * @since   7.6.1
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency;

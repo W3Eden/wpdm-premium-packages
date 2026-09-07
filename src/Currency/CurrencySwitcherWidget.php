@@ -3,7 +3,7 @@
  * Sidebar widget wrapper for the currency switcher.
  *
  * @package WPDMPP\Currency
- * @since   7.6.0
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency;

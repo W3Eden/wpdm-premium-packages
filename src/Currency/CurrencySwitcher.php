@@ -3,7 +3,7 @@
  * Storefront currency switcher.
  *
  * @package WPDMPP\Currency
- * @since   7.3.0
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency;

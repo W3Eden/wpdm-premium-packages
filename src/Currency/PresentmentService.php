@@ -2,13 +2,13 @@
 /**
  * Which currency the shopper sees and is charged in.
  *
- * Distinct from the reporting (base) currency introduced in phase 1: that one is
- * fixed and every report converts to it, whereas this varies per visitor and per
- * request. Keeping the two apart is what lets a shopper pay in their own currency
- * without the store's own accounting moving around underneath it.
+ * Distinct from the reporting (base) currency: that one is fixed and every report
+ * converts to it, whereas this varies per visitor and per request. Keeping the two
+ * apart is what lets a shopper see prices in their own currency without the store's
+ * accounting moving around underneath it.
  *
  * @package WPDMPP\Currency
- * @since   7.3.0
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency;

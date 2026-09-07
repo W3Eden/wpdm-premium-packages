@@ -13,7 +13,7 @@
  * the full table is fetched and narrowed here. One request covers every pair.
  *
  * @package WPDMPP\Currency\Providers
- * @since   7.5.0
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency\Providers;

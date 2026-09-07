@@ -2047,10 +2047,10 @@ function wpdmpp_base_price_format( $amount, $with_sign = true ) {
  * Convert an amount into the base currency, returning the amount and the rate
  * actually used so both can be recorded on the order.
  *
- * Until the rate engine lands in phase 2 there is no rate source, so anything
- * other than a same-currency conversion resolves to a rate of 1.0 unless a
- * filter supplies one. That is intentional: a made-up rate silently corrupts
- * the reported figures, whereas 1.0 on a single-currency store is exact.
+ * With no rate available for the pair, anything other than a same-currency
+ * conversion resolves to a rate of 1.0 unless a filter supplies one. That is
+ * intentional: a made-up rate silently corrupts the reported figures, whereas 1.0
+ * on a single-currency store is exact.
  *
  * @param float  $amount
  * @param string $from Presentment currency code.

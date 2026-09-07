@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.7.0
+Stable tag: 7.2.0
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -217,93 +217,19 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 
 == Changelog ==
 
-= 7.7.0 - 2026.09.07 =
-* The REST cart and checkout responses now describe both currencies separately instead of one object whose code and symbol referred to different ones. "currency" is what the payment is taken in, with its own symbol, and a new "display" / "display_currency" carries what prices are shown in. Formatted amounts in those responses are converted; the raw numbers alongside them remain in the store currency
-* Fixed the checkout summary building the discount line in the browser by adding the raw amounts and prefixing the displayed currency's symbol, which showed a store-currency figure labelled as another currency. It now uses the converted figure the server already sends
-* Admin totals are now labelled with the currency they are actually in. Dashboard widgets, the sales metaboxes, seller earnings, coupon values, payout settings and the renewal reminder email all show stored amounts, so an administrator who had been browsing the shop in another currency was shown those figures wearing that currency's symbol without them having been converted
-* Coupon messages shown to shoppers - the discount applied, and the minimum and maximum order amounts - are converted for display like every other front-end price, rather than showing a store-currency figure with the selected currency's symbol
-* Fixed every payment gateway charging in the currency the shopper was browsing in rather than the store currency. Since amounts are now held in the store currency, a gateway reading the selected currency would send the store-currency figure labelled as another currency - a 22.00 euro order presented to Stripe as 22.00 pounds. wpdmpp_currency_code() now returns the currency money is actually in, which is what every gateway reads, and a new wpdmpp_presentment_currency_code() carries the shopper's selection for display. This fixes the bundled gateways and the Stripe, Razorpay, Braintree, Authorize.Net, Paystack and Mollie add-ons without changes to any of them
-* The currency switcher is no longer placed on the cart and checkout pages. The floating panel now works there, so a separate control on those pages was redundant. It remains available as a shortcode and as a widget
-* Currency selection is now presentation only. Prices everywhere - package pages, cart and checkout - are converted at the live rate into the currency the shopper picks, while the payment itself is taken in the store currency. The checkout says so plainly and names the amount that will be billed, so the gateway is not the first place a different figure appears
-* The cart now holds amounts in the store currency rather than in whichever currency was selected when each item went in. This is what removes the whole family of faults behind the recent releases: an amount and its currency can no longer come apart, because the cart only ever holds one currency and it is the one charged
-* Switching currency now works at any time, including with a full cart and part-way through checkout. The cart is no longer pinned, so the switcher no longer has to refuse, and the floating panel is no longer hidden once something is in the cart
-* Removed the manual exchange rate option. With conversion being presentational and rates fetched daily from the provider, a hand-entered rate only added a way for displayed prices to drift from the market without changing what is actually charged
-* Existing carts are converted back to store-currency amounts on upgrade, so a cart left over from a previous version is not read as though its converted figures were store-currency ones
-
-= 7.6.3 - 2026.09.06 =
-* Fixed adding to cart capturing the price before it had been converted, so a package shown at 37.84 in the selected currency went into the cart at its unconverted 44.00 and was labelled with the selected currency's symbol. The add to cart handlers and the filter that converts prices were both hooked on init at priority 10, with the handlers registered first, so the cart read the price a moment before conversion was in place. The filter is now installed ahead of anything that reads a price
-* Fixed the checkout total ignoring role-based discounts. It was worked out as the subtotal minus the coupon only, so a cart with a role discount showed a subtotal, a discount beneath it, and a total that had not subtracted it - 44.00 less 22.00 presented as 44.00. The order itself was always built at the discounted figure, so the summary quoted a price the customer was never charged, but the Braintree add-on takes its amount from this same figure and did charge the undiscounted one
-* Fixed a cart keeping the previous currency stamp when a guest cart is merged into a signed-in one. The merged items kept their own amounts while the destination kept its old currency, so amounts in one currency were labelled and charged as another. The record is now cleared whenever the cart it describes no longer carries one
-* The floating currency panel now hides itself once there is anything in the cart, and returns when the cart is emptied. A cart fixes the currency its amounts were captured in, so the panel would otherwise stay on screen offering a choice it can only refuse
-* Removed the currency switcher that placed itself on the cart and checkout pages, along with its setting. A cart with items in it is pinned to the currency its amounts were captured in, so a switcher on those two pages could only ever refuse - it was offered in the one place it cannot work. The shortcode, the widget and the floating panel are unaffected
-* Fixed cart and checkout totals being shown, and charged, in the wrong currency. A cart's currency was recorded in the session, which expires after a day, while the cart itself does not expire at all. Once that record lapsed the stored amounts kept their original values but were labelled with whatever currency the shopper had selected since, so a 44.00 euro cart was presented and billed as 44.00 pounds rather than 37.84. The currency is now stored with the cart itself, so the two cannot come apart
-* Carts that predate this fix are treated as being in the store currency, which is what their amounts actually are. The currency lock the previous version kept in the session is deliberately not read back, because it records what was current when the cart was first pinned rather than what its stored amounts were converted into, and the two come apart when the lock lapses or a guest cart is transferred to a signed-in one
-* Added a floating currency panel that sits on every page, so a shopper can change currency from wherever they are rather than only from the cart or a sidebar. It stays collapsed to a small pill showing the current currency and expands to the full list when clicked
-* The floating panel is off by default and has its own settings: which of five positions it sits in (bottom left or right, middle left or right, top right) and how far it sits from the edge, so it can be moved clear of a chat button, the File Cart tab or anything else already occupying that corner. In the top position it allows for the admin bar, so it does not sit behind it for logged-in users
-
-= 7.6.2 - 2026.09.06 =
-* Removed the per-currency price fields from the pricing section. They only covered the base price, so a package with licence tiers or extra gigs would have had some prices fixed per currency and the rest converted, which is not a coherent way to price. Every price is now converted at the live rate
-* Extra gig option prices are converted along with everything else. They were being left in the store currency, so an add-on could have been charged at its unconverted amount on a cart priced in another
-
-= 7.6.1 - 2026.09.06 =
-* Fixed prices not actually converting when a shopper picked another currency. Only the symbol changed, so a thirty euro package was offered as thirty dollars or thirty pounds. Package prices, licence tier prices and sale prices are now converted wherever they are read, so the price on the package page, in the cart and at checkout are the same figure
-* Per-currency prices entered against a package are used in place of the converted amount, as intended
-* Conversion is applied only on the front end, so the package editor keeps showing and saving the price in the store currency rather than writing back a converted figure
-
-= 7.6.0 - 2026.09.06 =
-* The currency switcher now appears on the cart and checkout pages on its own. It was previously only available as a shortcode, so turning multi-currency on appeared to do nothing unless you knew to place it by hand. Automatic placement can be turned off in the settings
-* Added a "WPDM Currency Switcher" widget for putting the selector in a sidebar or any block area. It renders nothing, not even an empty widget box, when there is only one currency to choose from
-* The currency settings now point out currencies that are enabled but not yet shown to shoppers because no exchange rate has been fetched for them, which was previously only discoverable from an unexpectedly short selector
-
-= 7.5.5 - 2026.09.06 =
-* Fixed order totals in the admin orders and renewals lists being shown in the current currency rather than the one each order was actually taken in, so an order paid in one currency was labelled with another's symbol. Each row now uses its own currency, including its decimal places, and falls back to the store currency only for orders recorded before currencies were tracked
-* Added a warning when the reporting currency is changed while orders exist that were recorded against a different one. Those totals are not converted by the change, so they would keep their old values while being labelled with the new symbol
-
-= 7.5.4 - 2026.09.06 =
-* The Symbol Position choice now illustrates itself with the currency actually selected rather than a hard-coded dollar sign, and updates as soon as a different currency is picked. Stores not selling in dollars were being shown an example in a currency they do not use
-* Fixed a fatal error on the currency settings screen when the saved currency is one the plugin does not recognise; the symbol lookup returns nothing for an unknown code and the result was used without checking
-
-= 7.5.3 - 2026.09.06 =
-* Gave the multi-currency and exchange rate sections the same card headings as the rest of the settings, with an icon, title and description, instead of the plain headers they had
-* Fixed the exchange rate panel reporting that rates had never been updated while rates were plainly stored. Rates written outside a scheduled refresh, such as by a historical restatement, did not record a refresh time; the age now falls back to the newest stored rate
-
-= 7.5.2 - 2026.09.06 =
-* Fixed the Payment settings tab printing its own JavaScript as visible text. Moving the currency card out of that tab in 7.5.1 removed one line too many and took the opening script tag with it, leaving the code below it to render as page content
-
-= 7.5.1 - 2026.09.06 =
-* Fixed the store currency appearing on two settings tabs at once. Version 7.2.0 added a Currency tab with its own store currency selector while the original one remained under Payment, so the two could disagree and whichever tab was saved last silently won
-* Moved currency configuration - store currency, symbol position, decimal places and separators, with the live preview - out of the Payment tab and onto the Currency tab, so every currency setting is in one place and the Payment tab is only about payment methods
-
-= 7.5.0 - 2026.09.05 =
-* Exchange rates now work out of the box. Frankfurter is the default source: it needs no account and no API key, imposes no quota, and publishes 165 currencies from central bank data, so a store can switch currencies on without registering for a feed first
-* Added support for rates on a past date, and a restatement that values each legacy order at the rate that applied on the day it was placed rather than one blanket rate for all of them. Rates are fetched once per distinct order date and kept, so a second run costs nothing
-* Amounts a provider does not publish a rate for are reported by name instead of coming back as an empty result that looks like a successful refresh
-
-= 7.4.1 - 2026.09.05 =
-* Fixed PayPal subscription plans being created in the store currency rather than the currency the subscriber was quoted. A plan is a billing template PayPal charges against for the life of the subscription, so its currency is fixed when it is created and every future renewal inherited the wrong one
-* Amounts sent to PayPal now use the number of decimals their currency actually has. A currency with no minor unit was being sent with two decimal places, which processors either reject or read as an amount a hundred times larger
-
-= 7.4.0 - 2026.09.05 =
-* Subscription renewals now stay in the currency the subscription started in, and are converted for reporting at the rate captured on the original order. Using the current rate would make the same recurring charge report a different figure every cycle purely from currency drift
-* Fixed-amount coupons are converted into the currency the cart is priced in, as are their minimum and maximum order thresholds and the messages that quote them. A flat "10 off" was previously worth a hundred times more against a weak currency than a strong one. Percentage coupons are unchanged, being currency-neutral
-* Discounts and thresholds round to the decimals their currency uses, so a discount in a currency with no minor unit no longer gains decimal places
-* Sales figures on the dashboard widgets, the orders and renewals lists, the customer list and the seller earnings page are now labelled with the reporting currency they are actually expressed in. They were converted correctly but still carried the symbol of whatever currency the current page was priced in
-* Payout balances are labelled with the reporting currency, matching the amounts they are calculated from
-
-= 7.3.0 - 2026.09.05 =
-* Shoppers can now choose the currency they pay in. Prices are shown and charged in the chosen currency, and a currency is only offered once it is enabled, has a usable exchange rate, and is accepted by a payment gateway that is switched on - offering one no gateway takes would fail at the last step of checkout
-* Added per-currency prices on packages, so a price can be a deliberate round figure in each currency instead of whatever the day's rate converts to. Left blank, a currency falls back to the converted price
-* Prices are rounded to the decimals their currency actually uses. Currencies with no minor unit, such as yen and won, no longer gain decimal places, which previously risked reaching a gateway as an amount a hundred times too large
-* A cart is pinned to the currency it was started in, so adding a second item cannot re-price the first, and the pin is released once the cart is emptied or the order is placed
-* Payment gateways read the currency recorded on the order rather than the current request, so a webhook, a retry or an admin-triggered capture charges what the shopper was actually quoted
-* Added a [wpdmpp_currency_switcher] shortcode. It renders nothing when there is no real choice to make, and switching is disabled while exchange rates are stale so a price is never quoted from an out-of-date rate
-
-= 7.2.0 - 2026.09.05 =
-* Added exchange rates, so sales figures that span currencies are converted rather than added at face value. Rates come from a provider of your choosing or can be typed in by hand, and a manual rate always overrides a fetched one
-* Rates are stored as dated snapshots rather than a single value that gets overwritten, so the rate that applied on the day of an order can always be recovered and a bad refresh can be discarded without having destroyed what it replaced
-* Added a Currency settings tab showing the reporting currency, when rates were last updated, how many pairs are stored and where they came from, with controls to refresh on demand or enter a rate manually
-* Orders taken before rates existed can now be restated once a rate for their currency is recorded. Only currencies with a known rate are touched; the rest stay flagged rather than being converted at a guess
-* Rates refresh on a schedule and are left alone entirely on a single-currency store, where there is nothing to convert. A provider outage leaves the previous rates in place and is reported in settings rather than failing the job
+= 7.2.0 - 2026.09.07 =
+* Shoppers can now choose the currency they see prices in. Package pages, the cart and the checkout all convert at the live exchange rate, while the payment itself is taken in your store currency - the checkout says so and names the exact amount that will be billed, so nothing changes about how money reaches you
+* Exchange rates work without setting anything up. Frankfurter is the default source: no account, no API key, no quota, and 165 currencies published from central bank data. Rates refresh on a schedule, an outage leaves the previous rates in place rather than failing, and a single-currency store never fetches at all
+* Rates are kept as dated snapshots rather than one value that gets overwritten, so the rate that applied on any past day can be recovered and a bad refresh can be discarded without having destroyed what it replaced
+* Added a Currency settings tab holding everything in one place: store currency, symbol position, decimals and separators with a live preview, which currencies to offer, where rates come from, when they were last updated and how many pairs are stored. Currencies that are enabled but have no rate yet are called out, rather than silently missing from the selector
+* Three ways to offer the choice: a [wpdmpp_currency_switcher] shortcode, a "WPDM Currency Switcher" widget for any sidebar or block area, and a floating panel that sits on every page. The panel is off by default and can be placed in any of five positions with an adjustable distance from the edge, so it clears a chat button or cart tab. All three render nothing when there is only one currency to choose from
+* Reporting figures across the admin are converted into your reporting currency and labelled with it - dashboard widgets, the orders and renewals lists, the customer list, seller earnings and payout balances. Each order records the currency it was taken in and its value in the reporting currency, so totals spanning currencies are added meaningfully rather than at face value
+* Orders taken before rates existed can be restated, valuing each at the rate that applied on the day it was placed rather than one blanket rate. Only currencies with a known rate are touched; the rest stay flagged rather than converted at a guess
+* Prices, discounts and thresholds round to the number of decimals their currency actually uses. Currencies with no minor unit, such as yen and won, no longer gain decimal places - which could previously reach a gateway as an amount a hundred times too large
+* Fixed-amount coupons, and their minimum and maximum order thresholds, are converted into the currency prices are shown in. A flat "10 off" was otherwise worth a hundred times more against a weak currency than a strong one
+* Subscription renewals stay in the currency the subscription started in and are reported at the rate captured on the original order, so the same recurring charge does not report a different figure every cycle purely because rates moved. PayPal subscription plans are created in the currency the subscriber was quoted, which is fixed for the life of the plan
+* Fixed the checkout total ignoring role-based discounts. It was worked out as the subtotal minus any coupon only, so a cart with a role discount showed a subtotal, a discount beneath it, and a total that had not subtracted it. The order was always built at the correct figure, so the summary quoted a price that was never charged - but the Braintree add-on takes its amount from that same figure and did charge the undiscounted one
+* Fixed a fatal error on the currency settings screen when the saved currency is one the plugin does not recognise
 
 = 7.1.2 - 2026.09.02 =
 * Sales figures that span more than one currency are now added correctly. Every total in the plugin - the dashboard widgets, the daily sales email, customer and invoice statistics, per-product sales and, most importantly, the seller balances that decide payouts - summed the raw amount on each order with no regard for the currency it was taken in, so an order in one currency was counted at face value against orders in another. Orders and order items now also record a base-currency equivalent and the exchange rate that applied when the order was placed, and reports sum that instead. Existing rows are migrated at a rate of 1.0, which is exact for a store that has only ever used one currency; where older orders were taken in a different currency an admin notice reports how many need a rate recorded, rather than converting them at today's rate and inventing a figure nobody was charged

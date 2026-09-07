@@ -7,7 +7,7 @@
  * Callers check for this interface before asking for history.
  *
  * @package WPDMPP\Currency
- * @since   7.5.0
+ * @since   7.2.0
  */
 
 namespace WPDMPP\Currency;
