@@ -114,9 +114,16 @@ class OptionsStorage implements CartStorageInterface {
         // Stored as its own option rather than in TempStorage, which expires in a
         // day while the cart itself does not. A cart that outlives the record of
         // its own currency is exactly the failure this is here to prevent.
+        //
+        // The empty case has to clear the record rather than leave it alone: a
+        // transfer saves the source cart under the destination's id, and skipping
+        // the write there would leave the destination's old currency stamped on the
+        // items that just replaced it - euro amounts labelled and charged as pounds.
         $currency = $cart->getCurrency();
         if ($currency !== '') {
             update_option($cartId . '_currency', $currency, false);
+        } else {
+            delete_option($cartId . '_currency');
         }
 
         return $result !== false;
