@@ -61,12 +61,10 @@ class ExchangeRateRefreshJob extends Job
             // defect, and retrying immediately would not help. The previous rates
             // stay in place and the staleness warning surfaces it in admin.
             $this->log('Rate refresh failed: ' . $result['message']);
-            update_option('__wpdmpp_rates_last_error', $result['message'], false);
 
             return true;
         }
 
-        delete_option('__wpdmpp_rates_last_error');
         $this->log($result['message']);
 
         // Keep the snapshot history bounded; the newest row per pair is always kept.

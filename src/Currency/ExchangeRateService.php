@@ -557,6 +557,39 @@ class ExchangeRateService
      */
     public function refresh(): array
     {
+        return $this->recordOutcome($this->attemptRefresh());
+    }
+
+    /**
+     * Record the outcome of a refresh so admin reflects the latest attempt.
+     *
+     * Previously only the scheduled job cleared this, so a failure recorded once
+     * outlived its cause: refreshing from the settings button would succeed while
+     * the notice went on reporting an error from a provider that might no longer
+     * even be selected.
+     *
+     * @param array $result
+     *
+     * @return array
+     */
+    private function recordOutcome(array $result): array
+    {
+        if (empty($result['success'])) {
+            update_option('__wpdmpp_rates_last_error', $result['message'], false);
+        } else {
+            delete_option('__wpdmpp_rates_last_error');
+        }
+
+        return $result;
+    }
+
+    /**
+     * Fetch and store a snapshot, reporting what happened.
+     *
+     * @return array{success: bool, stored: int, message: string}
+     */
+    private function attemptRefresh(): array
+    {
         $provider = $this->getActiveProvider();
 
         if ($provider === null) {
