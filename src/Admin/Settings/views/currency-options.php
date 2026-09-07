@@ -493,26 +493,6 @@ jQuery(function ($) {
 			</div>
 		</div>
 
-		<div class="row">
-			<div class="col-md-12 form-group">
-				<label>
-					<input type="hidden" name="_wpdmpp_settings[currency_switcher_auto]" value="0"/>
-					<input type="checkbox" name="_wpdmpp_settings[currency_switcher_auto]" value="1"
-						<?php checked( (int) get_wpdmpp_option( 'currency_switcher_auto', 1, 'int' ), 1 ); ?> />
-					<?php esc_html_e( 'Show the currency switcher on the cart and checkout pages', 'wpdm-premium-packages' ); ?>
-				</label>
-				<span class="help-block">
-					<?php
-					printf(
-						/* translators: 1: shortcode, 2: widget name */
-						esc_html__( 'To place it elsewhere, use the %1$s shortcode, or add the %2$s widget to any sidebar. It renders nothing when there is only one currency to choose from.', 'wpdm-premium-packages' ),
-						'<code>[wpdmpp_currency_switcher]</code>',
-						'"' . esc_html__( 'WPDM Currency Switcher', 'wpdm-premium-packages' ) . '"'
-					);
-					?>
-				</span>
-			</div>
-		</div>
 
 		<hr/>
 
