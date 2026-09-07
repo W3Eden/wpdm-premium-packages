@@ -1391,7 +1391,7 @@ function wpdmpp_effective_price( $pid ) {
     // that never enables it.
     $price = wpdmpp_present_price( $price, (int) $pid );
 
-    $decimals = \WPDMPP\Core\CurrencyService::getInstance()->getDecimals( wpdmpp_currency_code() );
+    $decimals = \WPDMPP\Core\CurrencyService::getInstance()->getDecimals( wpdmpp_presentment_currency_code() );
 
     return number_format( (float) $price, (int) $decimals, ".", "" );
 }
@@ -1484,7 +1484,10 @@ function wpdmpp_order_id() {
 }
 
 function wpdmpp_currency_sign() {
-    $currency = wpdmpp_currency_code();
+    // Follows the shopper's selection: this is what labels a displayed price.
+    // Amounts shown alongside it must have been converted (see
+    // wpdmpp_display_price), never a raw store-currency figure.
+    $currency = wpdmpp_presentment_currency_code();
     $cdata    = \WPDMPP\Core\CurrencyService::getInstance()->getCurrency( $currency );
     $sign     = is_array( $cdata ) ? $cdata['symbol'] : '$';
     $sign     = apply_filters( "wpdmpp_currency_sign", $sign );
@@ -1500,18 +1503,36 @@ function wpdmpp_currency_sign_position() {
 }
 
 function wpdmpp_currency_code() {
-    // The presentment currency: what this shopper is being quoted and charged in.
-    // With multi-currency off this is always the store currency, so behaviour is
-    // unchanged for a store that never turns the feature on. Reporting totals must
-    // use wpdmpp_base_currency_code() instead - see phase 1.
+    // The currency money is denominated in: what orders are recorded in and what
+    // every gateway charges. Currency selection is presentation only, so it must
+    // not reach here - payment add-ons, this plugin's own and others', read this
+    // to decide what to charge, and handing them the currency a shopper happened
+    // to be browsing in would bill a store-currency amount as another currency.
+    // For the shopper's selection, use wpdmpp_presentment_currency_code().
     if ( class_exists( '\WPDMPP\Currency\PresentmentService' ) ) {
-        $currency = \WPDMPP\Currency\PresentmentService::getInstance()->getCurrent();
+        $currency = \WPDMPP\Currency\PresentmentService::getInstance()->getStoreCurrency();
     } else {
         $settings = get_option( '_wpdmpp_settings' );
         $currency = isset( $settings['currency'] ) ? $settings['currency'] : 'USD';
     }
 
     return apply_filters( "wpdmpp_currency_code", $currency );
+}
+
+/**
+ * The currency the shopper has chosen to view prices in.
+ *
+ * Display only. Nothing derived from this may be charged - see
+ * wpdmpp_currency_code() for the currency money is actually in.
+ *
+ * @return string
+ */
+function wpdmpp_presentment_currency_code() {
+    if ( class_exists( '\WPDMPP\Currency\PresentmentService' ) ) {
+        return \WPDMPP\Currency\PresentmentService::getInstance()->getCurrent();
+    }
+
+    return wpdmpp_currency_code();
 }
 
 /**
@@ -2061,7 +2082,7 @@ function wpdmpp_round_for_currency( $amount, $currency = '' ) {
 function wpdmpp_present_price( $amount, $packageId = 0, $target = '' ) {
     $presentment = \WPDMPP\Currency\PresentmentService::getInstance();
     $store       = $presentment->getStoreCurrency();
-    $target      = $target !== '' ? strtoupper( $target ) : wpdmpp_currency_code();
+    $target      = $target !== '' ? strtoupper( $target ) : wpdmpp_presentment_currency_code();
 
     if ( $target === $store ) {
         return wpdmpp_round_for_currency( $amount, $store );

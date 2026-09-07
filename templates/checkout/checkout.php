@@ -627,7 +627,7 @@ wp_localize_script('wpdmpp-checkout', 'wpdmppCheckout', [
                 // currency. Say so here, with the figure, rather than letting the
                 // gateway be the first place the shopper sees a different number.
                 $store_code = \WPDMPP\Currency\PresentmentService::getInstance()->getStoreCurrency();
-                if ( wpdmpp_currency_code() !== $store_code ) :
+                if ( wpdmpp_presentment_currency_code() !== $store_code ) :
                     $charged = wpdmpp_price_format(
                         wpdmpp_round_for_currency( $total_with_tax, $store_code ),
                         \WPDMPP\Core\CurrencyService::getInstance()->getCurrencySymbol( $store_code )
