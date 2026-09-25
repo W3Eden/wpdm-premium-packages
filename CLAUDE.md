@@ -2218,22 +2218,24 @@ All pricing data is stored as post meta on the `wpdmpro` post type:
     ],
 ]
 
-// Global license types (_wpdmpp_license option)
+// Global license types: get_wpdmpp_option('licenses') via wpdmpp_get_licenses()
+// NOTE: the domain limit is stored under the `use` key (there is no `domain` key).
+// Product::getLicenseInfo() copies it into `domain_limit` for the cart/order snapshot.
 [
-    'personal' => [
-        'name' => 'Personal License',
-        'domain' => 1,       // Max domains
-        'validity' => 365,   // Days
+    'single' => [
+        'name' => 'Standard',
+        'description' => 'Standard license',
+        'use' => 1,          // Max domains
     ],
     'extended' => [
-        'name' => 'Extended License',
-        'domain' => 5,
-        'validity' => 365,
+        'name' => 'Extended',
+        'description' => 'Business license',
+        'use' => 5,
     ],
-    'developer' => [
-        'name' => 'Developer License',
-        'domain' => 0,       // Unlimited
-        'validity' => 0,     // Lifetime
+    'unlimited' => [
+        'name' => 'Unlimited',
+        'description' => 'Developer license',
+        'use' => 99,
     ],
 ]
 ```
