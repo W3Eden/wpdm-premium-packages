@@ -1596,12 +1596,48 @@ function wpdmpp_validate_download( $package ) {
             return $package;
         }
 
+        if ( wpdmpp_is_audio_preview_request( $package ) ) {
+            return $package;
+        }
+
         Messages::error( 'You do not have permission to download this file', 1 );
 
     }
 
     return $package;
 
+}
+
+/**
+ * Whether the request is an Audio Preview play of an unpurchased premium package.
+ *
+ * The play buttons in the premium file list link to the package's download URL
+ * with a short-lived _wpdmkey, forceplay=1 and ind=<file id>. Only let that
+ * through for an MP3 attached to the package: the download handler falls back
+ * to the first file (or the whole zip) when ind doesn't resolve, so an unknown
+ * or non-audio ind must not be allowed.
+ *
+ * @param array $package
+ *
+ * @return bool
+ */
+function wpdmpp_is_audio_preview_request( $package ) {
+    if ( get_wpdmpp_option( 'audio_preview', 0, 'int' ) !== 1 || (int) wpdm_query_var( 'forceplay', 'int' ) !== 1 ) {
+        return false;
+    }
+
+    $ind   = isset( $_GET['ind'] ) ? esc_attr( wp_unslash( $_GET['ind'] ) ) : '';
+    $files = isset( $package['files'] ) && is_array( $package['files'] ) ? $package['files'] : [];
+    if ( $ind === '' || ! isset( $files[ $ind ] ) ) {
+        return false;
+    }
+
+    $extension = strtolower( pathinfo( (string) $files[ $ind ], PATHINFO_EXTENSION ) );
+    if ( $extension !== 'mp3' ) {
+        return false;
+    }
+
+    return is_wpdmkey_valid( $package['ID'], wpdm_query_var( '_wpdmkey' ) ) === 1;
 }
 
 function wpdmpp_download_order_note_attachment() {
