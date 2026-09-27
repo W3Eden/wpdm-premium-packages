@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.2.5
+Stable tag: 7.2.6
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,12 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.2.6 - 2026.09.27 =
+* Fixed Audio Preview. With "Allow users to play MP3 files before purchase" turned on, the play buttons appeared on premium products but pressing one did nothing, because the server refused the file with "You do not have permission to download this file". Visitors can now play the MP3 files of a product before buying it. Only the MP3 files are playable this way; the product's other files and its zip still require a purchase
+* New: Audio Preview length. Under Premium Package settings > Audio Preview, choose how many seconds of each track a visitor can play before purchase (default 30 seconds, 0 plays the full track). The rest of the track is never sent to the browser, so it can't be saved from the page either, and the player shows the preview length and stops at it
+* Preview plays are no longer recorded as downloads, and no longer count toward per-user or daily download limits
+* Time-limited previews need Download Manager 7.5.9 or later. With an older version, previews play the full track
 
 = 7.2.5 - 2026.09.27 =
 * Fixed billing details not being saved for orders placed through the checkout page with Test Payment, Cash, Cheque or any other redirect-based payment method. The order was created with the customer's name, email and address, but the payment step then overwrote them with an empty value, so the order showed no billing details, confirmation emails to guests failed with "You must provide at least one recipient email address", and guests could not look up their order on the Guest Order page. Custom code that copied the checkout fields into billing[] to work around this is no longer needed
