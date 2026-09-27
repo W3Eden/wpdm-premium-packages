@@ -1654,6 +1654,12 @@ function wpdmpp_email_template_tags( $tags ) {
 }
 
 function wpdmpp_email_templates( $templates ) {
+    // With guest download on, guests get their files from the guest order page;
+    // otherwise they need an account to reach the order.
+    $guest_access = get_wpdmpp_option( 'guest_download' ) == 1
+            ? 'You can access and download your purchased item(s) from the following link:<br/><a class="button green" style="display: block; text-align: center;" href="{{guest_order_url}}">Download</a>'
+            : 'You need to create an account to access your order and to get future updates.<br/>Please click on the following link to create your account:<br/><a class="button green" style="display: block; text-align: center;" href="{{order_url}}">Signup</a>If you already have account simply click the above url and login';
+
     $templates['purchase-confirmation-guest'] = array(
             'label'   => __( 'Purchase Confirmation - Guest', 'wpdmpro' ),
             'for'     => 'customer',
@@ -1662,7 +1668,7 @@ function wpdmpp_email_templates( $templates ) {
                     'subject'    => __( 'Thanks For Your Purchase', 'wpdmpro' ),
                     'from_name'  => get_option( 'blogname' ),
                     'from_email' => get_option( 'admin_email' ),
-                    'message'    => 'Hello ,<br/>Thanks for your order at [#sitename#].<br/>Your Order ID: [#orderid#]<br/>Purchased Items:<br/>[#items#]<br/>You need to create an account to access your order and to get future updates.<br/>Please click on the following link to create your account:<br/><a class="button green" style="display: block; text-align: center;" href="[#order_url#]">Signup</a>If you already have account simply click the above url and login<br/><br/>Best Regards,<br/>Sales Team<br/><b>[#sitename#]</b>'
+                    'message'    => 'Hello {{name}},<br/>Thanks for your order at {{sitename}}.<br/>Your Order ID: {{orderid}}<br/>Purchased Items:<br/>{{items}}<br/>' . $guest_access . '<br/><br/>Best Regards,<br/>Sales Team<br/><b>{{sitename}}</b>'
             )
     );
 
