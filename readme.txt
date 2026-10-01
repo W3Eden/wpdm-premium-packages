@@ -4,7 +4,7 @@ Donate link:
 Tags: ecommerce, digital downloads, sell digital products, shopping cart, wordpress store, digital store, online shop, payment gateway, paypal, license management
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 7.2.6
+Stable tag: 7.2.7
 
 Premium Packages is a free, full-featured WordPress eCommerce plugin to sell digital products easily and securely.
 
@@ -216,6 +216,9 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 8. License Management
 
 == Changelog ==
+
+= 7.2.7 - 2026.10.02 =
+* Security: Fixed stored XSS in the billing Phone, State, Email and Tax ID fields
 
 = 7.2.6 - 2026.09.27 =
 * Fixed Audio Preview play buttons not playing MP3 files before purchase
