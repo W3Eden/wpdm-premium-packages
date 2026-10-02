@@ -218,8 +218,9 @@ Yes, Premium Packages includes multiple invoice templates with customization opt
 == Changelog ==
 
 = 7.2.7 - 2026.10.02 =
-* Security: Fixed stored XSS in the billing Phone, State, Email and Tax ID fields
 * Fixed the checkout button ignoring the color chosen in Button Settings
+* Fixed the View and Download buttons for log files showing "Sorry, you are not allowed to access this page"
+* Fixed stored XSS in the billing Phone, State, Email and Tax ID fields
 
 = 7.2.6 - 2026.09.27 =
 * Fixed Audio Preview play buttons not playing MP3 files before purchase
