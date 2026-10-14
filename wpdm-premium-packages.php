@@ -124,6 +124,9 @@ if ( ! class_exists( 'WPDMPremiumPackage' ) ):
 			// Settings hooks are now handled by SettingsService in the new architecture
 			// Both services register themselves when Plugin::init() is called
 
+			// AI abilities: Download Manager 7.6+ applies this filter on WordPress 6.9+ only.
+			add_filter( 'wpdm_ability_groups', [ \WPDMPP\Abilities\Commerce::class, 'addGroup' ] );
+
 			add_action( 'wpdm_template_editor_menu', [ $this, 'template_editor_menu' ] );
 
 			add_action( 'admin_notices', array( $this, 'notice' ) );
