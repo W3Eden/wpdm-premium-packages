@@ -20,6 +20,7 @@ namespace WPDMPP\Api\Endpoints;
 
 use WPDMPP\Api\RestApi;
 use WPDMPP\Libs\Logger;
+use WPDMPP\Order\GuestOrderAccess;
 use WPDMPP\Order\OrderService;
 use WPDMPP\Payment\PaymentService;
 use WPDMPP\Payment\Gateways\PayPalGateway;
@@ -166,7 +167,7 @@ class CheckoutEndpoint {
         register_rest_route($namespace, '/checkout/order/(?P<id>[a-zA-Z0-9_-]+)', [
             'methods' => \WP_REST_Server::READABLE,
             'callback' => [$this, 'getOrderStatus'],
-            'permission_callback' => '__return_true',
+            'permission_callback' => [$this, 'checkOrderStatusAccess'],
             'args' => [
                 'id' => [
                     'required' => true,
@@ -1005,6 +1006,28 @@ class CheckoutEndpoint {
     }
 
     /**
+     * Permission check for the order status route.
+     *
+     * A guest order is readable only by the session that placed or looked it up,
+     * never by anyone who knows its ID. Missing and foreign orders get the same
+     * answer, so the route can't be used to test which order IDs exist.
+     *
+     * @since 7.3.1
+     *
+     * @param \WP_REST_Request $request
+     * @return true|\WP_Error
+     */
+    public function checkOrderStatusAccess(\WP_REST_Request $request) {
+        $order = OrderService::instance()->getOrder((string) $request->get_param('id'));
+
+        if ($order && GuestOrderAccess::canView($order)) {
+            return true;
+        }
+
+        return new \WP_Error('rest_forbidden', __('Access denied.', 'wpdm-premium-packages'), ['status' => 403]);
+    }
+
+    /**
      * Get order status
      *
      * @param \WP_REST_Request $request
@@ -1017,15 +1040,6 @@ class CheckoutEndpoint {
 
         if (!$order) {
             return RestApi::error(__('Order not found.', 'wpdm-premium-packages'), 404);
-        }
-
-        // Security check
-        $current_user_id = get_current_user_id();
-        if ($order->getUserId() != $current_user_id && !current_user_can('manage_options')) {
-            $session_order_id = Session::get('wpdmpp_last_order_id');
-            if ($session_order_id != $order_id) {
-                return RestApi::error(__('Access denied.', 'wpdm-premium-packages'), 403);
-            }
         }
 
         return RestApi::success([
